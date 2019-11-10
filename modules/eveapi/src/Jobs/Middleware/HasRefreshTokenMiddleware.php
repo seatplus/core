@@ -2,8 +2,7 @@
 
 namespace Seatplus\Eveapi\Jobs\Middleware;
 
-use Mockery\Exception;
-use Seatplus\Eveapi\Traits\RateLimitsEsiCalls;
+use Exception;
 
 class HasRefreshTokenMiddleware
 {
@@ -19,7 +18,7 @@ class HasRefreshTokenMiddleware
     {
 
         if($job->refresh_token)
-            $next($job);
+            return $next($job);
 
         $job->fail(new Exception('Refresh token is missing'));
     }
