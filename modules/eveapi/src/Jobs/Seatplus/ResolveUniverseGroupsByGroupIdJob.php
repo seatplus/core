@@ -10,6 +10,7 @@ use Illuminate\Queue\SerializesModels;
 use Seatplus\Eveapi\Actions\Jobs\Universe\NamesAction;
 use Seatplus\Eveapi\Actions\Jobs\Universe\ResolveUniverseGroupsByGroupIdAction;
 use Seatplus\Eveapi\Actions\Jobs\Universe\ResolveUniverseTypesByTypeIdAction;
+use Seatplus\Eveapi\Actions\Seatplus\CacheMissingCategoryIdsAction;
 use Seatplus\Eveapi\Jobs\Middleware\EsiAvailabilityMiddleware;
 use Seatplus\Eveapi\Jobs\Middleware\EsiRateLimitedMiddleware;
 use Seatplus\Eveapi\Jobs\Middleware\RedisFunnelMiddleware;
@@ -58,7 +59,7 @@ class ResolveUniverseGroupsByGroupIdJob implements ShouldQueue
 
         (new ResolveUniverseGroupsByGroupIdAction)->execute();
 
-        //TODO: store missing categories
+        (new CacheMissingCategoryIdsAction)->execute();
 
     }
 }

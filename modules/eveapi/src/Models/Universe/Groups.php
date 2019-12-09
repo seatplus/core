@@ -42,4 +42,9 @@ class Groups extends Model
     {
         return $this->hasMany(Types::class, 'group_id', 'group_id');
     }
+
+    public function category()
+    {
+        return $this->belongsTo(Categories::class,'category_id', 'category_id');
+    }
 }
