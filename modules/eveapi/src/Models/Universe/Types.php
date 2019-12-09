@@ -38,4 +38,9 @@ class Types extends Model
         'description' => 'string',
         'published' => 'boolean',
     ];
+
+    public function group()
+    {
+        return $this->hasOne(Groups::class, 'group_id', 'group_id');
+    }
 }
