@@ -3,6 +3,7 @@
 namespace Seatplus\Eveapi\Models\Universe;
 
 use Illuminate\Database\Eloquent\Model;
+use Seatplus\Eveapi\Events\UniverseStructureCreated;
 
 class Structure extends Model
 {
@@ -22,6 +23,15 @@ class Structure extends Model
      * @var string
      */
     protected $table = 'universe_structures';
+
+    /**
+     * The event map for the model.
+     *
+     * @var array
+     */
+    protected $dispatchesEvents = [
+        'created' => UniverseStructureCreated::class,
+    ];
 
     /**
      * The attributes that should be cast to native types.
