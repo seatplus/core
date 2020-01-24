@@ -25,6 +25,13 @@
  */
 
 return [
+    'home'     => [
+        [
+            'name'  => 'Home',
+            'icon'  => 'fa fa-th',
+            'route' => 'home',
+        ],
+    ],
     'character' => [
         [
             'name' => 'assets',
@@ -32,11 +39,11 @@ return [
             'route' => 'character.assets',
         ],
     ],
-    'home'     => [
+    'Access Control' => [
         [
-            'name'  => 'Home',
-            'icon'  => 'fa fa-th',
-            'route' => 'home',
+            'name' => 'Control Group',
+            'icon'  => 'fas fa-users-cog',
+            'route' => 'acl.groups',
         ],
     ],
     'settings' => [
