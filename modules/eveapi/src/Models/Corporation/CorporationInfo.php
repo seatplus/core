@@ -29,6 +29,7 @@ namespace Seatplus\Eveapi\Models\Corporation;
 use Illuminate\Database\Eloquent\Model;
 use Seatplus\Eveapi\Models\Character\CharacterAffiliation;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
+use Seatplus\Eveapi\Models\SsoScopes;
 
 class CorporationInfo extends Model
 {
@@ -63,5 +64,10 @@ class CorporationInfo extends Model
             'corporation_id',
             'character_id'
             );
+    }
+
+    public function ssoScopes()
+    {
+        return $this->morphOne(SsoScopes::class, 'morphable');
     }
 }
