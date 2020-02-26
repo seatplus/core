@@ -27,6 +27,8 @@
 namespace Seatplus\Eveapi\Models\Corporation;
 
 use Illuminate\Database\Eloquent\Model;
+use Seatplus\Eveapi\Models\Alliance\AllianceInfo;
+use Seatplus\Eveapi\Models\Applications;
 use Seatplus\Eveapi\Models\Character\CharacterAffiliation;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\SsoScopes;
@@ -69,5 +71,15 @@ class CorporationInfo extends Model
     public function ssoScopes()
     {
         return $this->morphOne(SsoScopes::class, 'morphable');
+    }
+
+    public function alliance()
+    {
+        return $this->belongsTo(AllianceInfo::class, 'alliance_id', 'alliance_id');
+    }
+
+    public function candidates()
+    {
+        return $this->hasMany(Applications::class, 'corporation_id', 'corporation_id');
     }
 }
