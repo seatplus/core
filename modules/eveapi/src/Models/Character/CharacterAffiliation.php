@@ -42,6 +42,8 @@ class CharacterAffiliation extends Model
      */
     protected $primaryKey = 'character_id';
 
+    public $incrementing = false;
+
     /**
      * The table associated with the model.
      *
