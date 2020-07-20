@@ -1,7 +1,9 @@
 <template>
     <div v-if="members.length > 0">
         <h3 class="text-lg leading-6 font-medium text-gray-900">
-            Members
+            <slot name="title">
+                Members
+            </slot>
         </h3>
         <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 mt-6 sm:mt-5">
             <li :key="member.user.id" v-for="member in filteredMembers" class="col-span-1 bg-white rounded-lg shadow">
@@ -22,7 +24,11 @@
                                 <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                                     <path d="M11 6a3 3 0 11-6 0 3 3 0 016 0zM14 17a6 6 0 00-12 0h12zM13 8a1 1 0 100 2h4a1 1 0 100-2h-4z"></path>
                                 </svg>
-                                <span class="ml-3">Remove member</span>
+                                <span class="ml-3">
+                                    <slot>
+                                        Remove member
+                                    </slot>
+                                </span>
                             </button>
                         </div>
                     </div>
