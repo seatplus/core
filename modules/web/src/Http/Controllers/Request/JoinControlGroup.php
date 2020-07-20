@@ -37,6 +37,7 @@ class JoinControlGroup extends FormRequest
      */
     public function authorize()
     {
+
         return true;
     }
 
@@ -49,6 +50,7 @@ class JoinControlGroup extends FormRequest
     {
         return [
             'role_id' => 'bail|required|integer|exists:roles,id',
+            'user_id' => 'bail|sometimes|integer|exists:users,id',
         ];
     }
 }
