@@ -17,7 +17,7 @@ class CreateOpenRecruitmentRequest extends FormRequest
     public function authorize()
     {
 
-        return true;
+        return $this->user()->can('can open or close corporations for recruitment');
     }
 
     /**
@@ -29,7 +29,7 @@ class CreateOpenRecruitmentRequest extends FormRequest
     {
 
         return [
-            'corporation_id' => ['required', 'exists:corporation_info,corporation_info'],
+            'corporation_id' => ['required', 'exists:corporation_infos,corporation_id'],
             'type' => ['required', Rule::in(['character','user'])],
         ];
     }
