@@ -4,13 +4,13 @@
             <div class="flex items-center px-4 py-4 sm:px-6">
                 <div class="min-w-0 flex-1 flex items-center">
                     <div class="flex-shrink-0">
-                        <EveImage tailwind_class="h-12 w-12 rounded-full" :size="256" :object="character" />
+                        <EveImage tailwind_class="h-12 w-12 rounded-full" :size="256" :object="character.character" />
                         <!--<img class="h-12 w-12 rounded-full" src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" alt="">-->
                     </div>
                     <div class="min-w-0 flex-1 px-4 md:grid md:grid-cols-2 md:gap-4">
                         <div>
                             <div class="text-sm leading-5 font-medium text-indigo-600 truncate">
-                                {{ character.name }}
+                                {{ character.character.name }}
                             </div>
                             <!--<div class="mt-2 flex items-center text-sm leading-5 text-gray-500">
                                 <svg class="flex-shrink-0 mr-1.5 h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
@@ -80,7 +80,10 @@ export default {
     },
     methods: {
         getMissingScopesString(missing_scopes) {
-            return _.toString(missing_scopes)
+
+          missing_scopes = _.isObject(missing_scopes) ? _.toArray(missing_scopes) : missing_scopes
+
+          return _.toString(missing_scopes)
         }
     }
 }
