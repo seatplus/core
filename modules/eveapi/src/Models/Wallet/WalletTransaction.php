@@ -29,6 +29,8 @@ namespace Seatplus\Eveapi\Models\Wallet;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Seatplus\Eveapi\database\factories\WalletTransactionFactory;
+use Seatplus\Eveapi\Models\Universe\Location;
+use Seatplus\Eveapi\Models\Universe\Type;
 
 class WalletTransaction extends Model
 {
@@ -52,6 +54,19 @@ class WalletTransaction extends Model
 
     public function wallet_transactionable()
     {
+
         return $this->morphTo();
+    }
+
+    public function type()
+    {
+
+        return $this->hasOne(Type::class, 'type_id', 'type_id');
+    }
+
+    public function location()
+    {
+
+        return $this->hasOne(Location::class, 'location_id', 'location_id');
     }
 }
