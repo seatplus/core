@@ -27,6 +27,8 @@
 use Seatplus\Eveapi\Models\Assets\CharacterAsset;
 use Seatplus\Eveapi\Models\Contacts\Contact;
 use Seatplus\Eveapi\Models\Corporation\CorporationMemberTracking;
+use Seatplus\Eveapi\Models\Wallet\WalletJournal;
+use Seatplus\Eveapi\Models\Wallet\WalletTransaction;
 
 return [
     CharacterAsset::class => 'character.assets',
@@ -35,4 +37,6 @@ return [
     'can open or close corporations for recruitment',
     'can accept or deny applications',
     Contact::class => 'contacts',
+    WalletJournal::class => 'wallet_journals',
+    WalletTransaction::class => 'wallet_transaction'
 ];
