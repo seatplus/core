@@ -24,19 +24,19 @@
  * SOFTWARE.
  */
 
-use Seatplus\Eveapi\Models\Assets\CharacterAsset;
+use Seatplus\Eveapi\Models\Assets\Asset;
 use Seatplus\Eveapi\Models\Contacts\Contact;
 use Seatplus\Eveapi\Models\Corporation\CorporationMemberTracking;
 use Seatplus\Eveapi\Models\Wallet\WalletJournal;
 use Seatplus\Eveapi\Models\Wallet\WalletTransaction;
 
 return [
-    CharacterAsset::class => 'character.assets',
+    Asset::class => 'assets',
     CorporationMemberTracking::class => 'corporation.member_tracking',
     'queue.manager',
     'can open or close corporations for recruitment',
     'can accept or deny applications',
     Contact::class => 'contacts',
     WalletJournal::class => 'wallet_journals',
-    WalletTransaction::class => 'wallet_transaction',
+    /*WalletTransaction::class => 'wallet_transaction',*/
 ];
