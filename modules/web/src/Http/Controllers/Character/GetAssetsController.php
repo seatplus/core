@@ -27,20 +27,26 @@
 namespace Seatplus\Web\Http\Controllers\Character;
 
 use Illuminate\Http\Request;
-use Seatplus\Eveapi\Models\Assets\Asset;
+
 use Seatplus\Web\Http\Resources\AssetResource;
+use Seatplus\Web\Models\Asset\Asset;
+use Seatplus\Eveapi\Models\Assets\Asset as EveApiAsset;
 
 class GetAssetsController
 {
     public function __invoke(Request $request)
     {
         $query = Asset::with('location', 'location.locatable', 'assetable', 'type', 'type.group', 'content')
-            ->affiliated(getAffiliatedIdsByClass(Asset::class), request()->query('character_ids'))
+            ->affiliated(getAffiliatedIdsByClass(EveApiAsset::class), request()->query('character_ids'))
             ->whereIn('location_flag', ['Hangar', 'AssetSafety', 'Deliveries'])
             ->orderBy('location_id', 'asc');
 
-        if ($request->has('region')) {
-            $query = $query->inRegion($request->query('region'));
+        if ($request->has('regions')) {
+            $query = $query->inRegion($request->query('regions'));
+        }
+
+        if ($request->has('systems')) {
+            $query = $query->inSystems($request->query('systems'));
         }
 
         if ($request->has('search')) {
