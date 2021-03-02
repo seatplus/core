@@ -26,6 +26,7 @@
 
 use Seatplus\Eveapi\Jobs\Hydrate\Character\CharacterAssetsHydrateBatch;
 use Seatplus\Eveapi\Jobs\Hydrate\Character\ContactHydrateBatch;
+use Seatplus\Eveapi\Jobs\Hydrate\Character\ContractHydrateBatch;
 use Seatplus\Eveapi\Jobs\Hydrate\Character\WalletHydrateBatch;
 use Seatplus\Eveapi\Jobs\Hydrate\Corporation\CorporationMemberTrackingHydrateBatch;
 
@@ -34,4 +35,5 @@ return [
     'membertracking' => CorporationMemberTrackingHydrateBatch::class,
     'assets' => CharacterAssetsHydrateBatch::class,
     'wallet' => WalletHydrateBatch::class,
+    'contract' => ContractHydrateBatch::class,
 ];

@@ -53,54 +53,10 @@ export default {
             type: Array
         }
     },
-    data() {
-        return {
-            entities: [],
-            ready: false
-        }
-    },
     methods: {
         openSlideOver(value) {
             this.$eventBus.$emit('open-slideOver', value);
         },
-        async getUrl(url, contactables = []) {
-            return axios.get(url)
-                .then(({ data }) => {
-
-                    let contactable = _.filter([...data.data], (data) => !_.isEmpty(data))
-
-                    contactables.push(...contactable)
-
-                    if(data.links.next)
-                        return this.getUrl(data.links.next, contactables)
-
-                    // If no more next pages are present, create contactable
-                    let contactable_id = data.meta.entity_id
-
-                    let contactable_object = {'contactable_id': contactable_id, data: contactables}
-
-                    this.entities.push(contactable_object)
-                })
-                .catch(error => console.log(error))
-        },
-        getDetail(id) {
-            return this.getUrl(this.$route('character.contacts.detail', id))
-        },
-        getContactsFor(id) {
-
-            let contacts = []
-
-            if(_.isNull(id))
-                return []
-
-            contacts = _.find(this.entities, {'contactable_id': id});
-
-            return _.isUndefined(contacts) ? [] : contacts.data;
-        }
-    },
-    created: function () {
-
-
     }
 }
 </script>
