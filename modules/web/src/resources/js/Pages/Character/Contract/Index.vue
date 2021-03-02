@@ -1,0 +1,69 @@
+<template>
+    <Layout page="Character Contracts" :dispatch_transfer_object="dispatch_transfer_object">
+
+        <template v-slot:title>
+            <PageHeader>
+                Character Contracts
+                <template v-slot:primary>
+                    <HeaderButton @click="openSlideOver('update')">
+                        Update
+                    </HeaderButton>
+                </template>
+                <template v-slot:secondary>
+                    <CharacterSelectionButton />
+                </template>
+
+            </PageHeader>
+        </template>
+
+        <div class="space-y-4">
+            <ContractComponent :id="character.character_id" v-for="character in characters" :key="character.character_id" />
+        </div>
+
+        <template v-slot:slideOver>
+            <SlideOver>
+                <template v-slot:title>Dispatch Update Job</template>
+                <DispatchUpdate :dispatch_transfer_object="dispatch_transfer_object" />
+            </SlideOver>
+        </template>
+    </Layout>
+</template>
+
+<script>
+import Layout from "@/Shared/Layout";
+import SlideOver from "@/Shared/Layout/SlideOver";
+import DispatchUpdate from "@/Shared/DispatchUpdate";
+import CharacterContactPanel from "@/Shared/Components/CharacterContactPanel";
+import ListTransition from "@/Shared/Transitions/ListTransition";
+import PageHeader from "@/Shared/Layout/PageHeader";
+import HeaderButton from "@/Shared/Layout/HeaderButton";
+import CharacterSelectionButton from "@/Shared/Components/SlideOver/CharacterSelectionButton";
+import ContractComponent from "@/Shared/Components/Contracts/ContractComponent";
+
+export default {
+    name: "Index",
+    components: {
+        ContractComponent,
+        CharacterSelectionButton,
+        HeaderButton, PageHeader, ListTransition, CharacterContactPanel, DispatchUpdate, SlideOver, Layout},
+    props: {
+        dispatch_transfer_object: {
+            required: true,
+            type: Object
+        },
+        characters: {
+            required: true,
+            type: Array
+        }
+    },
+    methods: {
+        openSlideOver(value) {
+            this.$eventBus.$emit('open-slideOver', value);
+        }
+    },
+}
+</script>
+
+<style scoped>
+
+</style>
