@@ -36,7 +36,6 @@ use Seatplus\Eveapi\Traits\HasPathValues;
 
 class ResolveUniverseStationByIdJob extends NewEsiBase implements HasPathValuesInterface
 {
-
     use HasPathValues;
 
     const STATION_IDS_RANGE = [60000000, 64000000];
@@ -83,11 +82,15 @@ class ResolveUniverseStationByIdJob extends NewEsiBase implements HasPathValuesI
     {
 
         // If rate limited or not within ids range skip execution
-        if ($this->isEsiRateLimited() || ($this->location_id < head(self::STATION_IDS_RANGE) || $this->location_id > last(self::STATION_IDS_RANGE))) {
+        if (($this->location_id < head(self::STATION_IDS_RANGE) || $this->location_id > last(self::STATION_IDS_RANGE))) {
             return;
         }
 
         $result = $this->retrieve();
+
+        if($result->isCachedLoad()) {
+            return;
+        }
 
         Station::updateOrCreate([
             'station_id' => $this->location_id,
