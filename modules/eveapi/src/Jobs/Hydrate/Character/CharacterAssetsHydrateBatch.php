@@ -28,7 +28,7 @@ namespace Seatplus\Eveapi\Jobs\Hydrate\Character;
 
 use Seatplus\Eveapi\Containers\JobContainer;
 use Seatplus\Eveapi\Jobs\Assets\CharacterAssetJob;
-use Seatplus\Eveapi\Jobs\Assets\CharacterAssetsNameJob;
+use Seatplus\Eveapi\Jobs\Assets\CharacterAssetsNameDispatchJob;
 
 class CharacterAssetsHydrateBatch extends HydrateCharacterBase
 {
@@ -45,7 +45,7 @@ class CharacterAssetsHydrateBatch extends HydrateCharacterBase
             $this->batch()->add([
                 [
                     new CharacterAssetJob($this->job_container),
-                    new CharacterAssetsNameJob($this->job_container),
+                    new CharacterAssetsNameDispatchJob($this->job_container),
                 ],
             ]);
         }
