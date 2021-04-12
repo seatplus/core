@@ -51,7 +51,7 @@ abstract class HydrateCorporationBase implements ShouldQueue
 
     abstract public function getRequiredScope(): string;
 
-    abstract public function getRequiredRole(): string;
+    abstract public function getRequiredRoles(): string | array;
 
     abstract public function handle();
 
@@ -62,7 +62,7 @@ abstract class HydrateCorporationBase implements ShouldQueue
         $job_container->refresh_token = $find_corporation_refresh_token(
             $job_container->getCorporationId(),
             $this->getRequiredScope(),
-            $this->getRequiredRole()
+            $this->getRequiredRoles()
         );
 
         return $job_container;

@@ -27,7 +27,6 @@
 namespace Seatplus\Eveapi\Jobs\Middleware;
 
 use Exception;
-use Seatplus\Eveapi\Jobs\EsiBase;
 
 class HasRequiredScopeMiddleware
 {
@@ -40,12 +39,10 @@ class HasRequiredScopeMiddleware
      */
     public function handle($job, $next)
     {
-        $required_socpe = $job instanceof EsiBase ? $job->getActionClass()->getRequiredScope() : $job->getRequiredScope();
-
-        if (in_array($required_socpe, $job->refresh_token->scopes)) {
+        if (in_array($job->getRequiredScope(), $job->refresh_token->scopes)) {
             return $next($job);
         }
 
-        $job->fail(new Exception('refresh_token misses required scope: ' . $required_socpe));
+        return $job->fail(new Exception('refresh_token misses required scope: ' . $job->getRequiredScope()));
     }
 }
