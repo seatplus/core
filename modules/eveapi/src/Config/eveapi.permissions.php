@@ -25,6 +25,7 @@
  */
 
 use Seatplus\Eveapi\Models\Assets\Asset;
+use Seatplus\Eveapi\Models\Character\CorporationHistory;
 use Seatplus\Eveapi\Models\Contacts\Contact;
 use Seatplus\Eveapi\Models\Contracts\Contract;
 use Seatplus\Eveapi\Models\Corporation\CorporationMemberTracking;
@@ -39,4 +40,5 @@ return [
     Contact::class => 'contacts',
     WalletJournal::class => 'wallet_journals',
     Contract::class => 'contracts',
+    CorporationHistory::class => 'corporation_history',
 ]; // [Model::class => 'relationship'] *relationship must exist for character or corporation
