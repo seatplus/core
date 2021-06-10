@@ -26,13 +26,29 @@
 
 namespace Seatplus\Eveapi\Jobs\Hydrate\Character;
 
+use Seatplus\Eveapi\Jobs\Skills\SkillQueueJob;
 use Seatplus\Eveapi\Jobs\Skills\SkillsJob;
 
 class SkillsHydrateBatch extends HydrateCharacterBase
 {
     public function handle()
     {
+        $this->hydrateSkill();
+        $this->hydrateSkillQueue();
+    }
+
+    private function hydrateSkill()
+    {
         $job = new SkillsJob($this->job_container);
+
+        parent::setRequiredScope($job->getRequiredScope());
+
+        $this->hydrate([$job]);
+    }
+
+    private function hydrateSkillQueue()
+    {
+        $job = new SkillQueueJob($this->job_container);
 
         parent::setRequiredScope($job->getRequiredScope());
 
