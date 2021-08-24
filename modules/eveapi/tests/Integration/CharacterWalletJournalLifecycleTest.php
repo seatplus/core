@@ -40,22 +40,6 @@ class CharacterWalletJournalLifecycleTest extends TestCase
         $this->assertWalletJournal($mock_data, $this->test_character->character_id);
     }
 
-    /** @test */
-    /*public function contact_of_type_character_dispatches_affiliation_job()
-    {
-
-        Queue::assertNothingPushed();
-
-        $contact = Contact::factory()->create([
-            'contactable_id' => $this->test_character->character_id,
-            'contactable_type' => CharacterInfo::class,
-            'contact_type' => 'character'
-        ]);
-
-        Queue::assertPushedOn('high', CharacterAffiliationJob::class);
-
-    }*/
-
     private function buildMockEsiData()
     {
 
