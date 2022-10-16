@@ -42,7 +42,6 @@ class UserRessource extends JsonResource
             'id' => $this->id,
             'main_character' => $this->main_character,
             'characters' => $this->characters
-                //->reject(fn($character) => $character->character_id === $this->main_character_id)
                 ->map(fn ($character) => [
                     'character_id' => $character->character_id,
                     'name' => $character->name,
