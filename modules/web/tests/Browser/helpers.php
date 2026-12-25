@@ -431,6 +431,28 @@ function seedApplicantAtStage(int $corporationId, string $name, int $stage = 0):
     return $application;
 }
 
+/**
+ * Poll $condition (a JS expression) in the page until it holds, failing after $timeoutMs.
+ *
+ * Needed after anything that fires an Inertia request (a <Link method="post"> click, router.post):
+ * click() returns as soon as the element is clicked, and assertSee/assertScript/assertPathIs read
+ * the page once, with no retry, so asserting straight away races the request.
+ */
+function waitUntil($page, string $condition, int $timeoutMs = 10000): void
+{
+    $page->assertScript(<<<JS
+        () => new Promise((resolve) => {
+            const deadline = Date.now() + {$timeoutMs};
+            const poll = () => {
+                if ({$condition}) return resolve(true);
+                if (Date.now() > deadline) return resolve(false);
+                setTimeout(poll, 50);
+            };
+            poll();
+        })
+        JS);
+}
+
 /* ---------------------------------------------------------------------- domain seeders */
 
 /**

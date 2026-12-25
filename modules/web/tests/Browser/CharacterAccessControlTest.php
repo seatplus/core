@@ -52,6 +52,9 @@ it('creates a group through the guided wizard (admin)', function (string $device
 
     // Create → lands on the new group's hub.
     $page->click('Create group');
+    // The review step already shows the name, so wait for the redirect to the hub: asserting at once
+    // races the create request (and the role lookup below then finds nothing).
+    waitUntil($page, "location.pathname.startsWith('/acl/hub/')");
     $page->assertScript("document.body.innerText.includes('Logistics')");
     $page->assertNoSmoke();
 
@@ -109,6 +112,9 @@ it('creates an open-to-all group through the wizard (admin)', function (string $
 
     // Create → lands on the new group's hub.
     $page->click('Create group');
+    // The review step already shows the name, so wait for the redirect to the hub: asserting at once
+    // races the create request (and the role lookup below then finds nothing).
+    waitUntil($page, "location.pathname.startsWith('/acl/hub/')");
     $page->assertScript("document.body.innerText.includes('Everyone')");
     $page->assertNoSmoke();
 
