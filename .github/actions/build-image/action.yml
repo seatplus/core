@@ -1,0 +1,76 @@
+name: Build image
+description: Builds the runtime image for the architecture of the runner, then tests and scans it
+
+inputs:
+  context:
+    description: Directory with the Seatplus sources
+    default: .
+  version:
+    description: Version that the image reports
+    default: dev-main
+  base-images:
+    description: Replacements for the pinned base images, see scripts/ci/base-images.sh
+    default: ''
+  gate:
+    description: Whether a critical finding with a fix fails the job
+    default: 'false'
+
+outputs:
+  build-args:
+    description: Build arguments of the image
+    value: ${{ steps.source.outputs.build-args }}
+  build-contexts:
+    description: Build contexts that replace the pinned base images
+    value: ${{ steps.source.outputs.build-contexts }}
+  epoch:
+    description: Commit time of the sources
+    value: ${{ steps.source.outputs.epoch }}
+
+runs:
+  using: composite
+  steps:
+    - id: source
+      shell: bash
+      run: |
+        {
+          echo "epoch=$(git -C "$CONTEXT" log -1 --format=%ct)"
+          echo 'build-args<<END'
+          echo "SEATPLUS_VERSION=$VERSION"
+          echo "SEATPLUS_REVISION=$(git -C "$CONTEXT" rev-parse HEAD)"
+          echo 'END'
+          echo 'build-contexts<<END'
+          sed 's|=|=docker-image://|' <<< "$BASE_IMAGES"
+          echo 'END'
+        } >> "$GITHUB_OUTPUT"
+      env:
+        CONTEXT: ${{ inputs.context }}
+        VERSION: ${{ inputs.version }}
+        BASE_IMAGES: ${{ inputs.base-images }}
+
+    - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+    - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      env:
+        SOURCE_DATE_EPOCH: ${{ steps.source.outputs.epoch }}
+      with:
+        context: ${{ inputs.context }}
+        file: ${{ inputs.context }}/docker/Dockerfile
+        target: runtime
+        build-args: ${{ steps.source.outputs.build-args }}
+        build-contexts: ${{ steps.source.outputs.build-contexts }}
+        load: true
+        provenance: false
+        tags: seatplus:runtime
+
+    - shell: bash
+      run: |
+        "$CONTEXT/docker/smoke.sh" seatplus:runtime | tee "$RUNNER_TEMP/smoke.log"
+        echo "::notice title=Image size $RUNNER_ARCH::$(grep -oE '[0-9]+ MB compressed.*' "$RUNNER_TEMP/smoke.log")"
+      env:
+        CONTEXT: ${{ inputs.context }}
+
+    - uses: ./.github/actions/scan-image
+      with:
+        image: seatplus:runtime
+        title: Runtime image (${{ runner.arch }})
+        gate: ${{ inputs.gate }}

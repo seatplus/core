@@ -1,0 +1,38 @@
+name: Scan image
+description: Scans a local image with Trivy and writes the findings to the job summary
+
+inputs:
+  image:
+    description: Name of the image in the local Docker daemon
+    required: true
+  title:
+    description: Heading in the job summary
+    required: true
+  gate:
+    description: Whether a critical finding with a fix fails the job
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    # Without the gate not even an unreachable vulnerability database may block a pull request.
+    - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      continue-on-error: ${{ inputs.gate != 'true' }}
+      with:
+        image-ref: ${{ inputs.image }}
+        scanners: vuln
+        format: json
+        output: ${{ runner.temp }}/trivy.json
+        # Every branch would store its own copy of the database and push out the build cache.
+        cache: 'false'
+
+    - shell: bash
+      continue-on-error: ${{ inputs.gate != 'true' }}
+      run: scripts/ci/report-findings.sh "$TITLE" "$RUNNER_TEMP/trivy.json" "$GATE" >> "$GITHUB_STEP_SUMMARY"
+      env:
+        TITLE: ${{ inputs.title }}
+        GATE: ${{ inputs.gate }}
+
+    - if: always()
+      shell: bash
+      run: rm -f "$RUNNER_TEMP/trivy.json"
