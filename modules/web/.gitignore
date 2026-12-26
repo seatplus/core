@@ -6,8 +6,6 @@ build/
 
 /vendor
 
-.php_cs
-.php_cs.cache
 .phpunit.result.cache
 .phpunit.cache/
 .php-cs-fixer.cache
