@@ -138,7 +138,7 @@ installs them, starts one shared Postgres and Redis, creates the databases
 writes the database and the Redis/Horizon prefixes into `.env`. Outside the sandbox
 it does nothing: run `composer install` / `npm ci` and edit `.env` yourself.
 All worktrees share that Redis, so nothing may run `FLUSHDB` or `FLUSHALL`: `cache:clear` and
-`seatplus:cache:clear` delete only keys under the worktree's prefix, and each test suite uses its database name as prefix.
+`seatplus:cache:clear` (a full reset, including queued jobs) delete only keys under the worktree's prefixes, and each test suite uses its database name as prefix.
 
 **Skills.** The shared skills live in `.claude/skills/`. To use them in the esi-client and
 esi-schema repos too, install the subset at the **user level** on the

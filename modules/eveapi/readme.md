@@ -177,7 +177,7 @@ On boot, `EveapiServiceProvider` sets the EVE-compliant `User-Agent` header (sou
 |---------|-------------|
 | `seatplus:sde-import` | Download and import the EVE SDE |
 | `seatplus:check:endpoints` | Verify configured ESI endpoints are reachable |
-| `seatplus:cache:clear [--force]` | Clear the application cache; queued jobs, Horizon data and sessions stay |
+| `seatplus:cache:clear [--force]` | Full reset of this installation: removes all caches, waiting jobs, locks, rate limits, job batches and Horizon data, and sessions if they are stored in Redis |
 
 ---
 
