@@ -26,7 +26,7 @@ class ValidateIdsDTO
         $all_data = [...$request->all(), ...$request->route()->parameters()];
 
         $toInt = fn (mixed $v): ?int => $v !== null ? (int) $v : null;
-        $toIntArray = fn (mixed $v): ?array => $v !== null ? array_map('intval', (array) $v) : null;
+        $toIntArray = fn (mixed $v): ?array => $v !== null ? array_map(intval(...), (array) $v) : null;
 
         return new self(
             character_id: $toInt(Arr::get($all_data, 'character_id')),

@@ -16,7 +16,7 @@ use Seatplus\Auth\Services\Roles\DTO\AffiliationData;
 it('dispatches cache invalidation when a role\'s affiliations change', function () {
     $role = Role::create(['name' => 'test'])->refresh();
 
-    (new AutomaticRoleService($role))->syncAffiliateManyEntities(
+    new AutomaticRoleService($role)->syncAffiliateManyEntities(
         new AffiliationData($this->test_character->corporation_id, 'corporation', AffiliationType::ALLOWED),
     );
 

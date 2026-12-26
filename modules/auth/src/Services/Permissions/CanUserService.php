@@ -131,9 +131,9 @@ class CanUserService
                 'corporation_roles' => $corporation_roles,
             ])
             ->through([
-                fn (array $data, Closure $next) => $this->validateOwnedCharacterIds($data, $next),
-                fn (array $data, Closure $next) => $this->validateCorporationRoles($data, $next),
-                fn (array $data, Closure $next) => $this->validatePermissions($data, $next),
+                $this->validateOwnedCharacterIds(...),
+                $this->validateCorporationRoles(...),
+                $this->validatePermissions(...),
             ])->thenReturn();
 
         $ids_not_validated = $data['ids_to_validate'];

@@ -57,7 +57,7 @@ class AffiliationResolver
         $union->union($this->corporationSpace($roleIds, $requestedIds));
         $union->union($this->allianceSpace($roleIds, $requestedIds));
 
-        return array_map('intval', DB::query()
+        return array_map(intval(...), DB::query()
             ->fromSub($union, 'affiliated')
             ->whereIn('affiliated.affiliated_id', $requestedIds)
             ->pluck('affiliated.affiliated_id')
