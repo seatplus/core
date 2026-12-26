@@ -1,7 +1,7 @@
 name: Cleanup screenshots
 
 # When a PR closes, drop the throwaway orphan branch that held its browser screenshots
-# (created by the Browser workflow) so screenshots-pr-* branches don't accumulate.
+# (created by the CI workflow) so screenshots-pr-* branches don't accumulate.
 on:
   pull_request:
     types: [closed]

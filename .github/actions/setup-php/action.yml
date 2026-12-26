@@ -1,0 +1,30 @@
+name: Setup PHP
+description: Installs PHP and the Composer dependencies
+
+inputs:
+  coverage:
+    description: Coverage driver
+    default: none
+
+runs:
+  using: composite
+  steps:
+    - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+      with:
+        php-version: '8.5'
+        extensions: mbstring, dom, fileinfo, pgsql, pdo_pgsql, redis, sockets
+        coverage: ${{ inputs.coverage }}
+
+    - id: composer
+      shell: bash
+      run: echo "cache=$(composer config --global cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+    # Caches downloads, not vendor: Pest writes a mutable cache into vendor that a cancelled run can corrupt.
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.composer.outputs.cache }}
+        key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+        restore-keys: composer-${{ runner.os }}-
+
+    - shell: bash
+      run: composer install --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
