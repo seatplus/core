@@ -13,7 +13,9 @@ return Application::configure(basePath: dirname(__DIR__))
         channels: __DIR__.'/../routes/channels.php',
         health: '/up',
         // Liveness for anything that restarts containers, because /up fails while an upgrade is pending.
-        then: fn () => Route::get('/up/live', fn () => response()->noContent()),
+        then: function (): void {
+            Route::get('/up/live', fn () => response()->noContent());
+        },
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->preventRequestsDuringMaintenance(except: ['/up/live']);

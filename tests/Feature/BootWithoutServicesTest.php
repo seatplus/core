@@ -39,3 +39,16 @@ it('runs the commands of the image build without a database and Redis', function
     'config:cache',
     'route:cache',
 ]);
+
+it('answers the liveness check from cached routes', function () {
+    $file = sys_get_temp_dir().'/seatplus-routes-'.bin2hex(random_bytes(6)).'.php';
+
+    try {
+        Process::path(base_path())->env(['APP_ROUTES_CACHE' => $file])->run([PHP_BINARY, 'artisan', 'route:cache'])->throw();
+        require $file;
+
+        $this->get('/up/live')->assertNoContent();
+    } finally {
+        File::delete($file);
+    }
+});
