@@ -1,26 +1,20 @@
-# Release Notes
+# Changelog
 
-## [Unreleased](https://github.com/laravel/laravel/compare/v10.0.4...10.x)
+## Before you install 5.2
 
-## [v10.0.4](https://github.com/laravel/laravel/compare/v10.0.3...v10.0.4) - 2023-02-27
+Seatplus 5.2 is the first supported 5.x release.
 
-- Fix typo by @izzudin96 in https://github.com/laravel/laravel/pull/6128
-- Specify facility in the syslog driver config by @nicolus in https://github.com/laravel/laravel/pull/6130
+- **It needs a new installation with an empty database.** There is no upgrade from 4.x, 5.0 or 5.1.
+- **It runs only on PostgreSQL.** MySQL and MariaDB are not supported. The Compose stack contains PostgreSQL 17.
+- **Keep a copy of `APP_KEY` outside the server.** The key encrypts the EVE tokens in the database. Without it no backup
+  can bring them back, and every user has to log in again.
+- **Set `TRUSTED_PROXIES` if you use a reverse proxy.** Seatplus ignores the forwarded headers of any other address. For
+  a proxy on the same server, including the Caddy of the Compose stack, the value is `private_ranges`.
+- **Update with `./seatplus.sh update`.** If the database upgrade fails, the old version keeps running. After a plain
+  `docker compose up -d`, Seatplus would be down in that case.
 
-## [v10.0.3](https://github.com/laravel/laravel/compare/v10.0.2...v10.0.3) - 2023-02-21
+## 5.1 and earlier
 
-- Remove redundant `@return` docblock in UserFactory by @datlechin in https://github.com/laravel/laravel/pull/6119
-- Reverts change in asset helper by @timacdonald in https://github.com/laravel/laravel/pull/6122
-
-## [v10.0.2](https://github.com/laravel/laravel/compare/v10.0.1...v10.0.2) - 2023-02-16
-
-- Remove unneeded call by @taylorotwell in https://github.com/laravel/laravel/commit/3986d4c54041fd27af36f96cf11bd79ce7b1ee4e
-
-## [v10.0.1](https://github.com/laravel/laravel/compare/v10.0.0...v10.0.1) - 2023-02-15
-
-- Add PHPUnit result cache to gitignore by @itxshakil in https://github.com/laravel/laravel/pull/6105
-- Allow php-http/discovery as a composer plugin by @nicolas-grekas in https://github.com/laravel/laravel/pull/6106
-
-## [v10.0.0 (2022-02-14)](https://github.com/laravel/laravel/compare/v9.5.2...v10.0.0)
-
-Laravel 10 includes a variety of changes to the application skeleton. Please consult the diff to see what's new.
+Seatplus consisted of separate packages. Their notes are in the releases of
+[core](https://github.com/seatplus/core/releases), [web](https://github.com/seatplus/web/releases),
+[auth](https://github.com/seatplus/auth/releases) and [eveapi](https://github.com/seatplus/eveapi/releases).
