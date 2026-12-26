@@ -23,6 +23,14 @@ if [ "${ORCA_SETUP_FORCE:-}" != "1" ] && [ ! -f /etc/sandbox-persistent.sh ]; th
   exit 0
 fi
 
+# All egress goes through the sbx proxy. A terminal spawned by an Orca relay
+# daemon that started without the proxy env has none, so load the wiring the
+# recipe persisted (scripts/orca-vm/sbx-common.sh, ensure_persistent_proxy_env).
+if [ -z "${HTTPS_PROXY:-}" ] && [ -r /etc/orca-sbx/proxy.env ]; then
+  # shellcheck disable=SC1091 # written by the recipe inside the sandbox
+  . /etc/orca-sbx/proxy.env
+fi
+
 PHP_VERSION=8.5
 PHP_PACKAGES="php${PHP_VERSION}-cli php${PHP_VERSION}-mbstring php${PHP_VERSION}-xml php${PHP_VERSION}-curl php${PHP_VERSION}-zip php${PHP_VERSION}-pgsql php${PHP_VERSION}-redis php${PHP_VERSION}-intl php${PHP_VERSION}-bcmath php${PHP_VERSION}-sqlite3"
 
