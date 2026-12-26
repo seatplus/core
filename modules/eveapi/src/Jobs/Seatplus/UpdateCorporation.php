@@ -73,7 +73,7 @@ class UpdateCorporation implements ShouldBeUnique, ShouldQueue
             $this->execute($this->corporationId, 'high');
         } else {
             RefreshToken::with(['corporation', 'character.roles'])
-                ->cursor()
+                ->lazyById()
                 ->map(fn (RefreshToken $token) => $token->corporation?->corporation_id)
                 ->filter()
                 ->unique()
