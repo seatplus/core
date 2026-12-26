@@ -89,6 +89,7 @@ class EveapiServiceProvider extends ServiceProvider
         // Wire the esi-client logging config so its RotatingFileLogger writes alongside
         // the Laravel logs. Without this it falls back to its relative-path default
         // ('logs/'), which resolves to the process CWD (e.g. /workspace/logs) instead.
+        $esiConfiguration->logger = config('eveapi.config.esi-client.logger');
         $esiConfiguration->logfileLocation = config('eveapi.config.esi-client.logfile_location');
         $esiConfiguration->loggerLevel = config('eveapi.config.esi-client.logger_level');
 

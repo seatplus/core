@@ -1,6 +1,8 @@
 <?php
 
 use Monolog\Level;
+use Seatplus\EsiClient\Log\RotatingFileLogger;
+use Seatplus\Eveapi\Services\Esi\LaravelEsiLogger;
 
 /*
  * MIT License
@@ -33,7 +35,10 @@ return [
         // X-Compatibility-Date header are esi-client's own concern — the base URL is
         // esi.evetech.net and the compatibility date is pinned to the installed
         // esi-client/esi-schema version, so neither is application-configurable.
-        'logger_level' => Level::Info->value, // Monolog\Level case (Debug/Info/Warning/Error/…)
+        // Without a channel, esi-client writes its own rotating file to logfile_location.
+        'logger' => env('ESI_LOG_CHANNEL') ? LaravelEsiLogger::class : RotatingFileLogger::class,
+        'log_channel' => env('ESI_LOG_CHANNEL'),
+        'logger_level' => Level::fromName(env('ESI_LOG_LEVEL', 'info'))->value,
         'logfile_location' => storage_path('logs'),
     ],
 

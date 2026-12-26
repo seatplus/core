@@ -60,7 +60,7 @@ constraint in both places (`vendor/bin/monorepo-builder validate` compares them)
 ## Configuration
 
 - `EVE_CLIENT_ID`, `EVE_CLIENT_SECRET` and `EVE_CALLBACK_URL` hold the EVE SSO credentials.
-- `bootstrap/app.php` trusts all proxies (`*`), so the app must only be reachable through a reverse proxy.
+- `TRUSTED_PROXIES` lists the reverse proxies whose `X-Forwarded-*` headers count: IPs and subnets, `private_ranges`, or `*`. Without it no proxy is trusted, and a wrong value stops the boot.
 
 ## Commands
 

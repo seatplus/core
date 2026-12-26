@@ -105,6 +105,16 @@ return [
             'processors' => [PsrLogMessageProcessor::class],
         ],
 
+        // ESI_LOG_LEVEL sets the level, because esi-client filters before it writes here.
+        'esi' => [
+            'driver' => 'monolog',
+            'name' => 'esi-client',
+            'handler' => StreamHandler::class,
+            'with' => [
+                'stream' => 'php://stderr',
+            ],
+        ],
+
         'syslog' => [
             'driver' => 'syslog',
             'level' => env('LOG_LEVEL', 'debug'),
