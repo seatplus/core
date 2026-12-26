@@ -70,6 +70,7 @@ scripts/test.sh suite auth                # one suite: web, auth, eveapi or core
 scripts/test.sh suite auth --filter "x"   # one test
 scripts/test.sh lines auth                # 100% line coverage of auth or eveapi, needs pcov or Xdebug
 composer browser                          # browser tests, need `npm run build` first
+composer test:plugin                      # example plugin in a throwaway copy, see docs/plugins.md
 composer lint                             # fix the code style
 php artisan wayfinder:generate            # after route changes, and before `npm run build`
 ```
