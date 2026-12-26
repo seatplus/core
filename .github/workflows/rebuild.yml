@@ -1,0 +1,53 @@
+name: Rebuild
+
+# Publishes the supported releases again, so that they get the security updates of their base images.
+on:
+  schedule:
+    - cron: '43 4 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  releases:
+    name: Find releases
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      versions: ${{ steps.find.outputs.versions }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: find
+        run: |
+          tags="$(git ls-remote --tags --refs origin)"
+          versions="$(cut -d/ -f3- <<< "$tags" | scripts/ci/image-tags.sh supported)"
+          echo "versions=$versions" >> "$GITHUB_OUTPUT"
+          message="Rebuilding $versions"
+          if [ "$versions" = '[]' ]; then message='There is no release from 5.2.0 on, so there is nothing to rebuild.'; fi
+          echo "::notice title=Rebuild::$message"
+          echo "$message" >> "$GITHUB_STEP_SUMMARY"
+
+  image:
+    name: Image
+    needs: releases
+    if: needs.releases.outputs.versions != '[]'
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.releases.outputs.versions) }}
+    uses: ./.github/workflows/image.yml
+    with:
+      version: ${{ matrix.version }}
+      rebuild: true

@@ -1,0 +1,216 @@
+name: Image
+
+# Pushes nothing unless the repository variable PUBLISH_IMAGES is 'true'.
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Release to build from its git tag, empty for main
+        type: string
+        default: ''
+      rebuild:
+        description: Build the release again on the current base images
+        type: boolean
+        default: false
+
+permissions: {}
+
+env:
+  IMAGE: ghcr.io/seatplus/seatplus
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      revision: ${{ steps.plan.outputs.revision }}
+      date: ${{ steps.plan.outputs.date }}
+      base-images: ${{ steps.plan.outputs.base-images }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The workflow and its scripts come from the caller, only the sources from the release.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.version && format('refs/tags/{0}', inputs.version) || 'refs/heads/main' }}
+          path: source
+          persist-credentials: false
+      - id: plan
+        run: |
+          images=''
+          if [ "$REBUILD" = true ]; then images="$(scripts/ci/base-images.sh source/docker/Dockerfile)"; fi
+          {
+            echo "revision=$(git -C source rev-parse HEAD)"
+            echo "date=$(date --utc +%Y%m%d)"
+            printf 'base-images<<END\n%s\nEND\n' "$images"
+          } | tee -a "$GITHUB_OUTPUT"
+        env:
+          REBUILD: ${{ inputs.rebuild }}
+
+  build:
+    name: Build (${{ matrix.arch }})
+    needs: plan
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    outputs:
+      runtime-amd64: ${{ steps.digests.outputs.runtime-amd64 }}
+      runtime-arm64: ${{ steps.digests.outputs.runtime-arm64 }}
+      builder-amd64: ${{ steps.digests.outputs.builder-amd64 }}
+      builder-arm64: ${{ steps.digests.outputs.builder-arm64 }}
+    steps:
+      # The runner drops a job output that looks like a secret, and then the rebuild would keep the old base.
+      - if: inputs.rebuild && needs.plan.outputs.base-images == ''
+        run: echo '::error::The current base images are unknown' && exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.revision }}
+          path: source
+          persist-credentials: false
+
+      - id: image
+        uses: ./.github/actions/build-image
+        with:
+          context: source
+          version: ${{ inputs.version || 'dev-main' }}
+          base-images: ${{ needs.plan.outputs.base-images }}
+          # A rebuild only gets safer than the published image, so a finding must not stop it.
+          gate: ${{ !inputs.rebuild }}
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        env: &epoch
+          SOURCE_DATE_EPOCH: ${{ steps.image.outputs.epoch }}
+        with:
+          context: source
+          file: source/docker/Dockerfile
+          target: builder
+          build-args: ${{ steps.image.outputs.build-args }}
+          build-contexts: ${{ steps.image.outputs.build-contexts }}
+          load: true
+          provenance: false
+          tags: seatplus:builder
+      - run: docker run --rm seatplus:builder sh -euc 'node --version; npm --version; composer --version; test -s composer.lock; test -s package-lock.json; test -s public/build/manifest.json'
+      # Report only, because its findings never reach a running installation.
+      - uses: ./.github/actions/scan-image
+        with:
+          image: seatplus:builder
+          title: Builder image (${{ matrix.arch }})
+
+      - if: vars.PUBLISH_IMAGES == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      # The builder still holds every layer, so these steps push exactly what was tested.
+      - id: runtime
+        if: vars.PUBLISH_IMAGES == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        env: *epoch
+        with:
+          context: source
+          file: source/docker/Dockerfile
+          target: runtime
+          build-args: ${{ steps.image.outputs.build-args }}
+          build-contexts: ${{ steps.image.outputs.build-contexts }}
+          provenance: mode=max
+          sbom: true
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+      - id: builder
+        if: vars.PUBLISH_IMAGES == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        env: *epoch
+        with:
+          context: source
+          file: source/docker/Dockerfile
+          target: builder
+          build-args: ${{ steps.image.outputs.build-args }}
+          build-contexts: ${{ steps.image.outputs.build-contexts }}
+          provenance: mode=max
+          sbom: true
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+      - id: digests
+        if: vars.PUBLISH_IMAGES == 'true'
+        run: printf '%s\n' "runtime-$ARCH=$RUNTIME" "builder-$ARCH=$BUILDER" >> "$GITHUB_OUTPUT"
+        env:
+          ARCH: ${{ matrix.arch }}
+          RUNTIME: ${{ steps.runtime.outputs.digest }}
+          BUILDER: ${{ steps.builder.outputs.digest }}
+
+  publish:
+    name: Publish (${{ matrix.variant }})
+    needs: [plan, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { variant: runtime, suffix: '' }
+          - { variant: builder, suffix: -builder }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Read this late, because a release during the build must keep its floating tags.
+      - id: git
+        run: |
+          tags="$(git ls-remote --tags --refs origin)"
+          printf 'tags<<END\n%s\nEND\n' "$(cut -d/ -f3- <<< "$tags")" >> "$GITHUB_OUTPUT"
+      - id: image
+        uses: ./.github/actions/image-tags
+        with:
+          version: ${{ inputs.version }}
+          rebuild: ${{ inputs.rebuild }}
+          revision: ${{ needs.plan.outputs.revision }}
+          date: ${{ needs.plan.outputs.date }}
+          git-tags: ${{ steps.git.outputs.tags }}
+          suffix: ${{ matrix.suffix }}
+      - run: |
+          if [ "$PUBLISH" != true ]; then echo '::notice title=Dry run::Publishing is disabled, nothing is pushed.'; fi
+          echo "::notice title=Tags ($VARIANT)::${TAGS//$'\n'/ }"
+        env:
+          PUBLISH: ${{ vars.PUBLISH_IMAGES }}
+          VARIANT: ${{ matrix.variant }}
+          TAGS: ${{ steps.image.outputs.tags }}
+
+      - if: vars.PUBLISH_IMAGES == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: manifest
+        if: vars.PUBLISH_IMAGES == 'true'
+        run: scripts/ci/publish-manifest.sh "$IMAGE@$AMD64" "$IMAGE@$ARM64" >> "$GITHUB_OUTPUT"
+        env:
+          TAGS: ${{ steps.image.outputs.tags }}
+          AMD64: ${{ needs.build.outputs[format('{0}-amd64', matrix.variant)] }}
+          ARM64: ${{ needs.build.outputs[format('{0}-arm64', matrix.variant)] }}
+      - if: vars.PUBLISH_IMAGES == 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.manifest.outputs.digest }}
+          push-to-registry: true
+          # The record would need another write permission and only serves GitHub's own inventory.
+          create-storage-record: false
