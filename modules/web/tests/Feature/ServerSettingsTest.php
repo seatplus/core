@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia as Assert;
 use Seatplus\Auth\Models\Permissions\Permission;
 use Seatplus\Auth\Models\User;
+use Seatplus\Eveapi\Services\SeatplusVersion;
 
 beforeEach(function () {
     $permission = Permission::findOrCreate('superuser');
@@ -23,6 +24,16 @@ it('has users list', function () {
         ->get(route('server.settings'));
 
     $response->assertInertia(fn (Assert $page) => $page->component('Configuration/UserList'));
+});
+
+it('shows the installed version to superusers', function () {
+    $this->actingAs($this->test_user)
+        ->get(route('server.settings'))
+        ->assertInertia(fn (Assert $page) => $page->where('seatplusVersion', SeatplusVersion::current()));
+
+    $this->actingAs(Event::fakeFor(fn () => User::factory()->create()))
+        ->get(route('server.settings'))
+        ->assertForbidden();
 });
 
 it('shares the settings navigation as a prop', function () {

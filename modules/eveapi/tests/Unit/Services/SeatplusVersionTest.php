@@ -17,3 +17,24 @@ it('reads the version Composer installed', function () {
 
     expect(SeatplusVersion::current())->toBe(InstalledVersions::getPrettyVersion($package));
 });
+
+it('prefers the VERSION file of the image', function (string $package, ?string $content, ?string $expected) {
+    $directory = sys_get_temp_dir().'/seatplus-version-'.bin2hex(random_bytes(6));
+    mkdir($directory);
+
+    if ($content !== null) {
+        file_put_contents("{$directory}/VERSION", $content);
+    }
+
+    try {
+        expect(SeatplusVersion::fromFile(['name' => $package, 'install_path' => $directory]))->toBe($expected);
+    } finally {
+        array_map(unlink(...), glob("{$directory}/*"));
+        rmdir($directory);
+    }
+})->with([
+    'image' => ['seatplus/core', "5.2.0\n", '5.2.0'],
+    'empty file' => ['seatplus/core', "\n", null],
+    'no file' => ['seatplus/core', null, null],
+    'file of another application' => ['acme/app', "1.0.0\n", null],
+]);

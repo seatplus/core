@@ -43,5 +43,5 @@ case "$role" in
   web) exec /init "$@" ;;
   horizon) exec php artisan horizon "$@" ;;
   scheduler) exec php artisan schedule:work "$@" ;;
-  migrate) exec php artisan migrate --force "$@" ;;
+  migrate) exec php artisan seatplus:upgrade --force "$@" ;;
 esac

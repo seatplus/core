@@ -6,9 +6,17 @@
     <div class="bg-white overflow-hidden shadow-sm rounded-lg">
       <div class="border-b border-gray-200 px-4 pt-5 sm:px-6">
         <!-- Content goes here -->
-        <h3 class="text-lg leading-6 font-medium text-gray-900">
-          Available Settings
-        </h3>
+        <div class="flex items-baseline justify-between">
+          <h3 class="text-lg leading-6 font-medium text-gray-900">
+            Available Settings
+          </h3>
+          <span
+            v-if="page.props.seatplusVersion"
+            class="ml-4 truncate text-sm text-gray-500"
+          >
+            Seatplus {{ page.props.seatplusVersion }}
+          </span>
+        </div>
         <div>
           <div class="sm:hidden">
             <select

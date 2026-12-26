@@ -229,16 +229,14 @@ class EveapiServiceProvider extends ServiceProvider
 
     private function addHorizonSnapshotSchedule(): void
     {
-        $this->app->booted(function () {
-            $schedule = $this->app->make(Schedule::class);
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
             $schedule->command('horizon:snapshot')->everyFiveMinutes();
         });
     }
 
     private function addHorizonTerminateSchedule(): void
     {
-        $this->app->booted(function () {
-            $schedule = $this->app->make(Schedule::class);
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
             $schedule->command('horizon:terminate')->hourly();
         });
     }
@@ -262,15 +260,8 @@ class EveapiServiceProvider extends ServiceProvider
 
     private function addSchedules(): void
     {
-        $this->app->booted(function () {
-            $schedule = $this->app->make(Schedule::class);
-
-            // Check that the schedules table exists. This
-            // could cause a fatal error if the app is
-            // still being setup or the db has not yet
-            // been configured. This is a relatively ugly
-            // hack as this schedule() method is core to
-            // the framework.
+        // Not while booting, because the application has to boot without a database.
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
             try {
                 DB::connection();
                 if (! Schema::hasTable('schedules')) {
