@@ -1,0 +1,85 @@
+<?php
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+use Pest\Browser\Playwright\Playwright;
+use PHPUnit\Framework\ExpectationFailedException;
+use Seatplus\Web\Services\Plugins\InstalledPlugins;
+use Seatplus\Web\Services\Plugins\Plugin;
+
+require_once __DIR__.'/../Browser/helpers.php';
+
+uses(RefreshDatabase::class);
+
+beforeEach(fn () => $this->browserTimeout = Playwright::timeout());
+afterEach(fn () => Playwright::setTimeout($this->browserTimeout));
+
+function actingAsPluginUser(): void
+{
+    userOfCharacter(actingAsCharacter()->character_id)->givePermissionTo('view example plugin');
+}
+
+it('renders the plugin page from the production build', function () {
+    actingAsPluginUser();
+
+    $page = visit('/example-plugin');
+    $page->waitForText('Hello from the plugin');
+
+    $page->assertSee('Example Plugin')
+        ->assertNoJavaScriptErrors()
+        // The default layout, the compiled Tailwind class and the sidebar link.
+        ->assertScript("document.querySelector('nav a[href$=\"/example-plugin\"]') !== null")
+        ->assertScript("getComputedStyle(document.querySelector('.p-\\\\[37px\\\\]')).padding", '37px');
+});
+
+it('does not resolve a page outside the pages of the plugin', function (string $name, string $error) {
+    Route::middleware('web')->get('/bad-page', fn () => Inertia::render($name, ['greeting' => 'Hello from the plugin']));
+    actingAsPluginUser();
+
+    $page = visit('/bad-page');
+    $page->waitForEvent('networkidle');
+
+    $page->assertDontSee('Hello from the plugin');
+
+    // Pest retries a failing assertion until the timeout, and this one has to fail.
+    Playwright::setTimeout(500);
+    expect(fn () => $page->assertNoJavaScriptErrors())->toThrow(ExpectationFailedException::class, $error);
+})->with([
+    'parent directory' => ['acme/example-plugin::../Pages/Example/Index', 'Invalid page name'],
+    'absolute path' => ['/vendor/acme/example-plugin/resources/js/Pages/Example/Index', 'Invalid page name'],
+    'wrong case' => ['Acme/Example-Plugin::Example/Index', 'Invalid page name'],
+    'unknown page' => ['acme/example-plugin::Example/Unknown', 'Page not found'],
+    'core page' => ['acme/example-plugin::Error', 'Page not found'],
+]);
+
+it('protects the page and the sidebar entry with the permission', function () {
+    $character = actingAsCharacter();
+    $routes = fn (): array => data_get($this->get('/home')->inertiaProps(), 'sidebar.*.entries.*.route');
+
+    $this->get('/example-plugin')->assertForbidden();
+    expect($routes())->toContain('home')->not->toContain('example-plugin.index');
+
+    userOfCharacter($character->character_id)->givePermissionTo('view example plugin');
+    auth()->user()->refresh();
+
+    $this->get('/example-plugin')->assertInertia(fn ($page) => $page->component('acme/example-plugin::Example/Index'));
+    expect($routes())->toContain('home', 'example-plugin.index');
+});
+
+it('reads the metadata through Composer', function () {
+    expect(InstalledPlugins::all()->all())->toEqual([
+        new Plugin('acme/example-plugin', '1.0.0', 'Example Plugin', 'https://example.com/docs', 'example-plugin:uninstall'),
+    ]);
+
+    $this->artisan('about', ['--only' => 'seatplus_plugins'])->expectsOutputToContain('acme/example-plugin 1.0.0');
+});
+
+it('removes its data with the uninstall command', function () {
+    $permission = DB::table('permissions')->where('name', 'view example plugin');
+
+    expect($permission->exists())->toBeTrue();
+    $this->artisan(InstalledPlugins::all()->sole()->uninstallCommand)->assertSuccessful();
+    expect($permission->exists())->toBeFalse();
+});

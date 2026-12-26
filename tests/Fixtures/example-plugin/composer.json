@@ -1,0 +1,27 @@
+{
+    "name": "acme/example-plugin",
+    "description": "Example plugin for Seatplus",
+    "license": "MIT",
+    "type": "seatplus-plugin",
+    "require": {
+        "php": "^8.5",
+        "seatplus/web": "^5.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "Acme\\ExamplePlugin\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Acme\\ExamplePlugin\\ExamplePluginServiceProvider"
+            ]
+        },
+        "seatplus": {
+            "display-name": "Example Plugin",
+            "docs": "https://example.com/docs",
+            "uninstall-command": "example-plugin:uninstall"
+        }
+    }
+}
