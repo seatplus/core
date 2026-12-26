@@ -23,7 +23,7 @@ Snapshot verified **2026-09-08**, against `5.x` at `2696202a`.
 **Tooling / quality**
 
 - [#1649](https://github.com/seatplus/web/issues/1649) — Adopt Rector on tests.
-  `rector.php` runs again but reports 59 files in `src`, so `composer test` leaves web
+  `rector.php` runs again but reports 59 files, so `composer test` leaves web
   out (`scripts/test.sh rector web` lists them). Apply those first, then add
   `LARAVEL_TYPE_DECLARATIONS` + `pest-plugin-rector`, mirroring seatplus/eveapi#708.
 - [#1490](https://github.com/seatplus/web/issues/1490) — Reach and enforce 100%
