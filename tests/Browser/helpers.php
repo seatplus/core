@@ -191,18 +191,13 @@ function userOfCharacter(int $characterId): User
 }
 
 /**
- * Point $refreshToken at a freshly-minted token carrying $scopes.
+ * Grant $refreshToken exactly $scopes.
  *
  * @param  array<int, string>  $scopes
  */
 function updateRefreshTokenWithScopes(RefreshToken $refreshToken, array $scopes): RefreshToken
 {
-    $helper_token = RefreshToken::factory()->scopes($scopes)->make([
-        'character_id' => $refreshToken->character_id,
-    ]);
-
-    $refreshToken->token = $helper_token->token;
-    $refreshToken->save();
+    $refreshToken->update(['scopes' => $scopes]);
 
     return $refreshToken;
 }

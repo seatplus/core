@@ -33,7 +33,7 @@ Lower packages never import from higher packages.
 Queued ESI Job (EsiJob subclass)
        │
        ▼ handle() — injected by container
-EsiJob — refreshes token, sets rate-limit context
+EsiJob — gets the access token, sets rate-limit context
        │ EsiClient (RecordingEsiClient in production)
        ▼
 OPERATION_CLASS::execute($esi, ...) — esi-schema static call

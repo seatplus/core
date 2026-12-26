@@ -30,6 +30,7 @@ namespace Seatplus\Eveapi\Jobs;
 
 use Exception;
 use Illuminate\Bus\Batchable;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -39,9 +40,10 @@ use Seatplus\EsiClient\EsiClient;
 use Seatplus\EsiClient\Exceptions\EsiErrorLimitedException;
 use Seatplus\EsiClient\Exceptions\EsiRateLimitedException;
 use Seatplus\Eveapi\Exceptions\InvalidRefreshTokenException;
+use Seatplus\Eveapi\Exceptions\UndecryptableRefreshTokenException;
 use Seatplus\Eveapi\Jobs\Middleware\EsiProactiveRateLimitMiddleware;
 use Seatplus\Eveapi\Models\RefreshToken;
-use Seatplus\Eveapi\Services\Esi\GetUpToDateRefreshTokenService;
+use Seatplus\Eveapi\Services\Esi\AccessTokenProvider;
 use Seatplus\Eveapi\Services\Esi\InvalidTokenThrottleService;
 use Seatplus\Eveapi\Services\Esi\RecordingEsiClient;
 
@@ -55,6 +57,8 @@ abstract class EsiJob implements ShouldBeUnique, ShouldQueue
      * time spent waiting out rate-limit releases.
      */
     private const int RETRY_UNTIL_MINUTES = 30;
+
+    private const int LOCK_RETRY_SECONDS = 10;
 
     /**
      * No fixed attempt cap. Rate-limit releases — from EsiProactiveRateLimitMiddleware, the
@@ -122,7 +126,7 @@ abstract class EsiJob implements ShouldBeUnique, ShouldQueue
     protected const string OPERATION_CLASS = '';
 
     /**
-     * Laravel injects EsiClient and the token-refresh service via the service container.
+     * Laravel injects EsiClient and the access token provider via the service container.
      *
      * The container resolves EsiClient as RecordingEsiClient (bound in EveapiServiceProvider::register()),
      * so every ESI call transparently records X-Ratelimit-Remaining into Redis.
@@ -133,7 +137,7 @@ abstract class EsiJob implements ShouldBeUnique, ShouldQueue
      * @see RecordingEsiClient
      * @see EveapiServiceProvider::register()
      */
-    final public function handle(EsiClient $esi, GetUpToDateRefreshTokenService $tokenService, InvalidTokenThrottleService $throttle): void
+    final public function handle(EsiClient $esi, AccessTokenProvider $accessTokenProvider, InvalidTokenThrottleService $throttle): void
     {
         $token = null;
 
@@ -141,8 +145,7 @@ abstract class EsiJob implements ShouldBeUnique, ShouldQueue
             $token = $this->getRefreshToken();
 
             if ($token !== null) {
-                $upToDate = $tokenService->get($token);
-                $esi = $esi->withToken($upToDate->getRawOriginal('token'));
+                $esi = $esi->withToken($accessTokenProvider->get($token));
             }
 
             if ($esi instanceof RecordingEsiClient) {
@@ -161,11 +164,16 @@ abstract class EsiJob implements ShouldBeUnique, ShouldQueue
             }
         } catch (EsiRateLimitedException|EsiErrorLimitedException $e) {
             $this->release($e->retryAfter);
+        } catch (LockTimeoutException) {
+            $this->release(self::LOCK_RETRY_SECONDS);
         } catch (InvalidRefreshTokenException $e) {
             if ($token !== null && $throttle->hit($token->character_id)) {
-                $token->delete();
+                $accessTokenProvider->deleteRejected($token->character_id, $e);
             }
 
+            $this->fail($e);
+        } catch (UndecryptableRefreshTokenException $e) {
+            // Retrying cannot help, but restoring APP_KEY can, so the token stays.
             $this->fail($e);
         } catch (Exception $e) {
             report($e);

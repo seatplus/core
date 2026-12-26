@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Seatplus\Eveapi\Services\ResolveLocation\Finders;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Seatplus\Eveapi\Models\Assets\Asset;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
@@ -18,7 +19,11 @@ class ThroughCharacterAssetsFinder implements FinderInterface
         $characterIdsToIgnore = $tracings->pluck('character_id');
 
         return Asset::query()
-            ->whereHas('assetable.refreshToken')
+            ->whereHasMorph(
+                'assetable',
+                CharacterInfo::class,
+                fn (Builder $query) => $query->whereHas('refreshToken', fn (Builder $query) => $query->withScope('esi-universe.read_structures.v1'))
+            )
             ->where('location_id', $locationId)
             ->whereNotIn('assetable_id', $characterIdsToIgnore)
             ->where('assetable_type', CharacterInfo::class)
@@ -26,8 +31,6 @@ class ThroughCharacterAssetsFinder implements FinderInterface
             ->get()
             ->map(fn (Asset $asset) => data_get($asset, 'assetable.refreshToken'))
             ->unique()
-            // filter refresh token that has scope esi-universe.read_structures.v1
-            ->filter(fn (RefreshToken $refreshToken) => $refreshToken->hasScope('esi-universe.read_structures.v1'))
             ->first();
 
     }

@@ -33,16 +33,17 @@ class EveUser
     public function __construct(
         public int $character_id,
         public string $character_owner_hash,
+        #[\SensitiveParameter]
         public string $token,
+        #[\SensitiveParameter]
         public string $refreshToken,
         public int $expiresIn,
         public array $user,
     ) {}
 
+    /** @return list<string> */
     public function getScopes(): array
     {
-        $scopes = data_get($this->user, 'scp');
-
-        return is_array($scopes) ? $scopes : [$scopes];
+        return array_values(array_filter((array) data_get($this->user, 'scp')));
     }
 }

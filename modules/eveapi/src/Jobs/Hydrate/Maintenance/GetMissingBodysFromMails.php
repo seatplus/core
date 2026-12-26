@@ -53,18 +53,11 @@ class GetMissingBodysFromMails extends HydrateMaintenanceBase
 
     private function createMailBodyJob(int $mailId): ?MailBodyJob
     {
-        $refreshTokens = RefreshToken::whereHas('character.mails', fn (Builder $query) => $query->where('mails.id', $mailId))->get();
-
-        // if no refresh token is found, we can not hydrate the mail body and skip it
-        if ($refreshTokens->isEmpty()) {
-            return null;
-        }
-
-        return $refreshTokens
-            ->filter(fn (RefreshToken $token) => $token->hasScope('esi-mail.read_mail.v1'))
-            // limit to one refresh token
-            ->take(1)
-            ->map(fn (RefreshToken $token) => new MailBodyJob($token->character_id, $mailId))
+        $refreshToken = RefreshToken::query()
+            ->whereHas('character.mails', fn (Builder $query) => $query->where('mails.id', $mailId))
+            ->withScope('esi-mail.read_mail.v1')
             ->first();
+
+        return $refreshToken ? new MailBodyJob($refreshToken->character_id, $mailId) : null;
     }
 }

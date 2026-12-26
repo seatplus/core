@@ -32,7 +32,7 @@ use Seatplus\Eveapi\Models\RefreshToken;
 test('create refresh token', function () {
     $eve_data = createEveUser($this->test_user->id);
 
-    $action = new UpdateRefreshTokenAction;
+    $action = app(UpdateRefreshTokenAction::class);
     Event::fakeFor(fn () => $action($eve_data));
 
     $this->assertDatabaseHas('refresh_tokens', [
@@ -46,13 +46,10 @@ it('does update refresh token active sessions', function () {
     // create RefreshToken
     $eveUser = createEveUser();
 
-    $action = new UpdateRefreshTokenAction;
+    $action = app(UpdateRefreshTokenAction::class);
     Event::fakeFor(fn () => $action($eveUser));
 
-    $this->assertDatabaseHas('refresh_tokens', [
-        'character_id' => $eveUser->character_id,
-        'refresh_token' => $eveUser->refreshToken,
-    ]);
+    expect(RefreshToken::find($eveUser->character_id)->refresh_token)->toBe($eveUser->refreshToken);
 
     // Change RefreshToken
     $eveUser_changedRefreshToken = createEveUser(
@@ -62,10 +59,7 @@ it('does update refresh token active sessions', function () {
 
     Event::fakeFor(fn () => $action($eveUser_changedRefreshToken));
 
-    $this->assertDatabaseHas('refresh_tokens', [
-        'character_id' => $eveUser->character_id,
-        'refresh_token' => $eveUser_changedRefreshToken->refreshToken,
-    ]);
+    expect(RefreshToken::find($eveUser->character_id)->refresh_token)->toBe($eveUser_changedRefreshToken->refreshToken);
 });
 
 it('updates a guest re-auth that widens the stored token scopes', function () {
@@ -82,13 +76,13 @@ it('updates a guest re-auth that widens the stored token scopes', function () {
     $eveUser = new EveUser(
         character_id: $characterId,
         character_owner_hash: sha1((string) $characterId),
-        token: $incoming->token,
+        token: 'incoming-access',
         refreshToken: $incoming->refresh_token,
         expiresIn: 1200,
         user: ['scp' => $wideScopes],
     );
 
-    $action = new UpdateRefreshTokenAction;
+    $action = app(UpdateRefreshTokenAction::class);
     Event::fakeFor(fn () => $action($eveUser)); // no actingAs → guest
 
     expect(RefreshToken::find($characterId)->hasScope('esi-assets.read_assets.v1'))->toBeTrue();
@@ -105,13 +99,13 @@ it('does not update a guest re-auth that does not widen scopes', function () {
     $eveUser = new EveUser(
         character_id: $existing->character_id,
         character_owner_hash: sha1((string) $existing->character_id),
-        token: $incoming->token,
+        token: 'incoming-access',
         refreshToken: $incoming->refresh_token,
         expiresIn: 1200,
         user: ['scp' => $scopes],
     );
 
-    $action = new UpdateRefreshTokenAction;
+    $action = app(UpdateRefreshTokenAction::class);
     Event::fakeFor(fn () => $action($eveUser)); // guest
 
     expect(RefreshToken::find($existing->character_id)->refresh_token)->toBe($originalRefreshToken);
@@ -121,13 +115,10 @@ it('does not update refresh token for new session of a valid refresh token user'
     // create RefreshToken
     $eveUser = createEveUser();
 
-    $action = new UpdateRefreshTokenAction;
+    $action = app(UpdateRefreshTokenAction::class);
     Event::fakeFor(fn () => $action($eveUser));
 
-    $this->assertDatabaseHas('refresh_tokens', [
-        'character_id' => $eveUser->character_id,
-        'refresh_token' => $eveUser->refreshToken,
-    ]);
+    expect(RefreshToken::find($eveUser->character_id)->refresh_token)->toBe($eveUser->refreshToken);
 
     // Change RefreshToken
 
@@ -138,23 +129,17 @@ it('does not update refresh token for new session of a valid refresh token user'
 
     Event::fakeFor(fn () => $action($eveUser));
 
-    $this->assertDatabaseMissing('refresh_tokens', [
-        'character_id' => $eveUser->character_id,
-        'refresh_token' => $eveUser_changedRefreshToken->refreshToken,
-    ]);
+    expect(RefreshToken::find($eveUser->character_id)->refresh_token)->not->toBe($eveUser_changedRefreshToken->refreshToken);
 });
 
 test('restore trashed refresh token', function () {
     // create RefreshToken
     $eveUser = createEveUser();
 
-    $action = new UpdateRefreshTokenAction;
+    $action = app(UpdateRefreshTokenAction::class);
     Event::fakeFor(fn () => $action($eveUser));
 
-    $this->assertDatabaseHas('refresh_tokens', [
-        'character_id' => $eveUser->character_id,
-        'refresh_token' => $eveUser->refreshToken,
-    ]);
+    expect(RefreshToken::find($eveUser->character_id)->refresh_token)->toBe($eveUser->refreshToken);
 
     $refresh_token = RefreshToken::find($eveUser->character_id);
 
@@ -181,8 +166,5 @@ test('restore trashed refresh token', function () {
 
     expect(RefreshToken::find($eveUser->character_id))->not()->toBeEmpty();
 
-    $this->assertDatabaseHas('refresh_tokens', [
-        'character_id' => $eveUser->character_id,
-        'refresh_token' => $eveUser_changedRefreshToken->refreshToken,
-    ]);
+    expect(RefreshToken::find($eveUser->character_id)->refresh_token)->toBe($eveUser_changedRefreshToken->refreshToken);
 });

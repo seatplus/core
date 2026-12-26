@@ -14,10 +14,20 @@ class InvalidTokenThrottleService
 
     public function hit(int $characterId): bool
     {
-        $key = "invalid_token:{$characterId}";
+        $key = $this->key($characterId);
 
         RateLimiter::hit($key, self::DECAY_SECONDS);
 
         return RateLimiter::tooManyAttempts($key, self::MAX_FAILURES);
+    }
+
+    public function clear(int $characterId): void
+    {
+        RateLimiter::clear($this->key($characterId));
+    }
+
+    private function key(int $characterId): string
+    {
+        return "invalid_token:{$characterId}";
     }
 }

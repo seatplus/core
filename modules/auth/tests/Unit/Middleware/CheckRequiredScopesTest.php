@@ -112,13 +112,7 @@ describe('redirect request', function () {
 
         // create refresh_token for secondary character
         Event::fakeFor(function () use ($secondary_character) {
-            $helper_token = RefreshToken::factory()->scopes(['c'])->make([
-                'character_id' => $secondary_character->character_id,
-            ]);
-
-            $refresh_token = $secondary_character->refreshToken;
-            $refresh_token->token = $helper_token->token;
-            $refresh_token->save();
+            $secondary_character->refreshToken->update(['scopes' => ['c']]);
         });
         // at this point secondary character has scope c and misses scope a thus should result in an error
 
@@ -278,13 +272,7 @@ describe('passes middleware', function () {
 
         // update refresh_token for secondary character
         Event::fakeFor(function () use ($secondary_character) {
-            $helper_token = RefreshToken::factory()->scopes(['a'])->make([
-                'character_id' => $secondary_character->character_id,
-            ]);
-
-            $refresh_token = $secondary_character->refreshToken;
-            $refresh_token->token = $helper_token->token;
-            $refresh_token->save();
+            $secondary_character->refreshToken->update(['scopes' => ['a']]);
         });
 
         // at this point secondary character has scope a and scope a is required, thus should result in an forward

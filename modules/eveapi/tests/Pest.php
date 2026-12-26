@@ -14,14 +14,13 @@
 /** @link https://pestphp.com/docs/underlying-test-case */
 
 use Faker\Factory;
-use Firebase\JWT\JWT;
 use Mockery\MockInterface;
 use Seatplus\EsiSchema\Contracts\EsiRawResponse;
 use Seatplus\EsiSchema\EsiResult;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\RefreshToken;
 use Seatplus\Eveapi\Services\Cache\PrefixedRedisStore;
-use Seatplus\Eveapi\Services\Esi\GetUpToDateRefreshTokenService;
+use Seatplus\Eveapi\Services\Esi\AccessTokenProvider;
 use Seatplus\Eveapi\Tests\TestCase;
 
 uses(TestCase::class)->in('Unit', 'Integration', 'Jobs');
@@ -70,11 +69,11 @@ function clearTestRedis(): void
 
 function mockTokenService(): void
 {
-    $mock = Mockery::mock(GetUpToDateRefreshTokenService::class, function (MockInterface $mock) {
+    $mock = Mockery::mock(AccessTokenProvider::class, function (MockInterface $mock) {
         $mock->shouldReceive('get')
-            ->andReturnUsing(fn (RefreshToken $token) => $token);
+            ->andReturn('access-token');
     });
-    app()->instance(GetUpToDateRefreshTokenService::class, $mock);
+    app()->instance(AccessTokenProvider::class, $mock);
 }
 
 function makeEsiRawResponse(mixed $result): EsiRawResponse
@@ -131,30 +130,7 @@ function testCharacter()
 
 function updateRefreshTokenScopes(RefreshToken $refreshToken, array $scopes): RefreshToken
 {
-    $jwt = $refreshToken->getRawOriginal('token');
-    $jwtPayloadBase64Encoded = explode('.', (string) $jwt)[1];
-    // create an associative array
-    $jwtPayload = json_decode(JWT::urlsafeB64Decode($jwtPayloadBase64Encoded), true);
-    // update scopes
-    $jwtPayload['scp'] = $scopes;
-    // create a json object
-    $jwtPayload = json_encode($jwtPayload);
-
-    $jwtHeader = json_encode([
-        'alg' => 'RS256',
-        'kid' => 'JWT-Signature-Key',
-        'typ' => 'JWT',
-    ]);
-
-    $data = JWT::urlsafeB64Encode($jwtHeader).'.'.JWT::urlsafeB64Encode($jwtPayload);
-
-    $signature = hash_hmac(
-        'sha256',
-        base64_encode($jwtHeader).'.'.base64_encode($jwtPayload),
-        'test'
-    );
-
-    $refreshToken->token = "{$data}.{$signature}";
+    $refreshToken->scopes = $scopes;
 
     return $refreshToken;
 }
