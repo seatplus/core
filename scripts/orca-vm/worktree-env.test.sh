@@ -58,4 +58,20 @@ write_worktree_env "$env_file" second
 check 'no key is duplicated' '' "$(cut -d= -f1 "$env_file" | sort | uniq -d)"
 check 'copied values are repointed' '' "$(grep first "$env_file" || true)"
 
+# cache:clear deletes "<prefix>*", so no prefix may be the start of another one.
+prefixes="$(
+  for path in /w/feat /w/feat-a /w/feat_a /other/feat; do
+    : >"$env_file"
+    write_worktree_env "$env_file" "$(worktree_slug "$path")"
+    sed -n 's/^\(REDIS\|HORIZON\)_PREFIX=//p' "$env_file"
+    worktree_databases "$(worktree_slug "$path")" | sed -n 's/_test$/_test:/p'
+  done
+)"
+nested="$(while read -r a; do while read -r b; do
+  if [ "$a" != "$b" ] && [[ "$b" == "$a"* ]]; then echo "$a $b"; fi
+done <<<"$prefixes"; done <<<"$prefixes")"
+check 'no Redis prefix contains another one' '' "$nested"
+check 'Redis prefixes are unique' '' "$(sort <<<"$prefixes" | uniq -d)"
+check 'every worktree has six Redis prefixes' 24 "$(wc -l <<<"$prefixes")"
+
 exit "$((failures > 0))"
