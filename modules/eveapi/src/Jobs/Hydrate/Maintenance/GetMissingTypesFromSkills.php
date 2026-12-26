@@ -36,9 +36,7 @@ class GetMissingTypesFromSkills extends HydrateMaintenanceBase
     #[\Override]
     public function handle(): void
     {
-        if ($this->batch()->cancelled()) {
-            // Determine if the batch has been cancelled...
-
+        if ($this->batchHasEnded()) {
             return;
         }
 

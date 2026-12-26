@@ -318,6 +318,7 @@ class CharacterBatchJob implements ShouldBeUnique, ShouldQueue
         // never interrupt one by the clock. Skip only while the previous batch genuinely still
         // exists and is in flight (neither finished nor cancelled). A crashed/pruned batch — or
         // a force dispatch — falls through and re-runs, so a character is never silenced forever.
+        // DeadBatchesService releases the character once no job of the batch is left in the queue.
         return $batchUpdate->batch_id !== null
             && DB::table('job_batches')
                 ->where('id', $batchUpdate->batch_id)
