@@ -157,8 +157,17 @@ run_role() {
 wait_until 'PostgreSQL is ready' 60 docker exec "$name-postgres" pg_isready --host 127.0.0.1 --username seatplus
 wait_until 'Redis is ready' 30 docker exec "$name-redis" redis-cli -a smoke ping
 
-run_role migrate >"$work/migrate" 2>&1 || { cat "$work/migrate" >&2; fail 'migrate'; }
-pass 'migrate exits with 0'
+installed="$(docker run --rm --label "$name" "$image" cat VERSION)"
+migrate() { run_role migrate --rm >"$work/migrate" 2>&1; }
+migrate_says() { grep -qF "$1" "$work/migrate" || { cat "$work/migrate" >&2; fail "migrate does not say: $1"; }; }
+
+migrate || { cat "$work/migrate" >&2; fail 'migrate'; }
+migrate_says "Seatplus is now on $installed."
+pass "migrate installs $installed"
+
+migrate || { cat "$work/migrate" >&2; fail 'second migrate'; }
+migrate_says "Seatplus is already on $installed."
+pass 'a second migrate does nothing'
 
 run_role web --detach --publish 127.0.0.1::8080 >/dev/null
 run_role horizon --detach >/dev/null
@@ -174,6 +183,28 @@ section 'Web'
 url="http://$(docker port "$name-web" 8080/tcp | head -n 1)"
 curl --fail --silent --show-error --output "$work/login" "$url/login" || fail 'login page'
 pass 'login page returns 200'
+
+status() { curl --silent --output "$work/status" --write-out '%{http_code}' "$url$1"; }
+record_version() {
+  docker exec "$name-postgres" psql --quiet --username seatplus --set ON_ERROR_STOP=1 \
+    --command "update seatplus_installation set current_version = '$1'" seatplus
+}
+[ "$(status /up)" = 200 ] || fail '/up is not ready after the upgrade'
+[ "$(status /up/live)" = 204 ] || fail '/up/live'
+pass '/up is ready and /up/live is alive'
+
+record_version 999.0.0
+if migrate; then fail 'a downgrade is not refused'; fi
+case "$installed" in
+  dev*) migrate_says 'cannot be compared' ;;
+  *) migrate_says 'cannot be downgraded' ;;
+esac
+[ "$(status /up)" = 500 ] || fail '/up is ready although the database has another version'
+if grep -qF -e 999.0.0 -e "$installed" "$work/status"; then fail '/up shows a version'; fi
+[ "$(status /up/live)" = 204 ] || fail '/up/live fails with /up'
+record_version "$installed"
+[ "$(status /up)" = 200 ] || fail '/up does not recover'
+pass 'refuses a downgrade, and only /up reports the wrong version'
 
 mapfile -t assets < <(grep -oE '/build/assets/[A-Za-z0-9_.-]+\.(js|css)' "$work/login" | sort -u)
 [ "${#assets[@]}" -ge 2 ] || fail 'login page references no assets'
