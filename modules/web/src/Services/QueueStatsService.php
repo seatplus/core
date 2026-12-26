@@ -19,7 +19,7 @@ class QueueStatsService
             return [
                 'queue_count' => collect(resolve(WorkloadRepository::class)->get())
                     ->sum('length'),
-                'error_count' => app(JobRepository::class)->countRecentlyFailed(),
+                'error_count' => resolve(JobRepository::class)->countRecentlyFailed(),
                 'status' => $this->currentStatus(),
             ];
         } catch (\Throwable) {
@@ -32,7 +32,7 @@ class QueueStatsService
 
     private function currentStatus(): string
     {
-        if (! $masters = app(MasterSupervisorRepository::class)->all()) {
+        if (! $masters = resolve(MasterSupervisorRepository::class)->all()) {
             return 'inactive';
         }
 

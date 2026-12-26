@@ -23,6 +23,6 @@ class LocaleController
             auth()->user()->update(['locale' => $validated['locale']]);
         }
 
-        return redirect()->back();
+        return back();
     }
 }

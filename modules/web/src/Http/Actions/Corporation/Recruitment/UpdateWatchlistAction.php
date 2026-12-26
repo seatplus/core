@@ -65,7 +65,7 @@ class UpdateWatchlistAction
 
         collect($system_ids)
             ->diff(System::whereIn('system_id', $system_ids)->select('system_id')->pluck('system_id'))
-            ->each(fn (int $system_id) => ResolveUniverseSystemBySystemIdJob::dispatchSync($system_id));
+            ->each(fn (int $system_id) => dispatch_sync(new ResolveUniverseSystemBySystemIdJob($system_id)));
     }
 
     private function handleRegions(): void
@@ -80,7 +80,7 @@ class UpdateWatchlistAction
 
         collect($region_ids)
             ->diff(Region::whereIn('region_id', $region_ids)->select('region_id')->pluck('region_id'))
-            ->each(fn (int $region_id) => ResolveUniverseRegionByRegionIdJob::dispatchSync($region_id));
+            ->each(fn (int $region_id) => dispatch_sync(new ResolveUniverseRegionByRegionIdJob($region_id)));
     }
 
     private function handleItems(): void

@@ -71,7 +71,7 @@ class SsoSettingsController extends Controller
         $settings = new UpdateOrCreateSsoSettings($validation->all());
         $settings->execute();
 
-        $redirect = redirect()->route('settings.scopes');
+        $redirect = to_route('settings.scopes');
 
         // Only claim success for what was actually written — a selection in which every entity was
         // malformed saves nothing, and saying "Saved" there would be a lie.
@@ -103,7 +103,7 @@ class SsoSettingsController extends Controller
         // no model events at all.
         $this->rowsToDelete($entity_id)->each(fn (SsoScopes $row) => $row->delete());
 
-        return redirect()->route('settings.scopes')->with('success', 'SSO Settings Deleted');
+        return to_route('settings.scopes')->with('success', 'SSO Settings Deleted');
     }
 
     /**

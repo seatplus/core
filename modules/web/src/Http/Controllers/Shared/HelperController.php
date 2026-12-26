@@ -74,7 +74,7 @@ class HelperController extends Controller
 
         $token = $this->getEsiSearchToken();
 
-        throw_if(! $token, new \Exception('No ESI Search Token found, at least one character needs to have the scope esi-search.search_structures.v1'));
+        throw_if(! $token, \Exception::class, 'No ESI Search Token found, at least one character needs to have the scope esi-search.search_structures.v1');
 
         $ids = (new SearchService)->execute($esi, $token, $validated_data['categories'], $validated_data['search']);
 

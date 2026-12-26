@@ -147,6 +147,6 @@ class ManualLocationController extends Controller
             return;
         }
 
-        $entries->each(fn (ManualLocation $manual_location) => ResolveUniverseSystemBySystemIdJob::dispatch($manual_location->solar_system_id)->onQueue('low'));
+        $entries->each(fn (ManualLocation $manual_location) => dispatch(new ResolveUniverseSystemBySystemIdJob($manual_location->solar_system_id))->onQueue('low'));
     }
 }

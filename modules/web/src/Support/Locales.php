@@ -20,7 +20,7 @@ class Locales
     {
         $locales = [];
 
-        foreach (app('translator')->getLoader()->namespaces() as $path) {
+        foreach (resolve('translator')->getLoader()->namespaces() as $path) {
             if (! is_dir($path)) {
                 continue;
             }

@@ -20,8 +20,8 @@ class ApplyToRoleController
         /** @var User $user */
         $user = auth()->user();
 
-        app(ApplyAction::class)->execute($role_id, $user->id);
+        resolve(ApplyAction::class)->execute($role_id, $user->id);
 
-        return redirect()->back();
+        return back();
     }
 }

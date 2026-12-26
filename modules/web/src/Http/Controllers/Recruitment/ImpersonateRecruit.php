@@ -53,6 +53,6 @@ class ImpersonateRecruit extends Controller
         /** @var CharacterInfo $mainCharacter */
         $mainCharacter = $applicant->mainCharacter;
 
-        return redirect()->route('home')->with('success', 'Impersonating '.$mainCharacter->name);
+        return to_route('home')->with('success', 'Impersonating '.$mainCharacter->name);
     }
 }

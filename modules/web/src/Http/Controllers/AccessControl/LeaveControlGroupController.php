@@ -54,7 +54,7 @@ class LeaveControlGroupController
 
         session()->flash('success');
 
-        return redirect()->back();
+        return back();
     }
 
     private function validateRequest(User $user): void

@@ -54,7 +54,7 @@ class CheckAffiliationForApplication
     private const string ACTIVE_STATUS = 'open';
 
     public function __construct(
-        private GetAffiliatedIds $getAffiliatedIdsService,
+        private readonly GetAffiliatedIds $getAffiliatedIdsService,
     ) {}
 
     public function handle(Request $request, Closure $next, string $permission): Response

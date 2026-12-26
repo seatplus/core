@@ -33,6 +33,6 @@ class AddModeratorController extends Controller
         /** @var OnRequestRoleService|ManualRoleService|OptInRoleService $roleService */
         $roleService->setModerator(User::findOrFail($user_id), true);
 
-        return redirect()->back()->with('success', 'Moderator added');
+        return back()->with('success', 'Moderator added');
     }
 }

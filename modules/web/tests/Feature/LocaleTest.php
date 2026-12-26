@@ -16,7 +16,7 @@ function localeFor(array $server = [], ?string $sessionLocale = null): string
 
     $request = Request::create('/', 'GET', server: $server);
 
-    $session = app('session')->driver();
+    $session = resolve('session')->driver();
     if ($sessionLocale !== null) {
         $session->put('locale', $sessionLocale);
     }
@@ -52,7 +52,7 @@ test('available locales include locales from other package namespaces', function
     // A plugin (e.g. notifications) shipping only French under its own namespace.
     $dir = sys_get_temp_dir().'/i18n-'.uniqid();
     mkdir($dir.'/fr', 0777, true);
-    app('translator')->addNamespace('discord', $dir);
+    resolve('translator')->addNamespace('discord', $dir);
 
     $available = Locales::available();
 

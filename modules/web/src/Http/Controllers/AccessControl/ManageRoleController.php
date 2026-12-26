@@ -29,7 +29,7 @@ class ManageRoleController extends Controller
 
         abort_unless(array_key_exists($type, self::TYPE_ACTION_MAP), 404);
 
-        app(self::TYPE_ACTION_MAP[$type])->execute($request);
+        resolve(self::TYPE_ACTION_MAP[$type])->execute($request);
 
         // Sync the permissions the group grants (only when the form submitted them, so a
         // configure save that omits the field doesn't silently revoke everything).
@@ -42,6 +42,6 @@ class ManageRoleController extends Controller
             Role::findById($role_id)->syncPermissions($permissions);
         }
 
-        return redirect()->route('acl.hub.show', $role_id)->with('success', 'updated');
+        return to_route('acl.hub.show', $role_id)->with('success', 'updated');
     }
 }

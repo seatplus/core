@@ -16,7 +16,7 @@ class Kernel extends OrchestraHttpKernel
      *
      * @var array<string, class-string|string>
      */
-    protected $routeMiddleware = [
+    protected $middlewareAliases = [
         'auth' => Authenticate::class,
         'guest' => RedirectIfAuthenticated::class,
     ];

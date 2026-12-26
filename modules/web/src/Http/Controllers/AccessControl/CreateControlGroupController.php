@@ -56,7 +56,7 @@ class CreateControlGroupController extends Controller
             $roleRequest->merge(['role_id' => $role->id]);
             $roleRequest->validateResolved();
 
-            app(self::TYPE_ACTION_MAP[$validated['type']])->execute($roleRequest);
+            resolve(self::TYPE_ACTION_MAP[$validated['type']])->execute($roleRequest);
 
             // findOrCreate so config-declared permissions that were never persisted still resolve.
             $role->syncPermissions(
@@ -66,6 +66,6 @@ class CreateControlGroupController extends Controller
             return $role;
         });
 
-        return redirect()->route('acl.hub.show', $role->id)->with('success', 'Group created');
+        return to_route('acl.hub.show', $role->id)->with('success', 'Group created');
     }
 }

@@ -38,7 +38,7 @@ class SearchService
 {
     public function execute(EsiClient $esi, RefreshToken $token, array $categories, string $term): object
     {
-        $upToDateToken = app(GetUpToDateRefreshTokenService::class)->get($token);
+        $upToDateToken = resolve(GetUpToDateRefreshTokenService::class)->get($token);
         $accessToken = $upToDateToken->getRawOriginal('token');
 
         $response = $esi

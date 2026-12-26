@@ -30,15 +30,15 @@ class WebJobsRepository
     {
         $this->jobs = [
             // Character
-            'contacts' => fn (RefreshToken $refresh_token) => $this->getContactJobs($refresh_token),
-            'assets' => fn (RefreshToken $refresh_token) => $this->getAssetJobs($refresh_token),
-            'wallet' => fn (RefreshToken $refresh_token) => $this->getWalletJobs($refresh_token),
-            'contract' => fn (RefreshToken $refresh_token) => $this->getContractJobs($refresh_token),
-            'skills' => fn (RefreshToken $refresh_token) => $this->getSkillsJobs($refresh_token),
-            'mails' => fn (RefreshToken $refresh_token) => $this->getMailsJobs($refresh_token),
+            'contacts' => $this->getContactJobs(...),
+            'assets' => $this->getAssetJobs(...),
+            'wallet' => $this->getWalletJobs(...),
+            'contract' => $this->getContractJobs(...),
+            'skills' => $this->getSkillsJobs(...),
+            'mails' => $this->getMailsJobs(...),
             // Corporation
-            'corporation.wallet' => fn (RefreshToken $refresh_token) => $this->getCorporationWalletJobs($refresh_token),
-            'membertracking' => fn (RefreshToken $refresh_token) => $this->getCorporationMemberTrackingJobs($refresh_token),
+            'corporation.wallet' => $this->getCorporationWalletJobs(...),
+            'membertracking' => $this->getCorporationMemberTrackingJobs(...),
         ];
     }
 

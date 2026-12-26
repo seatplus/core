@@ -46,6 +46,6 @@ class RoleTypeMetadata
      */
     public static function all(): array
     {
-        return array_map(static fn (RoleType $type): array => self::for($type), RoleType::cases());
+        return array_map(self::for(...), RoleType::cases());
     }
 }

@@ -11,6 +11,6 @@ it('degrades to empty stats when the Horizon workload cannot be computed', funct
     $mock->shouldReceive('get')->andThrow(new BadMethodCallException('Call to undefined method readyNow()'));
     app()->instance(WorkloadRepository::class, $mock);
 
-    expect(app(QueueStatsService::class)->get())
+    expect(resolve(QueueStatsService::class)->get())
         ->toBe(['queue_count' => 0, 'error_count' => 0, 'status' => 'inactive']);
 });

@@ -40,7 +40,7 @@ class SeatPlusController extends Controller
     public function settings(): Response
     {
         $validatedData = request()->validate([
-            'search_param' => 'string',
+            'search_param' => ['string'],
         ]);
 
         // UserRessource reads each character's refreshToken (for its granted scopes), so eager-load it
@@ -70,6 +70,6 @@ class SeatPlusController extends Controller
         /** @var CharacterInfo $mainCharacter */
         $mainCharacter = $impersonated_user->mainCharacter;
 
-        return redirect()->route('home')->with('success', 'Impersonating '.$mainCharacter->name);
+        return to_route('home')->with('success', 'Impersonating '.$mainCharacter->name);
     }
 }

@@ -28,6 +28,6 @@ class AddManualMemberController extends Controller
         $service->addMember(User::findOrFail($user_id));
         $this->baseRoleService->handleMembers();
 
-        return redirect()->back();
+        return back();
     }
 }

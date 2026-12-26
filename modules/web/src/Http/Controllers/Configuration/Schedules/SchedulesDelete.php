@@ -35,6 +35,6 @@ class SchedulesDelete extends Controller
     {
         Schedules::find($id)->delete();
 
-        return redirect()->route('schedules.index')->with('success', 'deleted');
+        return to_route('schedules.index')->with('success', 'deleted');
     }
 }

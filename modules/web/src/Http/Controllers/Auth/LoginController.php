@@ -15,7 +15,7 @@ class LoginController
         // redirect to /home when authenticated
 
         if (auth()->check()) {
-            return redirect()->route('home');
+            return to_route('home');
         }
 
         // Warn if SSO has not been configured yet.

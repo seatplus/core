@@ -106,7 +106,8 @@
         "test:type-coverage": "scripts/test.sh coverage all",
         "test:rector": [
             "scripts/test.sh rector eveapi",
-            "scripts/test.sh rector auth"
+            "scripts/test.sh rector auth",
+            "scripts/test.sh rector web"
         ],
         "test:suites": "scripts/test.sh suite all",
         "test": [

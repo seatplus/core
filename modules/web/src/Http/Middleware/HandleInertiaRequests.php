@@ -65,7 +65,7 @@ class HandleInertiaRequests extends Middleware
         return array_merge(parent::share($request), [
             // Locale is resolved + set by the SetLocale middleware before controllers/props run.
             'locale' => fn () => app()->getLocale(),
-            'locales' => fn () => Locales::available(),
+            'locales' => Locales::available(...),
             // Shared chrome translations (baseline) — the notification labels the persistent
             // layout (Toast.vue) needs on every page. Page-specific groups arrive as a
             // `pageTranslations` prop and are merged client-side.
@@ -119,7 +119,7 @@ class HandleInertiaRequests extends Middleware
             // Horizon worker stats for the settings-page widget. `optional` so it is resolved only
             // when HorizonStats polls for it (partial reload with only=['queueStats']) — never on
             // ordinary page loads — replacing the former axios poll of the /queue/status endpoint.
-            'queueStats' => Inertia::optional(fn () => app(QueueStatsService::class)->get()),
+            'queueStats' => Inertia::optional(fn () => resolve(QueueStatsService::class)->get()),
         ]);
     }
 
@@ -141,7 +141,7 @@ class HandleInertiaRequests extends Middleware
         // `search_aff` (not `search`) so the picker's query never collides with a page's own
         // `search` filter (e.g. the assets page) when this prop reloads via <WhenVisible>.
         $search = $request->input('search_aff') ?: null;
-        $action = app(GetAffiliatedEntitiesAction::class);
+        $action = resolve(GetAffiliatedEntitiesAction::class);
 
         if ($request->input('type') === 'corporation') {
             $corporationRoles = collect(explode(',', (string) $request->input('corporationRoles', '')))

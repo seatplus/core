@@ -57,7 +57,7 @@ class DispatchIndividualJob extends FormRequest
 
     private function getDispatchObjectRules(): array
     {
-        $availableJobs = app(WebJobsRepository::class)->getJobKeys();
+        $availableJobs = resolve(WebJobsRepository::class)->getJobKeys();
 
         return [
             'dispatch_transfer_object.manual_job' => ['required', Rule::in($availableJobs)],

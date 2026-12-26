@@ -23,16 +23,16 @@ class StoreRoleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => 'required|string',
+            'name' => ['required', 'string'],
             'type' => ['required', Rule::in(array_map(fn (RoleType $type) => $type->value, RoleType::cases()))],
-            'affiliated' => 'nullable|array',
-            'affiliated.*.entity_id' => 'required|integer',
+            'affiliated' => ['nullable', 'array'],
+            'affiliated.*.entity_id' => ['required', 'integer'],
             'affiliated.*.entity_type' => ['required', 'string', Rule::in(['character', 'corporation', 'alliance'])],
             'affiliated.*.affiliation_type' => ['required', 'string', Rule::in(array_map(fn (AffiliationType $type) => $type->value, AffiliationType::cases()))],
-            'assigned' => 'nullable|array',
-            'assigned.*.entity_id' => 'required|integer',
+            'assigned' => ['nullable', 'array'],
+            'assigned.*.entity_id' => ['required', 'integer'],
             'assigned.*.entity_type' => ['required', 'string', Rule::in(['character', 'corporation', 'alliance'])],
-            'permissions' => 'nullable|array',
+            'permissions' => ['nullable', 'array'],
             'permissions.*' => ['string', Rule::in(AssignablePermissions::all()->all())],
         ];
     }

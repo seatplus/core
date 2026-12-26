@@ -28,10 +28,10 @@ class ApproveApplicationController
 
         abort_unless($can_moderate, 403, 'You are not allowed to moderate this role');
 
-        app(ApproveAction::class)->execute($role_id, $user_id);
+        resolve(ApproveAction::class)->execute($role_id, $user_id);
 
         $this->baseRoleService->for($role)->handleMembers();
 
-        return redirect()->back();
+        return back();
     }
 }

@@ -31,7 +31,7 @@ class OnboardingMiddleware
             return $next($request);
         }
 
-        return redirect()->route('onboarding');
+        return to_route('onboarding');
     }
 
     private function setUser(Request $request): void
