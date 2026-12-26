@@ -27,6 +27,19 @@ it('sets EVE-compliant user agent on boot', function () {
         ->toContain('+https://github.com/seatplus/eveapi');
 });
 
+it('adds its user agent only once when the application boots repeatedly', function () {
+    EsiConfiguration::resetInstance();
+
+    new EveapiServiceProvider(app())->boot();
+    $userAgent = EsiConfiguration::getInstance()->httpUserAgent;
+
+    new EveapiServiceProvider(app())->boot();
+
+    expect(EsiConfiguration::getInstance()->httpUserAgent)
+        ->toBe($userAgent)
+        ->and(substr_count($userAgent, 'seatplus/eveapi/'))->toBe(1);
+});
+
 it('leaves the esi-client connection + compatibility date untouched', function () {
     EsiConfiguration::resetInstance();
 

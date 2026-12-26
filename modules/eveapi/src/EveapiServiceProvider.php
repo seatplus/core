@@ -73,7 +73,12 @@ class EveapiServiceProvider extends ServiceProvider
     {
         $version = SeatplusVersion::current();
         $esiConfiguration = EsiConfiguration::getInstance();
-        $esiConfiguration->httpUserAgent .= " seatplus/eveapi/{$version} +https://github.com/seatplus/eveapi";
+        $userAgent = " seatplus/eveapi/{$version} +https://github.com/seatplus/eveapi";
+
+        // The configuration outlives the application, and ESI answers 431 once repeated boots have made the header too long.
+        if (! str_contains($esiConfiguration->httpUserAgent, $userAgent)) {
+            $esiConfiguration->httpUserAgent .= $userAgent;
+        }
 
         // Wire the esi-client logging config so its RotatingFileLogger writes alongside
         // the Laravel logs. Without this it falls back to its relative-path default
