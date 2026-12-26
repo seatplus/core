@@ -35,7 +35,7 @@
     },
     "require-dev": {
         "orchestra/testbench": "^11.0",
-        "nunomaduro/collision": "^v8.1",
+        "nunomaduro/collision": "^8.1",
         "itsgoingd/clockwork": "^5.0",
         "pestphp/pest": "^5.0",
         "pestphp/pest-plugin-laravel": "^5.0",
@@ -52,22 +52,10 @@
             "providers": [
                 "Seatplus\\Eveapi\\EveapiServiceProvider"
             ]
+        },
+        "branch-alias": {
+            "dev-main": "5.2.x-dev"
         }
-    },
-    "scripts": {
-        "lint": "vendor/bin/pint",
-        "test:lint": "vendor/bin/pint --test",
-        "test:types": "vendor/bin/phpstan --ansi",
-        "test:type-coverage": "vendor/bin/pest --type-coverage --min=100",
-        "test:unit": "vendor/bin/pest --colors=always",
-        "test:unit-tia": "vendor/bin/pest --tia --colors=always",
-        "test:unit-coverage": "XDEBUG_MODE=coverage vendor/bin/pest --coverage --colors=always",
-        "test": [
-            "@test:lint",
-            "@test:types",
-            "@test:type-coverage",
-            "@test:unit"
-        ]
     },
     "config": {
         "allow-plugins": {

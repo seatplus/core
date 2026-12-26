@@ -26,8 +26,8 @@
         "php": "^8.5",
         "laravel/framework": "^13.0",
         "laravel/socialite": "^5.0",
-        "seatplus/eveapi": "^5.1.1",
-        "seatplus/auth": "^5.1.1",
+        "seatplus/eveapi": "^5.2",
+        "seatplus/auth": "^5.2",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/wayfinder": "^0.1.16"
     },
@@ -50,22 +50,10 @@
             "providers": [
                 "Seatplus\\Web\\WebServiceProvider"
             ]
+        },
+        "branch-alias": {
+            "dev-main": "5.2.x-dev"
         }
-    },
-    "scripts": {
-        "lint": "vendor/bin/pint",
-        "test:lint": "vendor/bin/pint --test",
-        "test:types": "vendor/bin/phpstan --ansi",
-        "test:type-coverage": "__PEST_PLUGIN_ENV=1 vendor/bin/pest --type-coverage --min=100",
-        "test:unit": "vendor/bin/pest --no-coverage --colors=always",
-        "test:unit-tia": "vendor/bin/pest --tia --colors=always",
-        "test:unit-coverage": "XDEBUG_MODE=coverage vendor/bin/pest --coverage --colors=always",
-        "test": [
-            "@test:lint",
-            "@test:types",
-            "@test:type-coverage",
-            "@test:unit"
-        ]
     },
     "minimum-stability": "dev",
     "prefer-stable": true,

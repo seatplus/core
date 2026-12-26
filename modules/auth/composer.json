@@ -1,7 +1,7 @@
 {
     "name": "seatplus/auth",
     "description": "SeAT plus package that handles authentication agnostic to SeAT plus usage as pure API or Web",
-    "type": "seatplus-package",
+    "type": "library",
     "license": "MIT",
     "authors": [
         {
@@ -27,7 +27,7 @@
         "php": "^8.5",
         "laravel/framework": "^13.0",
         "laravel/socialite": "^5.0",
-        "seatplus/eveapi": "^5.1",
+        "seatplus/eveapi": "^5.2",
         "spatie/laravel-permission": "^6.10",
         "socialiteproviders/eveonline": "^4.0"
     },
@@ -50,21 +50,10 @@
             "providers": [
                 "Seatplus\\Auth\\AuthenticationServiceProvider"
             ]
+        },
+        "branch-alias": {
+            "dev-main": "5.2.x-dev"
         }
-    },
-    "scripts": {
-        "lint": "vendor/bin/pint",
-        "test:lint": "vendor/bin/pint --test",
-        "test:types": "vendor/bin/phpstan --ansi",
-        "test:type-coverage": "vendor/bin/pest --type-coverage --min=100",
-        "test:unit": "vendor/bin/pest --colors=always",
-        "test:unit-coverage": "vendor/bin/pest --coverage --colors=always",
-        "test": [
-            "@test:lint",
-            "@test:types",
-            "@test:type-coverage",
-            "@test:unit"
-        ]
     },
     "config": {
         "allow-plugins": {
