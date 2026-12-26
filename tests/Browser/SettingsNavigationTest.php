@@ -2,6 +2,7 @@
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Seatplus\Auth\Models\Permissions\Permission;
+use Seatplus\Eveapi\Services\SeatplusVersion;
 
 require_once __DIR__.'/helpers.php';
 
@@ -32,6 +33,8 @@ it('renders the server-settings navigation from a shared prop', function (string
 
     // Every configured tab rendered from the shared prop — no fetch required.
     $page->assertScript("document.body.innerHTML.includes('User List') && document.body.innerHTML.includes('SSO Setting') && document.body.innerHTML.includes('Schedules')");
+
+    $page->assertSee('Seatplus '.SeatplusVersion::current());
 
     snap($page, "settings-navigation-{$device}");
 })->with(['desktop', 'iphone']);

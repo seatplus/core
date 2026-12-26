@@ -31,6 +31,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
+use Seatplus\Eveapi\Services\SeatplusVersion;
 use Seatplus\Web\Http\Controllers\Controller;
 use Seatplus\Web\Http\Resources\UserRessource;
 use Seatplus\Web\Services\ImpersonateService;
@@ -57,6 +58,7 @@ class SeatPlusController extends Controller
 
         return Inertia::render('Configuration/UserList', [
             'users' => $users,
+            'seatplusVersion' => SeatplusVersion::current(),
             'activeSidebarElement' => 'server.settings',
         ]);
     }
