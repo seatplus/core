@@ -31,8 +31,10 @@ namespace Seatplus\Eveapi;
 use Exception;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
@@ -63,6 +65,7 @@ use Seatplus\Eveapi\Observers\CategoryObserver;
 use Seatplus\Eveapi\Observers\CharacterInfoObserver;
 use Seatplus\Eveapi\Observers\GroupObserver;
 use Seatplus\Eveapi\Observers\TypeObserver;
+use Seatplus\Eveapi\Services\Cache\PrefixedRedisStore;
 use Seatplus\Eveapi\Services\Character\RefreshCharacterAffiliationsService;
 use Seatplus\Eveapi\Services\Esi\RecordingEsiClient;
 use Seatplus\Eveapi\Services\SeatplusVersion;
@@ -131,6 +134,24 @@ class EveapiServiceProvider extends ServiceProvider
         // EsiJob::handle() is type-hinted as EsiClient; this binding transparently injects
         // RecordingEsiClient without touching any of the leaf job implementations.
         $this->app->bind(EsiClient::class, RecordingEsiClient::class);
+
+        // Not in boot(), because another provider may resolve the store before that.
+        $this->callAfterResolving('cache', fn () => $this->usePrefixedRedisStore());
+    }
+
+    private function usePrefixedRedisStore(): void
+    {
+        Cache::extend('redis', function (Application $app, array $config) {
+            $connection = $config['connection'] ?? 'default';
+            $store = new PrefixedRedisStore(
+                $app->make('redis'),
+                $config['prefix'] ?? config('cache.prefix'),
+                $connection,
+                config('cache.serializable_classes'),
+            );
+
+            return Cache::repository($store->setLockConnection($config['lock_connection'] ?? $connection), $config);
+        });
     }
 
     /**

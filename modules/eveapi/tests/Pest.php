@@ -20,6 +20,7 @@ use Seatplus\EsiSchema\Contracts\EsiRawResponse;
 use Seatplus\EsiSchema\EsiResult;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\RefreshToken;
+use Seatplus\Eveapi\Services\Cache\PrefixedRedisStore;
 use Seatplus\Eveapi\Services\Esi\GetUpToDateRefreshTokenService;
 use Seatplus\Eveapi\Tests\TestCase;
 
@@ -58,6 +59,13 @@ function faker()
 function makeEsiResult(mixed $data, bool $isCachedLoad = false, int $pages = 1): EsiResult
 {
     return new EsiResult(data: $data, pages: $pages, isCachedLoad: $isCachedLoad);
+}
+
+function clearTestRedis(): void
+{
+    foreach (['default', 'cache', 'horizon'] as $connection) {
+        new PrefixedRedisStore(app('redis'), '', $connection)->flush();
+    }
 }
 
 function mockTokenService(): void
