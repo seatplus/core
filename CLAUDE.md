@@ -273,14 +273,16 @@ unit of work by layer — this mirrors how CI is split:
    live-served per running core app — parallel web previews need one core app per
    port.
 
-**Per-worktree state.** `orca.yaml` symlink-shares the heavy gitignored dirs
-(`node_modules`, `vendor`, `packages`, `public/build`) into each worktree;
-`.worktreeinclude` copies `.env` + `composer.local.json` so each worktree owns
-them. In each worktree's `.env` set a unique `DB_DATABASE` / `REDIS_PREFIX` to
-avoid collisions on the shared Postgres/Redis. Test DBs are already isolated
-*per package* (`laravel_auth`, `laravel_eveapi`, `laravel_web`), so cross-package
-suites run in parallel safely; two worktrees of the *same* package still share
-that package's test DB.
+**Per-worktree state.** Each worktree owns its `vendor`, `node_modules`,
+`public/build` and `.env`. In the sandbox `scripts/orca-vm/workspace-setup.sh`
+installs them, starts one shared Postgres and Redis, creates the databases
+`seatplus_<slug>`, `seatplus_<slug>_test` and `seatplus_<slug>_<module>_test`, and
+writes the database and the Redis/Horizon prefixes into `.env`. Outside the sandbox
+it does nothing: run `composer install` / `npm install` and edit `.env` yourself.
+Core and the packages still pin `laravel`, `laravel_auth`, `laravel_eveapi` and
+`laravel_web` in their `phpunit.xml`, so two worktrees must not run the same suite
+at once. Redis prefixes do not stop flushes: `cache:clear`, `seatplus:cache:clear`
+and the eveapi suite also wipe the Redis data of other worktrees.
 
 **Skills.** The shared skills (`laravel-best-practices`, `pest-testing`,
 `spatie-*`) live only in core's `.claude/skills/`. To make them available in
