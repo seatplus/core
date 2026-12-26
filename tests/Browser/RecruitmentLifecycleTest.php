@@ -216,7 +216,11 @@ it('reviews — the inspection tabs render the applicant\'s data', function (str
         ]);
     CorporationHistory::factory()
         ->count(3)
-        ->create(['character_id' => $applicantCharacter->character_id]);
+        ->create([
+            'character_id' => $applicantCharacter->character_id,
+            // The applicant's own corporation resolves from the database, without a live ESI call.
+            'corporation_id' => $applicantCharacter->corporation->corporation_id,
+        ]);
     makeCharacterContracts($applicantCharacter, 3);
     cache()->flush();
 
