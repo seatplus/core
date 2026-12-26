@@ -26,14 +26,30 @@ declare(strict_types=1);
  * SOFTWARE.
  */
 
-namespace Seatplus\Eveapi\Events;
+namespace Seatplus\Eveapi\Listeners;
 
-use Illuminate\Queue\SerializesModels;
+use Seatplus\Eveapi\Events\EsiScopesChanged;
+use Seatplus\Eveapi\Jobs\Seatplus\UpdateCharacter;
+use Seatplus\Eveapi\Jobs\Seatplus\UpdateCorporation;
 use Seatplus\Eveapi\Models\RefreshToken;
 
-class UpdatingRefreshTokenEvent
+class ReactOnEsiScopesChanged
 {
-    use SerializesModels;
+    public function handle(EsiScopesChanged $event): void
+    {
+        $refreshToken = RefreshToken::with('character.corporation')->find($event->characterId);
 
-    public function __construct(public RefreshToken $refreshToken) {}
+        if ($refreshToken === null) {
+            return;
+        }
+
+        // force: run a fresh batch even if one is in flight, so the newly granted endpoints are fetched now.
+        UpdateCharacter::dispatch($refreshToken, force: true)->onQueue('high');
+
+        $corporationId = data_get($refreshToken, 'character.corporation.corporation_id');
+
+        if ($corporationId) {
+            UpdateCorporation::dispatch($corporationId)->onQueue('high');
+        }
+    }
 }

@@ -25,15 +25,13 @@ class ThroughWalletTransactionsFinder implements FinderInterface
             ->whereHasMorph(
                 'walletTransactionable',
                 CharacterInfo::class,
-                fn (Builder $query) => $query->whereHas('refreshToken')
+                fn (Builder $query) => $query->whereHas('refreshToken', fn (Builder $query) => $query->withScope('esi-universe.read_structures.v1'))
             )
             ->where('wallet_transactionable_type', CharacterInfo::class)
             ->inRandomOrder()
             ->get()
             ->map(fn (WalletTransaction $walletTransaction) => data_get($walletTransaction, 'walletTransactionable.refreshToken'))
             ->unique()
-            // filter refresh token that has scope esi-universe.read_structures.v1
-            ->filter(fn (RefreshToken $refreshToken) => $refreshToken->hasScope('esi-universe.read_structures.v1'))
             ->first();
 
         if ($refreshToken) {

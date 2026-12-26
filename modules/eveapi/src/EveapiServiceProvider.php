@@ -29,6 +29,8 @@ declare(strict_types=1);
 namespace Seatplus\Eveapi;
 
 use Exception;
+use GuzzleHttp\Client;
+use GuzzleHttp\RequestOptions;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Foundation\Application;
@@ -46,17 +48,18 @@ use Seatplus\Eveapi\Commands\CheckJobsCommand;
 use Seatplus\Eveapi\Commands\ClearCache;
 use Seatplus\Eveapi\Commands\SdeImportCommand;
 use Seatplus\Eveapi\Commands\UpdateCharacterCommand;
+use Seatplus\Eveapi\Events\EsiScopesChanged;
 use Seatplus\Eveapi\Events\RefreshTokenCreated;
 use Seatplus\Eveapi\Events\UniverseConstellationCreated;
 use Seatplus\Eveapi\Events\UniverseSystemCreated;
-use Seatplus\Eveapi\Events\UpdatingRefreshTokenEvent;
 use Seatplus\Eveapi\Jobs\Character\CharacterAffiliationJob;
 use Seatplus\Eveapi\Listeners\DispatchGetConstellationById;
 use Seatplus\Eveapi\Listeners\DispatchGetRegionById;
 use Seatplus\Eveapi\Listeners\DispatchGetSystemJobSubscriber;
+use Seatplus\Eveapi\Listeners\ReactOnEsiScopesChanged;
 use Seatplus\Eveapi\Listeners\ReactOnFreshRefreshToken;
-use Seatplus\Eveapi\Listeners\UpdatingRefreshTokenListener;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
+use Seatplus\Eveapi\Models\RefreshToken;
 use Seatplus\Eveapi\Models\Schedules;
 use Seatplus\Eveapi\Models\Universe\Category;
 use Seatplus\Eveapi\Models\Universe\Group;
@@ -64,9 +67,11 @@ use Seatplus\Eveapi\Models\Universe\Type;
 use Seatplus\Eveapi\Observers\CategoryObserver;
 use Seatplus\Eveapi\Observers\CharacterInfoObserver;
 use Seatplus\Eveapi\Observers\GroupObserver;
+use Seatplus\Eveapi\Observers\RefreshTokenObserver;
 use Seatplus\Eveapi\Observers\TypeObserver;
 use Seatplus\Eveapi\Services\Cache\PrefixedRedisStore;
 use Seatplus\Eveapi\Services\Character\RefreshCharacterAffiliationsService;
+use Seatplus\Eveapi\Services\Esi\AccessTokenProvider;
 use Seatplus\Eveapi\Services\Esi\RecordingEsiClient;
 use Seatplus\Eveapi\Services\Jobs\DeadBatchesService;
 use Seatplus\Eveapi\Services\SeatplusVersion;
@@ -138,6 +143,14 @@ class EveapiServiceProvider extends ServiceProvider
         // EsiJob::handle() is type-hinted as EsiClient; this binding transparently injects
         // RecordingEsiClient without touching any of the leaf job implementations.
         $this->app->bind(EsiClient::class, RecordingEsiClient::class);
+
+        // A refresh sends two requests, and both must end before AccessTokenCache's lock expires.
+        $this->app->when(AccessTokenProvider::class)
+            ->needs(Client::class)
+            ->give(fn (): Client => new Client([
+                RequestOptions::CONNECT_TIMEOUT => 3,
+                RequestOptions::TIMEOUT => 8,
+            ]));
 
         // Not in boot(), because another provider may resolve the store before that.
         $this->callAfterResolving('cache', fn () => $this->usePrefixedRedisStore());
@@ -236,7 +249,7 @@ class EveapiServiceProvider extends ServiceProvider
         app('events')->listen(UniverseSystemCreated::class, DispatchGetConstellationById::class);
         app('events')->listen(UniverseConstellationCreated::class, DispatchGetRegionById::class);
         app('events')->listen(RefreshTokenCreated::class, ReactOnFreshRefreshToken::class);
-        app('events')->listen(UpdatingRefreshTokenEvent::class, UpdatingRefreshTokenListener::class);
+        app('events')->listen(EsiScopesChanged::class, ReactOnEsiScopesChanged::class);
 
         Type::observe(TypeObserver::class);
         Group::observe(GroupObserver::class);
@@ -244,6 +257,7 @@ class EveapiServiceProvider extends ServiceProvider
 
         // Character Observers
         CharacterInfo::observe(CharacterInfoObserver::class);
+        RefreshToken::observe(RefreshTokenObserver::class);
     }
 
     private function addSchedules(): void

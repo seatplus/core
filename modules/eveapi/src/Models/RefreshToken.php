@@ -28,10 +28,11 @@ declare(strict_types=1);
 
 namespace Seatplus\Eveapi\Models;
 
-use Carbon\Carbon;
-use Firebase\JWT\JWT;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Attributes\WithoutIncrementing;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -39,15 +40,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Seatplus\Eveapi\Events\RefreshTokenCreated;
-use Seatplus\Eveapi\Events\UpdatingRefreshTokenEvent;
 use Seatplus\Eveapi\Models\Character\CharacterAffiliation;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 
 /**
- * @property Carbon $expires_on
+ * @property list<string> $scopes
  */
-#[Unguarded] #[WithoutIncrementing]
+#[Unguarded] #[WithoutIncrementing] #[Hidden(['refresh_token'])]
 
 class RefreshToken extends Model
 {
@@ -61,20 +61,7 @@ class RefreshToken extends Model
 
     protected $dispatchesEvents = [
         'created' => RefreshTokenCreated::class,
-        'updating' => UpdatingRefreshTokenEvent::class,
     ];
-
-    /** @return Attribute<string|null, string> */
-    protected function token(): Attribute
-    {
-        return Attribute::make(get: function (string $value) {
-            if ($this->expires_on->gt(Carbon::now())) {
-                return $value;
-            }
-
-            return null;
-        });
-    }
 
     /** @return BelongsTo<CharacterInfo, $this> */
     public function character(): BelongsTo
@@ -101,29 +88,35 @@ class RefreshToken extends Model
         return Attribute::make(get: fn () => $this->corporation->corporation_id);
     }
 
-    /** @return Attribute<array<string>, never> */
-    protected function scopes(): Attribute
-    {
-        return Attribute::make(get: function () {
-            $jwt = $this->getRawOriginal('token');
-            $jwtPayloadBase64Encoded = explode('.', (string) $jwt)[1];
-            $jwtPayload = JWT::urlsafeB64Decode($jwtPayloadBase64Encoded);
-            $scopes = data_get(json_decode($jwtPayload), 'scp', []);
-
-            return is_array($scopes) ? $scopes : [$scopes];
-        });
-    }
-
     public function hasScope(string $scope): bool
     {
         return in_array($scope, $this->scopes);
+    }
+
+    /**
+     * @param  Builder<RefreshToken>  $query
+     * @param  string|array<string>  $scopes  a token needs any of them
+     * @return Builder<RefreshToken>
+     */
+    #[Scope]
+    protected function withScope(Builder $query, string|array $scopes): Builder
+    {
+        return $query->where(function (Builder $query) use ($scopes): void {
+            // An empty list matches nothing, as the PHP filters did.
+            $query->whereRaw('false');
+
+            foreach ((array) $scopes as $scope) {
+                $query->orWhereJsonContains('scopes', $scope);
+            }
+        });
     }
 
     #[\Override]
     protected function casts(): array
     {
         return [
-            'expires_on' => 'datetime',
+            'refresh_token' => 'encrypted',
+            'scopes' => 'array',
             'deleted_at' => 'datetime',
         ];
     }

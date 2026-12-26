@@ -1,6 +1,8 @@
 <?php
 
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Mockery\MockInterface;
 use Seatplus\EsiClient\DataTransferObjects\EsiResponse;
 use Seatplus\EsiClient\EsiClient;
@@ -9,7 +11,8 @@ use Seatplus\EsiClient\Exceptions\EsiRateLimitedException;
 use Seatplus\EsiClient\Exceptions\RequestFailedException;
 use Seatplus\EsiSchema\Resources\Mail\GetCharactersCharacterIdMail;
 use Seatplus\Eveapi\Exceptions\InvalidRefreshTokenException;
-use Seatplus\Eveapi\Services\Esi\GetUpToDateRefreshTokenService;
+use Seatplus\Eveapi\Exceptions\UndecryptableRefreshTokenException;
+use Seatplus\Eveapi\Services\Esi\AccessTokenProvider;
 use Seatplus\Eveapi\Services\Esi\InvalidTokenThrottleService;
 use Seatplus\Eveapi\Services\Esi\RecordingEsiClient;
 use Seatplus\Eveapi\Tests\Unit\Jobs\Support\TestableEsiJob;
@@ -18,7 +21,7 @@ use Seatplus\Eveapi\Tests\Unit\Jobs\Support\TestableEsiJobWithoutRateLimit;
 
 it('calls executeJob via handle', function () {
     $esi = Mockery::mock(EsiClient::class);
-    $tokenService = Mockery::mock(GetUpToDateRefreshTokenService::class);
+    $tokenService = Mockery::mock(AccessTokenProvider::class);
     $throttle = Mockery::mock(InvalidTokenThrottleService::class);
 
     $job = new TestableEsiJob;
@@ -31,7 +34,7 @@ it('does not apply auth for public endpoints', function () {
     $esi = Mockery::mock(EsiClient::class);
     $esi->shouldNotReceive('withToken');
 
-    $tokenService = Mockery::mock(GetUpToDateRefreshTokenService::class);
+    $tokenService = Mockery::mock(AccessTokenProvider::class);
     $tokenService->shouldNotReceive('get');
 
     $throttle = Mockery::mock(InvalidTokenThrottleService::class);
@@ -47,12 +50,12 @@ it('injects auth token when getRefreshToken returns a token', function () {
 
     $esi = Mockery::mock(EsiClient::class);
     $esi->shouldReceive('withToken')
-        ->with($refreshToken->getRawOriginal('token'))
+        ->with('access-token')
         ->once()
         ->andReturn($authenticatedEsi);
 
-    $tokenService = Mockery::mock(GetUpToDateRefreshTokenService::class);
-    $tokenService->shouldReceive('get')->with($refreshToken)->once()->andReturn($refreshToken);
+    $tokenService = Mockery::mock(AccessTokenProvider::class);
+    $tokenService->shouldReceive('get')->with($refreshToken)->once()->andReturn('access-token');
 
     $throttle = Mockery::mock(InvalidTokenThrottleService::class);
 
@@ -65,7 +68,7 @@ it('injects auth token when getRefreshToken returns a token', function () {
 
 it('catches EsiRateLimitedException and releases the job', function () {
     $esi = Mockery::mock(EsiClient::class);
-    $tokenService = Mockery::mock(GetUpToDateRefreshTokenService::class);
+    $tokenService = Mockery::mock(AccessTokenProvider::class);
     $throttle = Mockery::mock(InvalidTokenThrottleService::class);
 
     $job = new TestableEsiJob;
@@ -79,7 +82,7 @@ it('catches EsiRateLimitedException and releases the job', function () {
 
 it('catches EsiErrorLimitedException and releases the job', function () {
     $esi = Mockery::mock(EsiClient::class);
-    $tokenService = Mockery::mock(GetUpToDateRefreshTokenService::class);
+    $tokenService = Mockery::mock(AccessTokenProvider::class);
     $throttle = Mockery::mock(InvalidTokenThrottleService::class);
 
     $job = new TestableEsiJob;
@@ -93,7 +96,7 @@ it('catches EsiErrorLimitedException and releases the job', function () {
 
 it('rethrows unexpected exceptions from executeJob', function () {
     $esi = Mockery::mock(EsiClient::class);
-    $tokenService = Mockery::mock(GetUpToDateRefreshTokenService::class);
+    $tokenService = Mockery::mock(AccessTokenProvider::class);
     $throttle = Mockery::mock(InvalidTokenThrottleService::class);
 
     $job = new TestableEsiJob;
@@ -108,7 +111,7 @@ it('rethrows unexpected exceptions from executeJob', function () {
 it('permanently fails the job when token service throws InvalidRefreshTokenException', function () {
     $esi = Mockery::mock(EsiClient::class);
 
-    $tokenService = Mockery::mock(GetUpToDateRefreshTokenService::class);
+    $tokenService = Mockery::mock(AccessTokenProvider::class);
     $tokenService->shouldReceive('get')
         ->once()
         ->andThrow(new InvalidRefreshTokenException('Token is invalid', 400));
@@ -131,7 +134,7 @@ it('calls setContext on RecordingEsiClient before executeJob', function () {
         $mock->shouldReceive('setContext')->with('global', null, null, null)->once();
     });
 
-    $tokenService = Mockery::mock(GetUpToDateRefreshTokenService::class);
+    $tokenService = Mockery::mock(AccessTokenProvider::class);
     $throttle = Mockery::mock(InvalidTokenThrottleService::class);
 
     $job = new TestableEsiJob;
@@ -145,7 +148,7 @@ it('does not soft-delete the token when failure count is below threshold', funct
 
     $refreshToken = testCharacter()->refreshToken;
 
-    $tokenService = Mockery::mock(GetUpToDateRefreshTokenService::class);
+    $tokenService = Mockery::mock(AccessTokenProvider::class);
     $tokenService->shouldReceive('get')
         ->once()
         ->andThrow(new InvalidRefreshTokenException('Token is invalid', 400));
@@ -161,15 +164,65 @@ it('does not soft-delete the token when failure count is below threshold', funct
         ->and($refreshToken->fresh()->deleted_at)->toBeNull();
 });
 
+it('releases the job when another process holds the refresh lock', function () {
+    $tokenService = Mockery::mock(AccessTokenProvider::class);
+    $tokenService->shouldReceive('get')->once()->andThrow(new LockTimeoutException);
+    $throttle = Mockery::mock(InvalidTokenThrottleService::class);
+
+    $job = new TestableEsiJob;
+    $job->refreshToken = testCharacter()->refreshToken;
+    $job->handle(Mockery::mock(EsiClient::class), $tokenService, $throttle);
+
+    expect($job->releasedAfter)->toBe(10)
+        ->and($job->failed)->toBeFalse()
+        ->and($job->executed)->toBeFalse();
+});
+
+it('fails without counting or deleting when the refresh token cannot be decrypted', function () {
+    $tokenService = Mockery::mock(AccessTokenProvider::class);
+    $tokenService->shouldReceive('get')->once()->andThrow(new UndecryptableRefreshTokenException);
+    $throttle = Mockery::mock(InvalidTokenThrottleService::class);
+    $throttle->shouldNotReceive('hit');
+
+    $job = new TestableEsiJob;
+    $job->refreshToken = testCharacter()->refreshToken;
+    $job->handle(Mockery::mock(EsiClient::class), $tokenService, $throttle);
+
+    expect($job->failedWith)->toBeInstanceOf(UndecryptableRefreshTokenException::class)
+        ->and($job->refreshToken->fresh()->trashed())->toBeFalse();
+});
+
+it('fetches the access token before it opens the transaction', function () {
+    $levels = [];
+    $tokenService = Mockery::mock(AccessTokenProvider::class);
+    $tokenService->shouldReceive('get')->once()->andReturnUsing(function () use (&$levels) {
+        $levels[] = DB::transactionLevel();
+
+        return 'access-token';
+    });
+    $esi = Mockery::mock(EsiClient::class);
+    $esi->shouldReceive('withToken')->andReturnSelf();
+    $before = DB::transactionLevel();
+
+    $job = new TestableEsiJob;
+    $job->refreshToken = testCharacter()->refreshToken;
+    $job->executeCallback = function () use (&$levels) {
+        $levels[] = DB::transactionLevel();
+    };
+    $job->handle($esi, $tokenService, Mockery::mock(InvalidTokenThrottleService::class));
+
+    expect($levels)->toBe([$before, $before + 1]);
+});
+
 it('soft-deletes the token when failure count reaches the threshold', function () {
     $esi = Mockery::mock(EsiClient::class);
 
     $refreshToken = testCharacter()->refreshToken;
 
-    $tokenService = Mockery::mock(GetUpToDateRefreshTokenService::class);
+    $tokenService = Mockery::mock(app(AccessTokenProvider::class))->makePartial();
     $tokenService->shouldReceive('get')
         ->once()
-        ->andThrow(new InvalidRefreshTokenException('Token is invalid', 400));
+        ->andThrow(new InvalidRefreshTokenException('Token is invalid', 400, rejectedCiphertext: $refreshToken->getRawOriginal('refresh_token')));
 
     $throttle = Mockery::mock(InvalidTokenThrottleService::class);
     $throttle->shouldReceive('hit')->with($refreshToken->character_id)->once()->andReturn(true);
