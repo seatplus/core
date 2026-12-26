@@ -37,8 +37,7 @@
 <script setup>
 import EveImage from "@/Shared/EveImage.vue";
 import { computed, ref, watchEffect } from "vue";
-import { getJson } from "@/Functions/http";
-import { getEntityFromId } from "@/actions/Seatplus/Web/Http/Controllers/Shared/HelperController";
+import { resolveEntity } from "@/Functions/resolveEntity";
 
 const props = defineProps({
     // { id, name, category, ... } — a search result or a loaded selection.
@@ -69,7 +68,7 @@ watchEffect(async () => {
         return;
     }
 
-    const data = await getJson(getEntityFromId.url(props.entity.id));
+    const data = await resolveEntity(props.entity.id);
     resolvedName.value = data?.name ?? null;
 });
 

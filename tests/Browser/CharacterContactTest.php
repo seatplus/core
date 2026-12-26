@@ -1,6 +1,10 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Seatplus\EsiClient\EsiClient;
+use Seatplus\EsiClient\Exceptions\EsiTransportException;
+use Seatplus\Eveapi\Models\Character\CharacterInfo;
+use Seatplus\Eveapi\Models\Contacts\Contact;
 
 require_once __DIR__.'/helpers.php';
 
@@ -74,4 +78,25 @@ it('renders a contacts card for every character the user owns', function (string
     }
 
     snap($page, "character-contacts-multiple-characters-{$device}");
+})->with(['desktop', 'iphone']);
+
+it('shows the id of a contact while ESI is unavailable', function (string $device) {
+    $character = actingAsCharacter();
+    Contact::factory()->create([
+        'contactable_id' => $character->character_id,
+        'contactable_type' => CharacterInfo::class,
+        'contact_id' => 2_112_000_001,
+        'contact_type' => 'character',
+    ]);
+    cache()->flush();
+
+    $esi = Mockery::mock(EsiClient::class);
+    $esi->shouldReceive('invoke')->andThrow(new EsiTransportException('timeout'));
+    app()->instance(EsiClient::class, $esi);
+
+    $page = deviceVisit($device, '/character/contacts');
+    $page->waitForText('2112000001');
+    $page->assertNoSmoke();
+
+    snap($page, "character-contacts-esi-down-{$device}");
 })->with(['desktop', 'iphone']);

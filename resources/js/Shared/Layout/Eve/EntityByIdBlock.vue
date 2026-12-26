@@ -4,7 +4,7 @@
     class="sm:flex"
   >
     <div
-      v-if="isReady"
+      v-if="entity"
       class="mb-4 shrink-0 sm:mb-0 sm:mr-4 self-center"
     >
       <EveImage
@@ -13,7 +13,7 @@
         :tailwind_class="image_class"
       />
     </div>
-    <div v-if="isReady">
+    <div v-if="entity">
       <h3 :class="name_class">
         {{ name }}
       </h3>
@@ -30,8 +30,7 @@
 <script setup>
 import {computed, onMounted, onUnmounted, ref} from "vue";
 import EveImage from "@/Shared/EveImage.vue"
-import { getJson } from "@/Functions/http";
-import { getEntityFromId } from "@/actions/Seatplus/Web/Http/Controllers/Shared/HelperController";
+import { resolveEntity } from "@/Functions/resolveEntity";
 
 const props = defineProps({
     id: {
@@ -60,18 +59,10 @@ const isReady = ref(false)
 const entity = ref(null)
 
 const getEntity = async () => {
-    try {
-        const data = await getJson(getEntityFromId.url(props.id))
+    const data = await resolveEntity(props.id)
 
-        // resolve.id returns an empty payload ("") for ids it cannot resolve;
-        // only render once we actually have an entity object.
-        if (data && typeof data === 'object' && Object.keys(data).length > 0) {
-            entity.value = data
-            isReady.value = true
-        }
-    } catch (error) {
-        console.log(error)
-    }
+    isReady.value = Boolean(data)
+    entity.value = data ?? { id: props.id, name: String(props.id) }
 }
 
 const observer = new IntersectionObserver(function(entries) {
