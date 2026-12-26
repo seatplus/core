@@ -1,0 +1,52 @@
+name: Image tags
+description: Computes the tags of an image
+
+inputs:
+  version:
+    description: Release to tag, empty for main
+    default: ''
+  rebuild:
+    description: Whether the release is built again on newer base images
+    default: 'false'
+  revision:
+    description: Commit of the sources
+    required: true
+  date:
+    description: Date of the build as YYYYMMDD
+    required: true
+  git-tags:
+    description: All git tags of the repository, one per line
+    default: ''
+  suffix:
+    description: Suffix of the image variant
+    default: ''
+
+outputs:
+  tags:
+    description: Full image names, one per line
+    value: ${{ steps.metadata.outputs.tags }}
+
+runs:
+  using: composite
+  steps:
+    - id: rules
+      shell: bash
+      run: |
+        rules="$(scripts/ci/image-tags.sh rules <<< "$GIT_TAGS")"
+        printf 'rules<<END\n%s\nEND\n' "$rules" >> "$GITHUB_OUTPUT"
+      env:
+        VERSION: ${{ inputs.version }}
+        REBUILD: ${{ inputs.rebuild }}
+        REVISION: ${{ inputs.revision }}
+        DATE: ${{ inputs.date }}
+        GIT_TAGS: ${{ inputs.git-tags }}
+
+    - id: metadata
+      uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+      with:
+        images: ghcr.io/seatplus/seatplus
+        tags: ${{ steps.rules.outputs.rules }}
+        # The rules decide about `latest`, because the action does not know the other releases.
+        flavor: |
+          latest=false
+          suffix=${{ inputs.suffix }}
