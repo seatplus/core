@@ -54,6 +54,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The migration check compares with every release tag.
+          fetch-depth: 0
       - uses: ./.github/actions/setup-php
       - uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # 1.7.12
       - uses: docker://hadolint/hadolint@sha256:27086352fd5e1907ea2b934eb1023f217c5ae087992eb59fde121dce9c9ff21e # 2.14.0
@@ -62,6 +64,8 @@ jobs:
       - run: shellcheck --external-sources scripts/*.sh scripts/*/*.sh docker/smoke.sh docker/rootfs/usr/local/bin/*
       - run: scripts/orca-vm/worktree-env.test.sh
       - run: scripts/check-plugin-constraint.sh
+      - run: scripts/check-released-migrations.test.sh
+      - run: scripts/check-released-migrations.sh
 
   tests:
     name: Tests (${{ matrix.module }})
