@@ -45,9 +45,6 @@ class WebServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Publish the JS & CSS,
-        $this->addPublications();
-
         // Add routes
         $this->loadRoutesFrom(__DIR__.'/../routes/routes.php');
 
@@ -106,28 +103,6 @@ class WebServiceProvider extends ServiceProvider
         $this->app->singleton(WebJobsRepository::class);
     }
 
-    private function addPublications(): void
-    {
-        // Note: no tailwind.config.js / postcss.config.js — Tailwind v4 is CSS-first
-        // (theme lives in the `@theme` block of resources/css/app.css) and runs through
-        // the @tailwindcss/vite plugin, so no PostCSS config is needed.
-        $this->publishes([
-            $this->getBaseFilePath().'package.json' => base_path('package.json'),
-            $this->getBaseFilePath().'vite.config.js' => base_path('vite.config.js'),
-        ], 'web-static');
-
-        /*
-         * to publish assets one can run:
-         * php artisan vendor:publish --tag=web --force
-         * or use Laravel Mix to copy the folder to public repo of core.
-         */
-        $this->publishes([
-            __DIR__.'/../public/img' => public_path('img'),
-            __DIR__.'/../resources/js' => resource_path('js'),
-            __DIR__.'/../resources/css' => resource_path('css'),
-        ], 'web');
-    }
-
     private function addMiddleware(): void
     {
         $router = $this->app['router'];
@@ -158,11 +133,6 @@ class WebServiceProvider extends ServiceProvider
 
         // Add acl-permission Middelware
         $router->aliasMiddleware('permission', PermissionMiddleware::class);
-    }
-
-    private function getBaseFilePath(): string
-    {
-        return __DIR__.DIRECTORY_SEPARATOR.'..'.DIRECTORY_SEPARATOR;
     }
 
     private function mergeConfigurations(): void
