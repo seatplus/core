@@ -2,8 +2,10 @@
 
 use App\Upgrade\PostUpgradeTask;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Sleep;
+use Spatie\Permission\PermissionRegistrar;
 
 require_once __DIR__.'/helpers.php';
 
@@ -170,6 +172,46 @@ it('runs new migrations of an image with an unchanged version', function () {
 
     expect(Schema::hasTable('upgrade_probe'))->toBeTrue()
         ->and(DB::table('seatplus_installation')->value('previous_version'))->toBeNull();
+});
+
+it('resets the permission cache after a migration and before the post-upgrade tasks', function () {
+    $this->artisan('seatplus:upgrade', ['--force' => true])->assertExitCode(0);
+    $permissions = app(PermissionRegistrar::class);
+    $isCached = fn (): bool => $permissions->getCacheRepository()->has($permissions->cacheKey);
+
+    $permissions->getPermissions();
+    $this->artisan('seatplus:upgrade', ['--force' => true])->expectsOutputToContain('already on')->assertExitCode(0);
+    expect($isCached())->toBeTrue();
+
+    $cachedDuringTask = null;
+    app()->bind('observing-task', function () use ($isCached, &$cachedDuringTask) {
+        $cachedDuringTask = $isCached();
+
+        return new class implements PostUpgradeTask
+        {
+            public function run(): void {}
+        };
+    });
+    config()->set('upgrade.tasks', ['5.2.0-observing' => 'observing-task']);
+    $this->artisan('seatplus:upgrade', ['--force' => true])->assertExitCode(0);
+
+    expect($cachedDuringTask)->toBeFalse();
+});
+
+it('finishes the upgrade and reports it when the permission cache is unreachable', function () {
+    Exceptions::fake();
+    config()->set('cache.stores.unreachable', ['driver' => 'redis', 'connection' => 'unreachable']);
+    config()->set('database.redis.unreachable', ['host' => '127.0.0.1', 'port' => 1]);
+    config()->set('permission.cache.store', 'unreachable');
+    app()->forgetInstance('redis');
+    app()->forgetInstance(PermissionRegistrar::class);
+
+    $this->artisan('seatplus:upgrade', ['--force' => true])
+        ->expectsOutputToContain('php artisan permission:cache-reset')
+        ->assertExitCode(0);
+
+    Exceptions::assertReported(RedisException::class);
+    expect(DB::table('seatplus_installation')->value('current_version'))->toBe('5.2.0');
 });
 
 it('repeats only the post-upgrade tasks that did not finish and records the version last', function () {

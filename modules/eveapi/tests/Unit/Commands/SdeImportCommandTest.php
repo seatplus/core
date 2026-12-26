@@ -2,7 +2,10 @@
 
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Seatplus\Eveapi\Jobs\Seatplus\MaintenanceJob;
 use Seatplus\Eveapi\Jobs\Seatplus\SdeImportJob;
+use Seatplus\Eveapi\Jobs\Seatplus\UpdateCharacter;
+use Seatplus\Eveapi\Jobs\Seatplus\UpdateCorporation;
 use Seatplus\Eveapi\Models\Schedules;
 use Seatplus\Eveapi\Models\Universe\Category;
 use Seatplus\Eveapi\Models\Universe\Constellation;
@@ -238,11 +241,22 @@ it('removes nested subdirectories during cleanup', function () {
 it('seeds the SDE import schedule without importing on migration', function () {
     Queue::fake();
 
-    (new (require __DIR__.'/../../../database/migrations/2026_05_26_150000_seed_sde_import_schedule.php'))->up();
+    Schedules::query()->delete();
+
+    (require __DIR__.'/../../../database/migrations/0001_01_01_100015_seed_default_schedules.php')->up();
 
     // Registers the weekly cadence but must not trigger the import itself — dispatching a
     // queued job at migrate time would make a fresh install (and CI's migrate:fresh) depend
     // on Horizon and download the SDE as a side effect.
-    expect(Schedules::where('job', SdeImportJob::class)->exists())->toBeTrue();
-    Queue::assertNotPushed(SdeImportJob::class);
+    expect(Schedules::where('job', SdeImportJob::class)->sole()->expression)->toBe('0 0 * * 0');
+    Queue::assertNothingPushed();
+});
+
+it('seeds only schedules whose job exists', function () {
+    expect(Schedules::pluck('expression', 'job')->all())->toEqual([
+        UpdateCharacter::class => '*/30 * * * *',
+        UpdateCorporation::class => '* * * * *',
+        MaintenanceJob::class => '0 0 * * *',
+        SdeImportJob::class => '0 0 * * 0',
+    ])->and(Schedules::pluck('job')->every(fn (string $job): bool => class_exists($job)))->toBeTrue();
 });
