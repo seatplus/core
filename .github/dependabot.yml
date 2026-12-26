@@ -38,3 +38,19 @@ updates:
     groups:
       actions:
         patterns: ['*']
+
+  - package-ecosystem: docker
+    directory: /docker
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    # A new PHP or Node line also needs changes in the CI and in composer.json, so a human starts it.
+    ignore:
+      - dependency-name: serversideup/php
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: node
+        update-types: [version-update:semver-major]
+    groups:
+      docker:
+        patterns: ['*']
