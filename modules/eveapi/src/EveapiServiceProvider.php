@@ -28,7 +28,6 @@ declare(strict_types=1);
 
 namespace Seatplus\Eveapi;
 
-use Composer\InstalledVersions;
 use Exception;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
@@ -66,12 +65,13 @@ use Seatplus\Eveapi\Observers\GroupObserver;
 use Seatplus\Eveapi\Observers\TypeObserver;
 use Seatplus\Eveapi\Services\Character\RefreshCharacterAffiliationsService;
 use Seatplus\Eveapi\Services\Esi\RecordingEsiClient;
+use Seatplus\Eveapi\Services\SeatplusVersion;
 
 class EveapiServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        $version = InstalledVersions::getPrettyVersion('seatplus/eveapi') ?? 'dev';
+        $version = SeatplusVersion::current();
         $esiConfiguration = EsiConfiguration::getInstance();
         $esiConfiguration->httpUserAgent .= " seatplus/eveapi/{$version} +https://github.com/seatplus/eveapi";
 
