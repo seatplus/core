@@ -137,6 +137,7 @@ jobs:
       - run: npm run build
       - run: npm run playwright:install
       - run: composer browser
+      - run: composer test:plugin
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:

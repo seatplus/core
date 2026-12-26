@@ -26,8 +26,12 @@
 
 namespace Seatplus\Web;
 
+use Composer\InstalledVersions;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
+use Illuminate\Foundation\Console\AboutCommand;
+use Illuminate\Support\Collection;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\View\FileViewFinder;
 use Inertia\ExceptionResponse;
 use Inertia\Inertia;
 use Seatplus\Web\Console\Commands\AssignSuperuser;
@@ -36,6 +40,9 @@ use Seatplus\Web\Contracts\WebJobsRepository;
 use Seatplus\Web\Http\Middleware\Authenticate;
 use Seatplus\Web\Http\Middleware\HandleInertiaRequests;
 use Seatplus\Web\Http\Middleware\SetLocale;
+use Seatplus\Web\Services\Plugins\InstalledPlugins;
+use Seatplus\Web\Services\Plugins\Plugin;
+use Seatplus\Web\Services\Sidebar\Sidebar;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 
 class WebServiceProvider extends ServiceProvider
@@ -66,6 +73,11 @@ class WebServiceProvider extends ServiceProvider
 
         // Add commands
         $this->addCommands();
+
+        AboutCommand::add('Seatplus Plugins', fn (): array => InstalledPlugins::all()
+            ->mapWithKeys(fn (Plugin $plugin) => [$plugin->name => "{$plugin->displayName} {$plugin->version}"])
+            ->whenEmpty(fn (Collection $plugins) => $plugins->put('Installed', 'none'))
+            ->all());
 
         // Register Inertia error page handler.
         //
@@ -101,6 +113,16 @@ class WebServiceProvider extends ServiceProvider
         $this->mergeConfigurations();
 
         $this->app->singleton(WebJobsRepository::class);
+        $this->app->singleton(Sidebar::class);
+
+        $this->app->extend('inertia.view-finder', function (FileViewFinder $finder): FileViewFinder {
+            InstalledPlugins::all()->each(fn (Plugin $plugin) => $finder->addNamespace(
+                $plugin->name,
+                InstalledVersions::getInstallPath($plugin->name).'/resources/js/Pages',
+            ));
+
+            return $finder;
+        });
     }
 
     private function addMiddleware(): void
@@ -140,11 +162,6 @@ class WebServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(
             __DIR__.'/../config/web.config.php',
             'web.config'
-        );
-
-        $this->mergeConfigFrom(
-            __DIR__.'/../config/package.sidebar.php',
-            'package.sidebar'
         );
 
         $this->mergeConfigFrom(
