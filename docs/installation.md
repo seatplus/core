@@ -13,12 +13,15 @@ Seatplus runs as a set of containers. You need:
 
    ```bash
    mkdir seatplus && cd seatplus
-   for file in compose.yaml Caddyfile .env.example seatplus.sh; do
-     curl -fsSLO "https://raw.githubusercontent.com/seatplus/core/main/deploy/$file"
-   done
+   release=https://github.com/seatplus/core/releases/latest/download
+   for file in compose.yaml Caddyfile seatplus.sh; do curl -fsSLO "$release/$file"; done
+   curl -fsSL -o .env.example "$release/env.example"
    chmod 755 seatplus.sh
    chmod 644 Caddyfile
    ```
+
+   Until 5.2.0 is released there are only pre-releases, and the address above does not work. Use the address of the
+   pre-release instead: `release=https://github.com/seatplus/core/releases/download/5.2.0-rc.1`.
 
 2. Create `.env` with new secrets:
 
