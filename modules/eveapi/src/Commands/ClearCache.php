@@ -32,7 +32,6 @@ use Exception;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Redis as RedisHelper;
 use Seatplus\Eveapi\Models\BatchUpdate;
 
 class ClearCache extends Command
@@ -70,8 +69,6 @@ class ClearCache extends Command
 
         $this->clearArtisanCache();
 
-        $this->truncateBatch();
-
         $this->cleanupBatchUpdate();
 
         $this->info('success');
@@ -82,7 +79,7 @@ class ClearCache extends Command
         $this->info('Clearing the Redis Cache');
 
         try {
-            RedisHelper::flushall();
+            cache()->store('redis')->flush();
         } catch (Exception $exception) {
             $this->error('Failed to clear the Redis Cache. Error: '.$exception->getMessage());
         }
@@ -95,15 +92,18 @@ class ClearCache extends Command
         cache()->store('file')->flush();
     }
 
-    private function truncateBatch(): void
-    {
-        DB::table('job_batches')->truncate();
-        BatchUpdate::query()->pending()->delete();
-    }
-
     private function cleanupBatchUpdate(): void
     {
         $this->info('cleanup pending batch updates');
-        BatchUpdate::query()->pending()->delete();
+        // Batches in flight keep their entry, because their queued jobs still finish it.
+        BatchUpdate::query()
+            ->pending()
+            ->whereNotExists(
+                DB::table('job_batches')
+                    ->whereColumn('job_batches.id', 'batch_updates.batch_id')
+                    ->whereNull('finished_at')
+                    ->whereNull('cancelled_at')
+            )
+            ->delete();
     }
 }

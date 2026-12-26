@@ -37,6 +37,7 @@ use Seatplus\Auth\AuthenticationServiceProvider;
 use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\EveapiServiceProvider;
 use Seatplus\Eveapi\Testing\TestDatabaseGuard;
+use Seatplus\Eveapi\Testing\TestRedisPrefix;
 use Spatie\Permission\PermissionServiceProvider;
 
 abstract class TestCase extends OrchestraTestCase
@@ -108,7 +109,7 @@ abstract class TestCase extends OrchestraTestCase
      */
     protected function getEnvironmentSetUp($app)
     {
-        TestDatabaseGuard::check($app->make('config'));
+        TestRedisPrefix::apply($app->make('config'), TestDatabaseGuard::check($app->make('config')));
 
         config(['app.debug' => true]);
         config(['activitylog.table_name' => 'activity_log']);

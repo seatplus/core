@@ -9,6 +9,7 @@ use Illuminate\Foundation\Bootstrap\BootProviders;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Str;
 use Seatplus\Eveapi\Testing\TestDatabaseGuard;
+use Seatplus\Eveapi\Testing\TestRedisPrefix;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -18,7 +19,7 @@ abstract class TestCase extends BaseTestCase
         $app = require Application::inferBasePath().'/bootstrap/app.php';
 
         // Providers query the database while booting, so the guard has to run before that.
-        $app->beforeBootstrapping(BootProviders::class, fn (Application $app) => TestDatabaseGuard::check($app->make('config')));
+        $app->beforeBootstrapping(BootProviders::class, fn (Application $app) => TestRedisPrefix::apply($app->make('config'), TestDatabaseGuard::check($app->make('config'))));
         $app->make(Kernel::class)->bootstrap();
 
         return $app;

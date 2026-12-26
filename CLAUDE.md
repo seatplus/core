@@ -253,7 +253,8 @@ installs them, starts one shared Postgres and Redis, creates the databases
 `seatplus_<slug>`, `seatplus_<slug>_test` and `seatplus_<slug>_<module>_test`, and
 writes the database and the Redis/Horizon prefixes into `.env`. Outside the sandbox
 it does nothing: run `composer install` / `npm ci` and edit `.env` yourself.
-Redis prefixes do not stop flushes: `cache:clear`, `seatplus:cache:clear` and the eveapi suite also wipe the Redis data of other worktrees.
+All worktrees share that Redis, so nothing may run `FLUSHDB` or `FLUSHALL`: `cache:clear` and
+`seatplus:cache:clear` delete only keys under the worktree's prefix, and each test suite uses its database name as prefix.
 
 **Skills.** The shared skills live in `.claude/skills/`. To use them in the esi-client and
 esi-schema repos too, install the subset at the **user level** on the

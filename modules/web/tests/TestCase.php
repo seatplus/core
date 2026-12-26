@@ -21,6 +21,7 @@ use Seatplus\Eveapi\EveapiServiceProvider;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Character\CharacterRole;
 use Seatplus\Eveapi\Testing\TestDatabaseGuard;
+use Seatplus\Eveapi\Testing\TestRedisPrefix;
 use Seatplus\Web\Http\Middleware\Authenticate;
 use Seatplus\Web\Tests\Stubs\ConsoleKernel;
 use Seatplus\Web\Tests\Stubs\Kernel;
@@ -129,7 +130,7 @@ abstract class TestCase extends OrchestraTestCase
      */
     protected function getEnvironmentSetUp($app): void
     {
-        TestDatabaseGuard::check($app->make('config'));
+        TestRedisPrefix::apply($app->make('config'), TestDatabaseGuard::check($app->make('config')));
 
         config(['app.debug' => true]);
 
