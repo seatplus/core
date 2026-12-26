@@ -160,13 +160,37 @@ it('keeps the keys of other installations', function (string $connection) {
     expect($value)->toBe('foreign');
 })->with(['default', 'cache', 'horizon']);
 
-it('refuses to run without a Redis prefix', function () {
+it('refuses to run without a Redis prefix of its own', function (array $connection) {
     createJobBatch('in-flight');
-    config(['database.redis.options.prefix' => '']);
+    // Only this unused database would be emptied if the check ever broke.
+    config(['database.redis' => ['client' => 'phpredis', 'unprefixed' => ['host' => env('REDIS_HOST', '127.0.0.1'), 'port' => env('REDIS_PORT', 6379), 'database' => 15, ...$connection]]]);
+    app()->forgetInstance('redis');
+    Redis::clearResolvedInstance('redis');
 
     expect(fn () => Artisan::call('seatplus:cache:clear', ['--force' => true]))
-        ->toThrow(RuntimeException::class, 'REDIS_PREFIX is empty')
+        ->toThrow(RuntimeException::class, 'has no prefix of its own')
         ->and(DB::table('job_batches')->count())->toBe(1);
+})->with([
+    'no prefix' => [[]],
+    'empty prefix on the connection' => [['prefix' => '', 'options' => ['prefix' => 'ignored:']]],
+    'empty HORIZON_PREFIX' => [['options' => ['prefix' => 'horizon:']]],
+]);
+
+it('keeps everything except the cache entries on a plain cache:clear', function () {
+    config(['cache.default' => 'redis']);
+    Redis::connection('default')->rpush('queues:high', 'queued-job');
+    Redis::connection('horizon')->hset('some-job-id', 'status', 'pending');
+    Redis::connection('default')->set('esi_ratelimit:characters:1', 'state');
+    Cache::put('entry', 'value', 60);
+    Cache::lock('unique-job', 60)->get();
+
+    $this->artisan('cache:clear')->assertSuccessful();
+
+    expect(Cache::get('entry'))->toBeNull()
+        ->and(Redis::connection('default')->lrange('queues:high', 0, -1))->toBe(['queued-job'])
+        ->and(Redis::connection('horizon')->hget('some-job-id', 'status'))->toBe('pending')
+        ->and(Redis::connection('default')->get('esi_ratelimit:characters:1'))->toBe('state')
+        ->and(Cache::lock('unique-job', 60)->get())->toBeFalse();
 });
 
 it('lets a unique job that was already queued run again', function () {

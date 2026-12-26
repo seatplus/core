@@ -33,6 +33,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Redis;
 use RuntimeException;
 use Seatplus\Eveapi\Models\BatchUpdate;
 use Seatplus\Eveapi\Services\Cache\PrefixedRedisStore;
@@ -102,7 +103,8 @@ class ClearCache extends Command
     private function cleanupBatchUpdate(): void
     {
         $this->info('cleanup pending batch updates');
-        DB::table('job_batches')->truncate();
+        // A truncate would wait for every running job that has read its batch in a transaction.
+        DB::table('job_batches')->delete();
         // A failed dispatch leaves a row that never started.
         BatchUpdate::query()->whereNull('finished_at')->delete();
     }
@@ -110,10 +112,12 @@ class ClearCache extends Command
     private function ensureRedisKeysArePrefixed(): void
     {
         foreach ($this->redisConnections() as $name) {
-            $prefix = config("database.redis.{$name}.options.prefix") ?? config('database.redis.options.prefix');
+            // An unreachable Redis is reported by the flush itself.
+            $prefix = rescue(fn () => Redis::connection($name)->_prefix(''), report: false);
 
-            if (blank($prefix)) {
-                throw new RuntimeException("REDIS_PREFIX is empty for the connection [{$name}], so the keys of other applications cannot be told apart. Nothing was cleared.");
+            // Horizon replaces an empty HORIZON_PREFIX with this value.
+            if (in_array($prefix, ['', 'horizon:'], true)) {
+                throw new RuntimeException("The Redis connection [{$name}] has no prefix of its own, so the keys of other applications cannot be told apart. Set REDIS_PREFIX and HORIZON_PREFIX. Nothing was cleared.");
             }
         }
     }
