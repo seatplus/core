@@ -33,16 +33,16 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Socialite\Contracts\Factory;
 use Laravel\Socialite\SocialiteManager;
+use Seatplus\Auth\Listeners\ReactOnEsiScopesChanged;
 use Seatplus\Auth\Listeners\ReactOnFreshRefreshToken;
-use Seatplus\Auth\Listeners\UpdatingRefreshTokenListener;
 use Seatplus\Auth\Models\Permissions\Permission;
 use Seatplus\Auth\Models\Permissions\Role;
 use Seatplus\Auth\Models\User;
 use Seatplus\Auth\Observers\ApplicationObserver;
 use Seatplus\Auth\Observers\CharacterAffiliationObserver;
 use Seatplus\Auth\Observers\SsoScopeObserver;
+use Seatplus\Eveapi\Events\EsiScopesChanged;
 use Seatplus\Eveapi\Events\RefreshTokenCreated;
-use Seatplus\Eveapi\Events\UpdatingRefreshTokenEvent;
 use Seatplus\Eveapi\Models\Application;
 use Seatplus\Eveapi\Models\Character\CharacterAffiliation;
 use Seatplus\Eveapi\Models\SsoScopes;
@@ -117,7 +117,7 @@ class AuthenticationServiceProvider extends ServiceProvider
     {
         app('events')->listen(SocialiteWasCalled::class, EveonlineExtendSocialite::class);
         app('events')->listen(RefreshTokenCreated::class, ReactOnFreshRefreshToken::class);
-        app('events')->listen(UpdatingRefreshTokenEvent::class, UpdatingRefreshTokenListener::class);
+        app('events')->listen(EsiScopesChanged::class, ReactOnEsiScopesChanged::class);
     }
 
     private function setUserModel(): void

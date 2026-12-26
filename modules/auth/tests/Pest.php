@@ -56,13 +56,7 @@ function createRefreshTokenWithScopes(array $scopes): void
 {
     Event::fakeFor(function () use ($scopes) {
         if (test()->test_character->refreshToken) {
-            $refresh_token = test()->test_character->refreshToken;
-            $helper_token = RefreshToken::factory()->scopes($scopes)->make([
-                'character_id' => $refresh_token->character_id,
-            ]);
-
-            $refresh_token->token = $helper_token->token;
-            $refresh_token->save();
+            test()->test_character->refreshToken->update(['scopes' => $scopes]);
 
             return;
         }
@@ -95,7 +89,7 @@ function createSocialiteUser($character_id = null, array $scopes = ['esi-skills.
         'character_id' => $character_id ?? $refresh_token->character_id,
         'character_owner_hash' => faker()->sha256,
     ];
-    $socialiteUser->token = $refresh_token->token;
+    $socialiteUser->token = faker()->sha256;
     $socialiteUser->refreshToken = $refresh_token->refresh_token;
     $socialiteUser->expiresIn = 12 * 60; // let's just say 12 minutes
     $socialiteUser->user = [

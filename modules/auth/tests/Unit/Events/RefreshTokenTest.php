@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Cache;
 use Seatplus\Auth\Models\CharacterUser;
+use Seatplus\Eveapi\Events\EsiScopesChanged;
 use Seatplus\Eveapi\Models\RefreshToken;
 
 it('forgets user permission object when a new character is added', function () {
@@ -26,10 +27,7 @@ it('forgets user permission object when refresh_token scopes are updated', funct
 
     Cache::spy();
 
-    $refresh_token = $this->test_character->refreshToken;
-    $refresh_token->token = createSocialiteUser($refresh_token->character_id, ['foo', 'bar'])->token;
-
-    $refresh_token->save();
+    event(new EsiScopesChanged($this->test_character->character_id, ['foo', 'bar']));
 
     Cache::shouldHaveReceived('forget')
         ->once()
