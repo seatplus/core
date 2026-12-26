@@ -1,0 +1,45 @@
+name: Split
+
+# Copies the modules to their read-only repositories: to the branch main, or as a tag when it runs on a tag. Does nothing unless the variable PUBLISH_SPLITS is 'true'.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions: {}
+
+concurrency:
+  group: split-${{ github.ref }}
+
+jobs:
+  split:
+    name: Split (${{ matrix.module }})
+    if: vars.PUBLISH_SPLITS == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Holds the deploy keys and admits only main and release tags.
+    environment: mirrors
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [web, auth, eveapi]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: |
+          umask 077
+          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/key"
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$RUNNER_TEMP/known_hosts"
+          scripts/split.sh "$MODULE" "git@github.com:seatplus/$MODULE.git" ${VERSION:+"$VERSION"}
+        env:
+          DEPLOY_KEY: ${{ secrets[format('SPLIT_KEY_{0}', matrix.module)] }}
+          GIT_SSH_COMMAND: ssh -i ${{ runner.temp }}/key -o IdentitiesOnly=yes -o UserKnownHostsFile=${{ runner.temp }}/known_hosts
+          MODULE: ${{ matrix.module }}
+          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/key"

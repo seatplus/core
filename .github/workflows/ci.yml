@@ -10,7 +10,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # Every commit on main keeps its run, because a release needs a passed one.
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -58,15 +59,21 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/setup-php
       - uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # 1.7.12
+      - uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # 1.7.12
+        with:
+          args: modules/web/.github/workflows/close-pull-requests.yml modules/auth/.github/workflows/close-pull-requests.yml modules/eveapi/.github/workflows/close-pull-requests.yml
       - uses: docker://hadolint/hadolint@sha256:27086352fd5e1907ea2b934eb1023f217c5ae087992eb59fde121dce9c9ff21e # 2.14.0
         with:
           args: hadolint docker/Dockerfile
-      - run: shellcheck --external-sources scripts/*.sh scripts/*/*.sh docker/smoke.sh docker/rootfs/usr/local/bin/*
+      - run: shellcheck --external-sources scripts/*.sh scripts/*/*.sh docker/smoke.sh deploy/*.sh docker/rootfs/usr/local/bin/*
       - run: scripts/orca-vm/worktree-env.test.sh
       - run: scripts/ci/image-tags.test.sh
       - run: scripts/check-plugin-constraint.sh
       - run: scripts/check-released-migrations.test.sh
       - run: scripts/check-released-migrations.sh
+      - run: scripts/release-notes.test.sh
+      - run: scripts/check-release-version.test.sh
+      - run: scripts/check-release-version.sh
 
   tests:
     name: Tests (${{ matrix.module }})
@@ -181,6 +188,26 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           STATUS: ${{ needs.browser.result }}
 
+  split:
+    name: Split packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: *test-env
+    services: *test-services
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-php
+      - run: |
+          for module in web auth eveapi; do createdb --username "$DB_USERNAME" "seatplus_${module}_test"; done
+          scripts/split.test.sh
+        env:
+          DB_DATABASE: seatplus
+          PGHOST: 127.0.0.1
+          PGPASSWORD: secret
+
   image:
     name: Image (${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
@@ -195,8 +222,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The manifest starts below 5.2.0-rc.1, and nothing can be upgraded from there.
+      - id: version
+        run: jq --raw-output '."." | if . == "5.1.1" then "5.2.0-rc.1" else . end | "version=\(.)"' .release-please-manifest.json >> "$GITHUB_OUTPUT"
       # Not cached: a warm build saves about 20 seconds, but every update of the cache takes 1 GB of the quota.
       - uses: ./.github/actions/build-image
+        with:
+          version: ${{ steps.version.outputs.version }}
+      - run: |
+          released="$(scripts/ci/latest-release.sh)"
+          if [ -z "$released" ]; then echo '::notice title=Upgrade test::Skipped, because there is no published release from 5.2.0-rc.1 on.'; fi
+          deploy/test.sh seatplus:runtime ${released:+"ghcr.io/seatplus/seatplus:$released"}
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   image-tags:
     name: Image tags (${{ matrix.case }})
@@ -266,7 +304,7 @@ jobs:
   # The single required check; the screenshot comment is a convenience and does not gate.
   ci:
     name: ci
-    needs: [lint, types, scripts, tests, browser, image, image-tags, audit]
+    needs: [lint, types, scripts, tests, split, browser, image, image-tags, audit]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

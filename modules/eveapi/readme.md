@@ -1,8 +1,9 @@
 # seatplus/eveapi
 
+> **Read-only copy.** This package is developed in [`modules/eveapi` of seatplus/core](https://github.com/seatplus/core/tree/main/modules/eveapi).
+> Please open issues and pull requests there.
+
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/seatplus/eveapi.svg?style=flat-square)](https://packagist.org/packages/seatplus/eveapi)
-[![Tests](https://github.com/seatplus/eveapi/actions/workflows/tests.yml/badge.svg?branch=4.x)](https://github.com/seatplus/eveapi/actions/workflows/tests.yml)
-[![Formats & Static Analysis](https://github.com/seatplus/eveapi/actions/workflows/formats.yml/badge.svg?branch=4.x)](https://github.com/seatplus/eveapi/actions/workflows/formats.yml)
 [![Total Downloads](https://img.shields.io/packagist/dt/seatplus/eveapi.svg?style=flat-square)](https://packagist.org/packages/seatplus/eveapi)
 [![License](https://img.shields.io/packagist/l/seatplus/eveapi.svg?style=flat-square)](https://packagist.org/packages/seatplus/eveapi)
 [![PHP](https://img.shields.io/packagist/dependency-v/seatplus/eveapi/php.svg?style=flat-square)](https://packagist.org/packages/seatplus/eveapi)

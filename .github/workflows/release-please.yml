@@ -1,0 +1,53 @@
+name: Release Please
+
+# Maintains the release pull request, and tags its merge. Does nothing unless the variable RELEASE_PLEASE is 'true'.
+on:
+  # Not on push, because a tag must never exist before CI has passed.
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-please
+
+jobs:
+  release-please:
+    name: Release Please
+    if: >-
+      vars.RELEASE_PLEASE == 'true' && github.ref == 'refs/heads/main'
+      && (github.event_name == 'workflow_dispatch'
+      || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      checks: read
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The commit that gets the tag can be older than the one whose CI run started this workflow.
+      - run: |
+          commits="$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=100" \
+            --jq '.[] | select(.merged_at and any(.labels[]; .name == "autorelease: pending")) | .merge_commit_sha')"
+          for commit in $commits; do scripts/ci/ci-passed.sh "$commit"; done
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # Tags and pull requests of GITHUB_TOKEN would start neither the release nor CI.
+      - id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        with:
+          token: ${{ steps.app.outputs.token }}
+          target-branch: main

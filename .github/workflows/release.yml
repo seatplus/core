@@ -1,0 +1,89 @@
+name: Release
+
+# Runs on a release tag. Its last step publishes the draft release, so a failed run can be repeated.
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+', '[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+']
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  check:
+    name: Check
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      checks: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: scripts/check-release-version.sh "$GITHUB_REF_NAME"
+      - run: git merge-base --is-ancestor HEAD origin/main || { echo '::error::The tag is not on main.'; exit 1; }
+      - run: scripts/ci/ci-passed.sh "$(git rev-parse HEAD)"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: echo "::notice title=Publishing::Split $SPLITS, image and GitHub release $IMAGES"
+        env:
+          SPLITS: ${{ vars.PUBLISH_SPLITS == 'true' && 'on' || 'off' }}
+          IMAGES: ${{ vars.PUBLISH_IMAGES == 'true' && 'on' || 'off' }}
+
+  split:
+    name: Split
+    needs: check
+    permissions:
+      contents: read
+    uses: ./.github/workflows/split.yml
+    # Needed for the secrets of the environment that the called job uses.
+    secrets: inherit
+
+  image:
+    name: Image
+    needs: [check, split]
+    # The split is skipped while PUBLISH_SPLITS is off.
+    if: ${{ !cancelled() && needs.check.result == 'success' && needs.split.result != 'failure' }}
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/image.yml
+    with:
+      version: ${{ github.ref_name }}
+
+  release:
+    name: GitHub release
+    needs: image
+    if: ${{ !cancelled() && needs.image.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          scripts/release-assets.sh "$GITHUB_REF_NAME" assets
+          scripts/release-notes.sh "$GITHUB_REF_NAME" > notes.md
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
+      # Without a login, as an operator would do it: a new package on GHCR is private.
+      - if: vars.PUBLISH_IMAGES == 'true'
+        run: |
+          docker buildx imagetools inspect "ghcr.io/seatplus/seatplus:$GITHUB_REF_NAME" \
+            || { echo '::error::Nobody can download the image. Make the package public, then run this job again.'; exit 1; }
+      - if: vars.PUBLISH_IMAGES == 'true'
+        run: |
+          gh release upload "$GITHUB_REF_NAME" assets/* --clobber
+          gh release edit "$GITHUB_REF_NAME" --notes-file notes.md --prerelease="$PRERELEASE" --draft=false
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PRERELEASE: ${{ contains(github.ref_name, '-') }}

@@ -1,8 +1,9 @@
-# Package 
+# seatplus/web
+
+> **Read-only copy.** This package is developed in [`modules/web` of seatplus/core](https://github.com/seatplus/core/tree/main/modules/web).
+> Please open issues and pull requests there.
 
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/seatplus/web.svg?style=flat-square)](https://packagist.org/packages/seatplus/web)
-[![GitHub Tests Action Status](https://img.shields.io/github/actions/workflow/status/seatplus/web/laravel.yml?branch=5.x&label=Tests)](https://github.com/seatplus/web/actions/workflows/laravel.yml)
-[![GitHub Code Style Action Status](https://img.shields.io/github/actions/workflow/status/seatplus/web/php-cs-fixer.yml?branch=5.x&label=code%20style)](https://github.com/seatplus/web/actions/workflows/php-cs-fixer.yml)
 [![Total Downloads](https://img.shields.io/packagist/dt/seatplus/web.svg?style=flat-square)](https://packagist.org/packages/seatplus/web)
 
 # Web

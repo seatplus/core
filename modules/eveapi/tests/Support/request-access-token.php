@@ -8,7 +8,9 @@ use Seatplus\Eveapi\EveapiServiceProvider;
 use Seatplus\Eveapi\Services\Esi\AccessTokenProvider;
 use Seatplus\Eveapi\Tests\Support\FakeCcp;
 
-require __DIR__.'/../../../../vendor/autoload.php';
+// The package has a vendor directory of its own only when it is installed alone.
+$packageAutoloader = __DIR__.'/../../vendor/autoload.php';
+require is_file($packageAutoloader) ? $packageAutoloader : __DIR__.'/../../../../vendor/autoload.php';
 
 [, $characterId, $config] = $argv;
 

@@ -73,3 +73,4 @@ register the class in `config/upgrade.php`:
   `!`.
 - Describe what changes and how you tested it.
 - Run `composer test` first. A pull request needs a green `ci` check.
+- Maintainers: [docs/releasing.md](docs/releasing.md) explains how a release is made.
