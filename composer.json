@@ -99,6 +99,31 @@
             "@php artisan lang:publish",
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force",
             "@php artisan wayfinder:generate"
+        ],
+        "lint": "pint",
+        "test:lint": "pint --test",
+        "test:types": "scripts/test.sh types all",
+        "test:type-coverage": "scripts/test.sh coverage all",
+        "test:rector": [
+            "scripts/test.sh rector eveapi",
+            "scripts/test.sh rector auth"
+        ],
+        "test:suites": "scripts/test.sh suite all",
+        "test": [
+            "Composer\\Config::disableProcessTimeout",
+            "@test:lint",
+            "@test:types",
+            "@test:type-coverage",
+            "@test:rector",
+            "@test:suites"
+        ],
+        "browser": [
+            "Composer\\Config::disableProcessTimeout",
+            "scripts/test.sh suite core tests/Browser"
+        ],
+        "browser:debug": [
+            "Composer\\Config::disableProcessTimeout",
+            "scripts/test.sh suite core tests/Browser --debug"
         ]
     },
     "extra": {

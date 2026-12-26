@@ -1,5 +1,5 @@
 includes:
-    - vendor/larastan/larastan/extension.neon
+    - ../../vendor/larastan/larastan/extension.neon
 
 # A generic return type with no type arguments (`: MorphMany` with no `@return
 # MorphMany<Contact, $this>`) degrades to a bare Model for every consuming package
@@ -12,7 +12,7 @@ rules:
 parameters:
     databaseMigrationsPath:
         - database/migrations
-        - vendor/seatplus/auth/database/migrations
+        - ../auth/database/migrations
     level: 4
     paths:
         - src

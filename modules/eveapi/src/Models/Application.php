@@ -103,7 +103,7 @@ class Application extends Model
         return $query->whereIn('corporation_id', $corporationIds)
             ->with([
                 'applicationable' => fn (MorphTo $morphTo) => $morphTo->morphWith([
-                    User::class => ['characters.refreshToken', 'mainCharacter', 'characters.application.corporation.ssoScopes', 'characters.application.corporation.alliance.ssoScopes'], // @phpstan-ignore-line
+                    User::class => ['characters.refreshToken', 'mainCharacter', 'characters.application.corporation.ssoScopes', 'characters.application.corporation.alliance.ssoScopes'],
                     CharacterInfo::class => ['refreshToken', 'application.corporation.ssoScopes', 'application.corporation.alliance.ssoScopes'],
                 ]),
             ]);

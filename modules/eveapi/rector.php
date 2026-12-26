@@ -4,18 +4,11 @@ declare(strict_types=1);
 
 use Rector\Config\RectorConfig;
 use Rector\Php85\Rector\Property\AddOverrideAttributeToOverriddenPropertiesRector;
-use Rector\Set\ValueObject\SetList;
 use RectorLaravel\Rector\ClassMethod\ScopeNamedClassMethodToScopeAttributedClassMethodRector;
 use RectorLaravel\Set\LaravelLevelSetList;
 
 return RectorConfig::configure()
     ->withSets([
-        // SetList::DEAD_CODE,
-        // SetList::EARLY_RETURN,
-        // SetList::TYPE_DECLARATION,
-        // SetList::CODE_QUALITY,
-        // SetList::CODING_STYLE,
-
         // …WITHOUT_ATTRIBUTES drops laravel130-attributes.php, i.e. the whole
         // property-to-PHP-attribute migration (#[Table], #[Fillable], #[Signature],
         // #[Description], …). We have not adopted Laravel 13 attributes yet: Larastan
@@ -32,8 +25,9 @@ return RectorConfig::configure()
         // closure is later rebound via Closure::call()). Scoping to 8.4 + 8.5 keeps this
         // config to the version bump it is named for. Adopt older levels deliberately if
         // ever wanted.
-        SetList::PHP_84,
-        SetList::PHP_85,
+        // Rector removed the per-version constants from SetList, but still ships the sets.
+        __DIR__.'/../../vendor/rector/rector/config/set/php84.php',
+        __DIR__.'/../../vendor/rector/rector/config/set/php85.php',
     ])
     ->withSkip([
         // Lives in laravel120, so the …WITHOUT_ATTRIBUTES set above does not cover it.
