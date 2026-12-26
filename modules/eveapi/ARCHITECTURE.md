@@ -218,7 +218,7 @@ public function middleware(): array
 Access tokens live for 20 minutes, and CCP may rotate the refresh token on every refresh. Many queued jobs start at once for the same character, so an expired token must cause one refresh, and a rotated refresh token must never get lost. Storing the access token in the database also stored a usable credential in every backup, and reading scopes meant parsing that JWT.
 
 ### Decision
-- The access token lives only in the cache, encrypted, for `expires_in` minus 60 seconds.
+- The access token lives only in the cache, encrypted, for `expires_in` minus 120 seconds. esi-client refuses a token with 60 seconds or less left.
 - `refresh_tokens` holds the refresh token (`encrypted` cast) and the granted `scopes` (`jsonb` with a GIN index). `hasScope()` checks a loaded token, `withScope()` filters a query. No Seatplus code parses a JWT; an architecture test enforces this.
 
 | Class | Responsibility |

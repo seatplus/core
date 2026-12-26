@@ -2,6 +2,8 @@
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Cache\Events\WritingKey;
@@ -17,8 +19,10 @@ use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Sleep;
 use Psr\Http\Message\RequestInterface;
+use Seatplus\EsiClient\DataTransferObjects\EsiAuthentication;
 use Seatplus\EsiClient\Exceptions\EsiTransportException;
 use Seatplus\EsiClient\Exceptions\RequestFailedException;
+use Seatplus\EsiClient\Fetcher\GuzzleFetcher;
 use Seatplus\Eveapi\Events\EsiScopesChanged;
 use Seatplus\Eveapi\Events\RefreshTokenCreated;
 use Seatplus\Eveapi\Exceptions\InvalidRefreshTokenException;
@@ -108,7 +112,7 @@ it('stores only ciphertext and no access token in the database', function () {
         ->and(Schema::getColumnType('refresh_tokens', 'scopes'))->toBe('jsonb');
 });
 
-it('stores only ciphertext in Redis and expires it a minute before the token', function () {
+it('stores only ciphertext in Redis and expires it two minutes before the token', function () {
     $token = FakeCcp::accessToken();
     FakeCcp::fake(fn () => FakeCcp::granted('rotated-refresh', $token, expiresIn: 1200));
     accessToken($this->character_id);
@@ -118,7 +122,25 @@ it('stores only ciphertext in Redis and expires it a minute before the token', f
 
     expect($redis->get($key))->toBeString()->not->toContain($token)
         ->and(Cache::get(AccessTokenCache::key($this->character_id)))->not->toBe($token)
-        ->and($redis->ttl($key))->toBeGreaterThan(1130)->toBeLessThanOrEqual(1140);
+        ->and($redis->ttl($key))->toBeGreaterThan(1070)->toBeLessThanOrEqual(1080);
+});
+
+it('serves a token that esi-client still accepts at the very end of its cache entry', function () {
+    FakeCcp::fake(fn () => FakeCcp::granted('rotated-refresh', FakeCcp::accessToken(), expiresIn: 1200));
+    $token = accessToken($this->character_id);
+
+    $this->travel(Redis::connection('cache')->ttl(config('cache.prefix').AccessTokenCache::key($this->character_id)))->seconds();
+
+    $cached = accessToken($this->character_id);
+    $esi = new MockHandler([new Response(200, [], '{}')]);
+    $fetcher = new GuzzleFetcher(
+        authentication: new EsiAuthentication($cached, '', tokenExpires: EsiAuthentication::expiresFromToken($cached)),
+        client: new Client(['handler' => HandlerStack::create($esi)]),
+    );
+    $fetcher->call('GET', 'https://esi.evetech.net/characters/1/assets');
+
+    expect($cached)->toBe($token)
+        ->and($esi->getLastRequest()->getHeaderLine('Authorization'))->toBe("Bearer {$token}");
 });
 
 it('keeps the refresh token when CCP does not send a new one', function () {
@@ -129,8 +151,8 @@ it('keeps the refresh token when CCP does not send a new one', function () {
         ->and(storedRefreshToken($this->character_id))->toBe('original-refresh');
 });
 
-it('does not cache a token that expires within a minute', function () {
-    FakeCcp::fake(fn () => FakeCcp::granted('rotated-refresh', FakeCcp::accessToken(), expiresIn: 60));
+it('does not cache a token that expires within two minutes', function () {
+    FakeCcp::fake(fn () => FakeCcp::granted('rotated-refresh', FakeCcp::accessToken(), expiresIn: 120));
     accessToken($this->character_id);
 
     expect(Cache::has(AccessTokenCache::key($this->character_id)))->toBeFalse();

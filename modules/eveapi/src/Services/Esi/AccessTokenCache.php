@@ -17,7 +17,8 @@ class AccessTokenCache
 
     private const int WAIT_SECONDS = 20;
 
-    private const int EXPIRY_MARGIN_SECONDS = 60;
+    // esi-client refuses a token with 60 seconds or less left.
+    private const int EXPIRY_MARGIN_SECONDS = 120;
 
     public static function key(int $characterId): string
     {
