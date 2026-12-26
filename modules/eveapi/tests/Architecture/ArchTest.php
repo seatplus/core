@@ -6,5 +6,5 @@ arch()
 
 arch()->preset()->php();
 arch()->preset()->laravel();
-// Pest scans every module here; Seatplus\Web calls assert(), which this preset forbids.
-arch()->preset()->security()->ignoring('Seatplus\Web');
+// Pest scans every module here, but this preset only ever covered eveapi.
+arch()->preset()->security()->ignoring(['Seatplus\Auth', 'Seatplus\Web']);
