@@ -35,6 +35,8 @@ use Seatplus\Eveapi\Models\Universe\Region;
  */
 class ConstellationFactory extends Factory
 {
+    use SequentialKey;
+
     protected $model = Constellation::class;
 
     #[\Override]
@@ -43,7 +45,7 @@ class ConstellationFactory extends Factory
         return [
             'region_id' => Region::factory(),
             'name' => fake()->name,
-            'constellation_id' => fake()->numberBetween(20000000, 22000000),
+            'constellation_id' => self::nextKey(20_000_000),
         ];
     }
 

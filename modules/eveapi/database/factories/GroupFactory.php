@@ -34,13 +34,15 @@ use Seatplus\Eveapi\Models\Universe\Group;
  */
 class GroupFactory extends Factory
 {
+    use SequentialKey;
+
     protected $model = Group::class;
 
     #[\Override]
     public function definition()
     {
         return [
-            'group_id' => fake()->numberBetween(0, 10000),
+            'group_id' => self::nextKey(2_000_000),
             'category_id' => fake()->numberBetween(0, 10000),
             'name' => fake()->firstName,
             'published' => fake()->boolean,

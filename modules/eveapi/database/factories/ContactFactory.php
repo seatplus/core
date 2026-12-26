@@ -37,6 +37,8 @@ use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
  */
 class ContactFactory extends Factory
 {
+    use SequentialKey;
+
     protected $model = Contact::class;
 
     #[\Override]
@@ -45,7 +47,7 @@ class ContactFactory extends Factory
         return [
             'contactable_id' => fake()->numberBetween(),
             'contactable_type' => fake()->randomElement([CharacterInfo::class, CorporationInfo::class, AllianceInfo::class]),
-            'contact_id' => fake()->numberBetween(),
+            'contact_id' => self::nextKey(1_000_000_000),
             'contact_type' => fake()->randomElement(['character', 'corporation', 'alliance', 'faction']),
             'standing' => fake()->randomFloat(2, -10, 10),
         ];

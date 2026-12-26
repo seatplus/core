@@ -36,13 +36,15 @@ use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
  */
 class CharacterAffiliationFactory extends Factory
 {
+    use SequentialKey;
+
     protected $model = CharacterAffiliation::class;
 
     #[\Override]
     public function definition(): array
     {
         return [
-            'character_id' => fake()->numberBetween(9000000, 98000000),
+            'character_id' => self::nextKey(2_120_000_000),
             'corporation_id' => fake()->numberBetween(98000000, 99000000),
             'alliance_id' => fake()->optional()->numberBetween(99000000, 100000000),
             'faction_id' => fake()->optional()->numberBetween(500000, 1000000),

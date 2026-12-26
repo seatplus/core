@@ -34,6 +34,8 @@ use Seatplus\Eveapi\Models\Character\CharacterRole;
  */
 class CharacterRoleFactory extends Factory
 {
+    use SequentialKey;
+
     protected $model = CharacterRole::class;
 
     private array $roles_array = [
@@ -51,7 +53,7 @@ class CharacterRoleFactory extends Factory
     public function definition()
     {
         return [
-            'character_id' => fake()->numberBetween(99000000, 100000000),
+            'character_id' => self::nextKey(2_110_000_000),
             'roles' => [],
             'roles_at_base' => null,
             'roles_at_hq' => null,

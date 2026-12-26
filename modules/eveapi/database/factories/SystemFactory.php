@@ -35,13 +35,15 @@ use Seatplus\Eveapi\Models\Universe\System;
  */
 class SystemFactory extends Factory
 {
+    use SequentialKey;
+
     protected $model = System::class;
 
     #[\Override]
     public function definition()
     {
         return [
-            'system_id' => fake()->numberBetween(30000000, 32000000),
+            'system_id' => self::nextKey(31_000_000),
             'name' => fake()->name,
             'constellation_id' => Constellation::factory(),
             'security_class' => fake()->optional()->word,

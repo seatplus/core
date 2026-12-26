@@ -34,13 +34,15 @@ use Seatplus\Eveapi\Models\RefreshToken;
  */
 class RefreshTokenFactory extends Factory
 {
+    use SequentialKey;
+
     protected $model = RefreshToken::class;
 
     #[\Override]
     public function definition(): array
     {
         return [
-            'character_id' => fake()->numberBetween(9000000, 98000000),
+            'character_id' => self::nextKey(2_100_000_000),
             'refresh_token' => fake()->sha256(),
             'scopes' => [
                 'esi-skills.read_skills.v1',
