@@ -89,6 +89,7 @@ it('stays alive but not ready without a database', function () {
 });
 
 it('stays alive in maintenance mode', function () {
+    $this->withoutVite();
     config()->set('app.maintenance.driver', 'cache');
     config()->set('app.maintenance.store', 'array');
     app()->maintenanceMode()->activate([]);
