@@ -135,6 +135,38 @@ ensure_ssh_proxy_env() {
     /usr/sbin/sshd -t || { rm -f "$f"; exit 1; }
     pkill -HUP -x sshd 2>/dev/null || true' 1>&2 \
     || fail "could not install the sshd proxy-env drop-in in sandbox $1"
+  ensure_persistent_proxy_env "$1" "$_conf"
+}
+
+# seatplus: the sshd drop-in only reaches sessions sshd starts AFTER it was
+# written. Orca's relay daemon (~/.orca-remote/orcad) outlives the SSH session
+# that launched it, and every terminal, agent and `orca vm env doctor` it spawns
+# inherits the daemon's environment. A daemon started without the proxy env
+# (an older recipe, a sandbox created by the Orca plugin's copy of this recipe,
+# a drop-in added later) therefore pushes straight to github.com, bypassing the
+# credential proxy: "could not read Username". So don't rely on inheritance:
+#   - git: route github.com through the proxy in the system gitconfig, which
+#     every git process reads whatever its environment;
+#   - shells and scripts.setup: source /etc/orca-sbx/proxy.env (wiring only,
+#     no credentials) when HTTPS_PROXY is missing.
+# $2 is the drop-in content built by ensure_ssh_proxy_env (one SetEnv line).
+ORCA_SBX_PROXY_ENV_FILE=/etc/orca-sbx/proxy.env
+ensure_persistent_proxy_env() {
+  _https_proxy="$(printf '%s\n' "$2" | sed -n 's/.* HTTPS_PROXY="\([^"]*\)".*/\1/p')"
+  [ -n "$_https_proxy" ] || fail "could not parse HTTPS_PROXY for sandbox $1"
+  printf '%s\n' "$2" | sed -n 's/^SetEnv //p' | tr ' ' '\n' | sed 's/^/export /' \
+    | sbx exec -i "$1" -- sudo sh -c '
+      set -e
+      mkdir -p "$(dirname "$1")"
+      cat > "$1.tmp"
+      chmod 0644 "$1.tmp"
+      mv "$1.tmp" "$1"
+      git config --system "http.https://github.com/.proxy" "$2"' sh "$ORCA_SBX_PROXY_ENV_FILE" "$_https_proxy" 1>&2 \
+    || fail "could not persist the sbx proxy wiring in sandbox $1"
+  # Interactive terminals spawned by a proxy-less relay daemon pick it up here.
+  # shellcheck disable=SC2016 # expands inside the sandbox
+  sbx exec "$1" -- sh -c 'grep -qF "$1" ~/.bashrc 2>/dev/null || printf "\n[ -n \"\${HTTPS_PROXY:-}\" ] || [ ! -r %s ] || . %s\n" "$1" "$1" >> ~/.bashrc' sh "$ORCA_SBX_PROXY_ENV_FILE" 1>&2 \
+    || fail "could not wire the sbx proxy env into the sandbox shell profile"
 }
 
 # seatplus: egress the scripts.setup toolchain needs (PHP 8.5 from sury,
