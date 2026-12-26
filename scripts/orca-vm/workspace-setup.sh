@@ -7,13 +7,15 @@
 # composer/npm there would rewrite the primary's shared vendor/. So outside a
 # Docker Sandbox (sbx) VM this is a deliberate no-op.
 #
-# Inside the sbx-project-sandbox VM it mirrors CI's "Browser (vs core)" job:
+# Inside a Docker Sandbox VM it mirrors CI's "Browser (vs core)" job:
 #   1. toolchain, idempotent: PHP 8.5 (packages.sury.org; Debian 13 only ships
 #      8.4) with the extensions CI uses, Composer (checksum-verified), Node+npm
 #   2. composer install, .env + APP_KEY, publish the web package's frontend,
 #      wayfinder:generate, npm install
-# Egress for the hosts this needs is granted per sandbox by the recipe
-# (ensure_setup_egress in scripts/orca-vm/sbx-common.sh).
+# The sandbox recipe (a host-local Orca plugin, not in this repo) must allow
+# egress to packages.sury.org, getcomposer.org, repo.packagist.org,
+# api.github.com, codeload.github.com, objects.githubusercontent.com and
+# registry.npmjs.org.
 set -euo pipefail
 
 log() { printf 'workspace-setup: %s\n' "$*" >&2; }
@@ -25,9 +27,9 @@ fi
 
 # All egress goes through the sbx proxy. A terminal spawned by an Orca relay
 # daemon that started without the proxy env has none, so load the wiring the
-# recipe persisted (scripts/orca-vm/sbx-common.sh, ensure_persistent_proxy_env).
+# sandbox recipe persisted to /etc/orca-sbx/proxy.env.
 if [ -z "${HTTPS_PROXY:-}" ] && [ -r /etc/orca-sbx/proxy.env ]; then
-  # shellcheck disable=SC1091 # written by the recipe inside the sandbox
+  # shellcheck disable=SC1091 # written by the sandbox recipe
   . /etc/orca-sbx/proxy.env
 fi
 
