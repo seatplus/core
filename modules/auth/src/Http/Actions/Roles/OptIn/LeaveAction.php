@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Seatplus\Auth\Http\Actions\Roles\OptIn;
+
+use Seatplus\Auth\Models\User;
+use Seatplus\Auth\Services\Roles\BaseRoleService;
+
+class LeaveAction
+{
+    public function __construct(
+        private readonly BaseRoleService $baseRoleService = new BaseRoleService,
+    ) {}
+
+    /**
+     * @throws \Throwable
+     */
+    public function execute(int $role_id, int $user_id): void
+    {
+        $roleService = $this->baseRoleService->for($role_id)->optIn();
+
+        /** @var User $user */
+        $user = User::query()->findOrFail($user_id);
+
+        $roleService->leaveRole($user);
+    }
+}

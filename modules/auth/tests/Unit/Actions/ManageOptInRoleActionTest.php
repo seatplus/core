@@ -1,0 +1,70 @@
+<?php
+
+use Mockery\MockInterface;
+use Seatplus\Auth\Enums\AffiliationType;
+use Seatplus\Auth\Enums\RoleType;
+use Seatplus\Auth\Http\Actions\Roles\OptIn\ManageOptInRoleAction;
+use Seatplus\Auth\Http\Requests\RoleRequest;
+use Seatplus\Auth\Models\Permissions\Role;
+use Seatplus\Auth\Services\Roles\BaseRoleService;
+use Seatplus\Auth\Services\Roles\DTO\AffiliationData;
+use Seatplus\Auth\Services\Roles\DTO\CriteriaData;
+use Seatplus\Auth\Services\Roles\OptInRoleService;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+it('executes manage on request role action successfully', function () {
+
+    $role = Role::create(['name' => 'Role Name']);
+
+    $request = mock(RoleRequest::class, function (MockInterface $mock) use ($role) {
+
+        $mock->shouldReceive('validated')->once()->andReturn([
+            'role_id' => $role->refresh()->id,
+            'affiliated' => [['entity_id' => 1, 'entity_type' => 'corporation', 'affiliation_type' => 'allowed']],
+            'assigned' => [['entity_id' => 5, 'entity_type' => 'character']],
+            'name' => 'New Role Name',
+        ]);
+    });
+
+    $this->mock(BaseRoleService::class, function ($mock) use ($role) {
+        $mock->shouldReceive('for')
+            ->with($role->id)
+            ->andReturn($mock);
+
+        $mock->shouldReceive('optIn')->andReturn(mock(OptInRoleService::class, function ($mock) {
+            $mock->shouldReceive('setRoleType')->with(RoleType::OPT_IN)->once();
+            $mock->shouldReceive('updateRoleName')->once();
+            $mock->shouldReceive('syncAffiliateManyEntities')->once()->withArgs(fn (AffiliationData $entity) => $entity->entity_id === 1 && $entity->entity_type === 'corporation' && $entity->affiliation_type === AffiliationType::ALLOWED);
+            $mock->shouldReceive('addCriteriaForRole')->once()->withArgs(fn (CriteriaData $entity) => $entity->entity_id === 5 && $entity->entity_type === 'character');
+            $mock->shouldReceive('handleMembers')->once();
+        }));
+    });
+
+    // give the user the permission to manage roles
+    assignPermissionToTestUser('administrate access control groups');
+    $this->actingAs($this->test_user->refresh());
+
+    $action = app(ManageOptInRoleAction::class);
+    $action->execute($request);
+});
+
+it('throws exception if user does not have permission', function () {
+    $this->mock(BaseRoleService::class, function ($mock) {
+        $mock->shouldReceive('for')->never();
+        $mock->shouldReceive('optIn')->never();
+    });
+
+    $this->actingAs($this->test_user);
+
+    $request = Mockery::mock(RoleRequest::class);
+    $request->shouldReceive('validated')->andReturn([
+        'role_id' => 1,
+        'affiliated' => ['entity1', 'entity2'],
+        'assigned' => ['criteria1', 'criteria2'],
+        'name' => 'New Role Name',
+    ]);
+
+    $action = app(ManageOptInRoleAction::class);
+
+    expect(fn () => $action->execute($request))->toThrow(HttpException::class);
+});
