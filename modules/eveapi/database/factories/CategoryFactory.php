@@ -34,13 +34,15 @@ use Seatplus\Eveapi\Models\Universe\Category;
  */
 class CategoryFactory extends Factory
 {
+    use SequentialKey;
+
     protected $model = Category::class;
 
     #[\Override]
     public function definition()
     {
         return [
-            'category_id' => fake()->numberBetween(0, 10000),
+            'category_id' => self::nextKey(3_000_000),
             'name' => fake()->name,
             'published' => fake()->boolean,
         ];

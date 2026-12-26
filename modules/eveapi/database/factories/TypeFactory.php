@@ -34,13 +34,15 @@ use Seatplus\Eveapi\Models\Universe\Type;
  */
 class TypeFactory extends Factory
 {
+    use SequentialKey;
+
     protected $model = Type::class;
 
     #[\Override]
     public function definition()
     {
         return [
-            'type_id' => fake()->numberBetween(0, 10000),
+            'type_id' => self::nextKey(1_000_000),
             'group_id' => fake()->numberBetween(0, 10000),
             'description' => fake()->company,
             'name' => implode(' ', fake()->words(2)),

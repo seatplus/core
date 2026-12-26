@@ -34,13 +34,15 @@ use Seatplus\Eveapi\Models\Universe\Region;
  */
 class RegionFactory extends Factory
 {
+    use SequentialKey;
+
     protected $model = Region::class;
 
     #[\Override]
     public function definition()
     {
         return [
-            'region_id' => fake()->numberBetween(10000000, 12000000),
+            'region_id' => self::nextKey(10_000_000),
             'name' => fake()->name,
             'description' => fake()->optional()->text(),
         ];

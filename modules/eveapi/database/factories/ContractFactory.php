@@ -36,13 +36,15 @@ use Seatplus\Eveapi\Models\Universe\Location;
  */
 class ContractFactory extends Factory
 {
+    use SequentialKey;
+
     protected $model = Contract::class;
 
     #[\Override]
     public function definition()
     {
         return [
-            'contract_id' => fake()->numberBetween(60000000, 68000000),
+            'contract_id' => self::nextKey(60_000_000),
             'acceptor_id' => fake()->numberBetween(9000000, 98000000),
             'assignee_id' => fake()->numberBetween(9000000, 98000000),
             'availability' => fake()->randomElement(['public', 'personal', 'corporation', 'alliance']),

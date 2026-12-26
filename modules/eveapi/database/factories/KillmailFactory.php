@@ -38,13 +38,15 @@ use Seatplus\Eveapi\Models\Universe\Type;
  */
 class KillmailFactory extends Factory
 {
+    use SequentialKey;
+
     protected $model = Killmail::class;
 
     #[\Override]
     public function definition()
     {
         return [
-            'killmail_id' => fake()->numberBetween(0, 10000),
+            'killmail_id' => self::nextKey(100_000_000),
             'killmail_hash' => fake()->sha256,
             'solar_system_id' => System::factory(),
             'victim_character_id' => CharacterInfo::factory(),
