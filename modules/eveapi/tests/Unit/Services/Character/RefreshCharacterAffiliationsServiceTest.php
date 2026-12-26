@@ -1,7 +1,7 @@
 <?php
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Facades\Redis;
 use Seatplus\Eveapi\Jobs\Character\CharacterAffiliationJob;
 use Seatplus\Eveapi\Models\Character\CharacterAffiliation;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
@@ -46,8 +46,7 @@ describe('dispatches CharacterAffiliationJob for ', function () {
 
         // arrange
 
-        // clear the redis cache
-        Redis::flushall();
+        Cache::flush();
 
         // cache the character id
         CacheCharacterAffiliationIdsService::make()

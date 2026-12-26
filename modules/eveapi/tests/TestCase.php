@@ -12,6 +12,7 @@ use Orchestra\Testbench\TestCase as OrchestraTestCase;
 use Seatplus\Eveapi\EveapiServiceProvider;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Testing\TestDatabaseGuard;
+use Seatplus\Eveapi\Testing\TestRedisPrefix;
 
 abstract class TestCase extends OrchestraTestCase
 {
@@ -60,7 +61,7 @@ abstract class TestCase extends OrchestraTestCase
     #[\Override]
     protected function defineEnvironment($app): void
     {
-        TestDatabaseGuard::check($app->make('config'));
+        TestRedisPrefix::apply($app->make('config'), TestDatabaseGuard::check($app->make('config')));
     }
 
     #[\Override]

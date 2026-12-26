@@ -33,7 +33,7 @@ it('RecordingEsiClient overrides invoke method', function (): void {
 // ---------------------------------------------------------------------------
 
 it('recordResponse writes rate-limit state to Redis keyed by group:charId', function (): void {
-    Redis::flushdb();
+    clearTestRedis();
 
     EsiProactiveRateLimitMiddleware::recordResponse(1200, 1800, 900, 'characters', '12345678');
 
@@ -45,7 +45,7 @@ it('recordResponse writes rate-limit state to Redis keyed by group:charId', func
 });
 
 it('recordResponse defaults to global:public when no group/charId given', function (): void {
-    Redis::flushdb();
+    clearTestRedis();
 
     EsiProactiveRateLimitMiddleware::recordResponse(900, 1800, 900);
 
@@ -56,7 +56,7 @@ it('recordResponse defaults to global:public when no group/charId given', functi
 });
 
 it('middleware passes job through when rate-limit is healthy', function (): void {
-    Redis::flushdb();
+    clearTestRedis();
     EsiProactiveRateLimitMiddleware::recordResponse(1800, 1800, 900, 'characters', '12345678');
 
     $middleware = new EsiProactiveRateLimitMiddleware;
@@ -85,7 +85,7 @@ it('middleware passes job through when rate-limit is healthy', function (): void
 });
 
 it('middleware releases job when rate-limit is critically low', function (): void {
-    Redis::flushdb();
+    clearTestRedis();
     EsiProactiveRateLimitMiddleware::recordResponse(1, 1800, 900, 'characters', '12345678');
 
     $middleware = new EsiProactiveRateLimitMiddleware;
@@ -120,7 +120,7 @@ it('middleware releases job when rate-limit is critically low', function (): voi
 });
 
 it('middleware passes job through when no rate-limit state exists for that bucket', function (): void {
-    Redis::flushdb();
+    clearTestRedis();
 
     $middleware = new EsiProactiveRateLimitMiddleware;
     $passed = false;
@@ -148,7 +148,7 @@ it('middleware passes job through when no rate-limit state exists for that bucke
 });
 
 it('middleware passes job without rateLimitGroup() through (legacy jobs)', function (): void {
-    Redis::flushdb();
+    clearTestRedis();
 
     $middleware = new EsiProactiveRateLimitMiddleware;
     $passed = false;
@@ -166,7 +166,7 @@ it('middleware passes job without rateLimitGroup() through (legacy jobs)', funct
 });
 
 it('middleware uses public as charId when rateLimitCharacterId() returns null', function (): void {
-    Redis::flushdb();
+    clearTestRedis();
     EsiProactiveRateLimitMiddleware::recordResponse(1, 1800, 900, 'alliances', 'public');
 
     $middleware = new EsiProactiveRateLimitMiddleware;
@@ -197,7 +197,7 @@ it('middleware uses public as charId when rateLimitCharacterId() returns null', 
 });
 
 it('middleware releases job when rate-limit is critically low and job has no rateLimitCharacterId()', function (): void {
-    Redis::flushdb();
+    clearTestRedis();
     EsiProactiveRateLimitMiddleware::recordResponse(1, 1800, 900, 'characters', 'public');
 
     $middleware = new EsiProactiveRateLimitMiddleware;
@@ -225,7 +225,7 @@ it('middleware releases job when rate-limit is critically low and job has no rat
 });
 
 it('computeReleaseDelay returns 0 when Redis state has limit=0', function (): void {
-    Redis::flushdb();
+    clearTestRedis();
 
     // Write a state with limit=0 — simulates corrupt/missing limit field
     Redis::setex('esi_ratelimit:characters:public', 1800, json_encode([
@@ -260,7 +260,7 @@ it('computeReleaseDelay returns 0 when Redis state has limit=0', function (): vo
 });
 
 it('recordErrorLimitResponse writes error-limit state to Redis', function (): void {
-    Redis::flushdb();
+    clearTestRedis();
 
     EsiProactiveRateLimitMiddleware::recordErrorLimitResponse(remaining: 45, resetIn: 30);
 
@@ -272,7 +272,7 @@ it('recordErrorLimitResponse writes error-limit state to Redis', function (): vo
 });
 
 it('middleware passes job through when error budget is healthy', function (): void {
-    Redis::flushdb();
+    clearTestRedis();
     EsiProactiveRateLimitMiddleware::recordErrorLimitResponse(remaining: 50, resetIn: 30);
 
     $middleware = new EsiProactiveRateLimitMiddleware;
@@ -291,7 +291,7 @@ it('middleware passes job through when error budget is healthy', function (): vo
 });
 
 it('middleware releases job for the reset window when error budget is critically low', function (): void {
-    Redis::flushdb();
+    clearTestRedis();
     EsiProactiveRateLimitMiddleware::recordErrorLimitResponse(remaining: 5, resetIn: 42); // below 10 threshold
 
     $middleware = new EsiProactiveRateLimitMiddleware;
@@ -322,7 +322,7 @@ it('middleware releases job for the reset window when error budget is critically
 // ---------------------------------------------------------------------------
 
 it('does not throttle when remaining is healthy against the real (small) endpoint limit', function (): void {
-    Redis::flushdb();
+    clearTestRedis();
 
     // char-wallet is 150/15m. 147 remaining is 98% — healthy. The old code hardcoded
     // limit=1800, turning this into 8% and throttling the job to MaxAttemptsExceeded.
@@ -360,7 +360,7 @@ it('does not throttle when remaining is healthy against the real (small) endpoin
 });
 
 it('ages the stored snapshot by refill so a genuine dip self-heals after one release', function (): void {
-    Redis::flushdb();
+    clearTestRedis();
     Carbon::setTestNow(now());
 
     // Genuinely low: 5/150 = 3.3% (threshold is 15). Refill = 150/900 = 1 token / 6s.
