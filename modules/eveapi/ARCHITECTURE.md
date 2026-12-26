@@ -63,7 +63,7 @@ public function getRefreshToken(): RefreshToken
 
 ### Consequences
 - `BaseJobInterface::executeJob(): void` still exists but is superseded by `EsiJob::executeJob(EsiClient $esi): void`. The interface is kept for backward compatibility but all current jobs extend `EsiJob`.
-- The `EsiJob::handle()` signature is injected by the container: `handle(EsiClient $esi, GetUpToDateRefreshTokenService $tokenService, InvalidTokenThrottleService $throttle)`.
+- The `EsiJob::handle()` signature is injected by the container: `handle(EsiClient $esi, AccessTokenProvider $accessTokenProvider, InvalidTokenThrottleService $throttle)`.
 - Retries are bounded on **two independent axes** (see Decision 4), not a single `$tries` cap: `$tries = 0` (no fixed attempt limit) + `$maxExceptions = 3` (only genuine, rethrown errors count) + `retryUntil() = now()->addMinutes(30)` (absolute deadline). Genuine errors back off `[1m, 5m, 10m]`; rate-limit `release()`s never consume the failure budget.
 
 ---
@@ -212,39 +212,48 @@ public function middleware(): array
 
 ---
 
-## Decision 5 — Distributed token-refresh lock + invalid-token throttle/auto-delete
+## Decision 5 — Access tokens in the cache, scopes in the database
 
 ### Context
-Multiple queued jobs can start concurrently for the same character. If the access token is expired, all jobs will try to refresh it simultaneously, causing a token-rotation race where all but one refresh call succeed — invalidating the others' new tokens.
+Access tokens live for 20 minutes, and CCP may rotate the refresh token on every refresh. Many queued jobs start at once for the same character, so an expired token must cause one refresh, and a rotated refresh token must never get lost. Storing the access token in the database also stored a usable credential in every backup, and reading scopes meant parsing that JWT.
 
 ### Decision
-`GetUpToDateRefreshTokenService::get()` wraps the refresh in a named Redis lock:
+- The access token lives only in the cache, encrypted, for `expires_in` minus 60 seconds.
+- `refresh_tokens` holds the refresh token (`encrypted` cast) and the granted `scopes` (`jsonb` with a GIN index). `hasScope()` checks a loaded token, `withScope()` filters a query. No Seatplus code parses a JWT; an architecture test enforces this.
 
-```php
-Cache::lock("get up to date refresh_token of character_id: {$character_id}", 10)
-    ->block(30, function () use ($refresh_token) {
-        $token = $refresh_token->refresh();
-        if (carbon($token->expires_on)->gt(now()->addMinute())) {
-            return $token;   // already valid, skip refresh
-        }
-        return $this->updateRefreshTokenService->update($token);
-    });
-```
+| Class | Responsibility |
+|---|---|
+| `AccessTokenProvider` | `get()` returns a usable access token and refreshes when needed; `deleteRejected()` deletes a grant that CCP rejected |
+| `RefreshTokenGrantService` | `store()` saves the grant of an SSO login |
+| `AccessTokenCache` | encrypted cache entries and the lock per character |
 
-If the token refresh returns HTTP 400 or 401 (token revoked/invalid), an `InvalidRefreshTokenException` is thrown. `EsiJob::handle()` catches it and calls `InvalidTokenThrottleService::hit($characterId)`. After 5 consecutive failures within 5 minutes, the `RefreshToken` record is deleted and the job is permanently failed.
+`get()` reads the cache, takes the lock, reads the cache again, reads the refresh token from the database, calls CCP, saves the rotated refresh token, verifies the access token and writes the cache, in this order.
+
+The lock lasts 30 seconds and a caller waits up to 20 seconds for it. The two SSO requests of a refresh time out after 8 seconds each. The lock only prevents duplicate requests, and correctness does not depend on it:
+- The rotated token is saved only if the row still holds the ciphertext that was sent. Ciphertext is unique per write, so a login or a delete in the meantime always wins.
+- After each cache write the row is compared again. If the grant changed, the cache entry is dropped.
+
+| Failure | Behaviour |
+|---|---|
+| Lock timeout in a job | the job is released for 10 seconds, which does not count as a failure |
+| Lock timeout during a login | the grant is stored without the lock |
+| No token, or a deleted one | `InvalidRefreshTokenException` without a request to CCP |
+| `invalid_grant` | `InvalidRefreshTokenException`; after 5 failures within 5 minutes `EsiJob` deletes the token, if it is still the rejected one |
+| Any other 4xx, 5xx or timeout | rethrown, the token stays; 4xx responses are logged with their OAuth error code |
+| Access token cannot be verified | rethrown, the rotated refresh token is already saved |
+| Cache write fails | reported, the caller still gets the access token |
+| Cached value cannot be decrypted | treated as a cache miss |
+| Refresh token cannot be decrypted (`APP_KEY` changed) | `UndecryptableRefreshTokenException`, the token stays, and the next login replaces it |
 
 ### Rationale
-- **Lock serialises refreshes** — only one worker refreshes per character at a time; others block up to 30s then reuse the new token.
-- **Auto-delete on repeated failure** — a permanently revoked token should not block the queue indefinitely. 5 failures / 5 min is a conservative threshold that avoids accidental deletion on transient ESI errors.
-- **400/401 only** — other HTTP errors (500, 503) are rethrown as-is and handled by `ThrottlesExceptionsWithRedis`.
-
-### Alternatives considered
-- **No locking, accept occasional duplicate refresh** — EVE's OAuth server handles this gracefully for rotating tokens, but it wastes one refresh call and briefly invalidates a new token that another job just obtained.
-- **Delete on first failure** — too aggressive; ESI sometimes returns transient 401s.
+- **Only `invalid_grant` counts as invalid.** A wrong client secret answers 401 for every character, and would otherwise delete all tokens.
+- **Verification after saving.** esi-client verifies the access token before it returns the response, so a failing JWKS request would lose the rotated refresh token. `DeferredAccessTokenVerification` postpones that check.
+- **Scopes belong to the grant.** Only a login changes them. `EsiScopesChanged` fires when a login gains scopes, never on a refresh. Losing scopes leaves the permission cache alone, because it does not depend on them.
 
 ### Consequences
-- The lock TTL is 10 seconds; `block(30)` means up to 30 seconds waiting. Jobs with a 120-second timeout are unaffected.
-- If the lock cannot be acquired within 30 seconds, a `LockTimeoutException` propagates and the job retries via `ThrottlesExceptionsWithRedis`.
+- `get()` must not run inside a database transaction, because a rollback would lose a rotated refresh token. `EsiJob::handle()` calls it before it opens the transaction.
+- All containers must share the default cache store, so it falls back to `redis`.
+- Clearing the cache costs one refresh per character.
 
 ---
 
@@ -350,7 +359,7 @@ UpdateCharacter::dispatch($refresh_token)->onQueue('high');
 - **Polling from the UI** — poor UX; requires frontend changes.
 
 ### Consequences
-- `RefreshTokenCreated` is fired by `ReactOnFreshRefreshToken` in the auth package's `UpdateRefreshTokenAction`. The auth package depends on eveapi, so it fires the event; eveapi listens.
+- `RefreshTokenCreated` is fired when `RefreshTokenGrantService` creates the token of a new character. A later login that gains scopes, or restores a deleted token, fires `EsiScopesChanged` instead.
 - High-priority `CharacterBatchJob` skips the `character_batch` rate limiter (`Limit::none()` when `queue = 'high'`).
 
 ---

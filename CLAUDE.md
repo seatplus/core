@@ -91,6 +91,7 @@ Read `modules/eveapi/ARCHITECTURE.md` before changing jobs, rate limits or sched
 - An ESI job extends `EsiJob`, names its esi-schema class in `OPERATION_CLASS`, and implements `tags()` and `executeJob(EsiClient $esi)`. Copy `CharacterInfoJob`. Authenticated endpoints also override `getRefreshToken()`.
 - `OPERATION_CLASS` carries scope, rate limit, cache age and required roles; never repeat them in the job.
 - Return early on `$response->isCachedLoad`.
+- Get access tokens from `AccessTokenProvider::get()`, never inside a transaction: a rollback would lose a rotated refresh token. Read scopes with `hasScope()` or `withScope()`, never from a JWT.
 - `EsiJob` wraps `executeJob()` in a transaction. Jobs that load many pages opt out with `wrapExecuteJobInTransaction()` and wrap only the final write.
 - Jobs have no attempt limit (`$tries = 0`), but stop after 3 real exceptions or 30 minutes. A rate-limit `release()` is flow control, not a failure.
 
