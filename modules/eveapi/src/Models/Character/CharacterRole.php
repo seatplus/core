@@ -28,7 +28,9 @@ declare(strict_types=1);
 
 namespace Seatplus\Eveapi\Models\Character;
 
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -62,15 +64,36 @@ class CharacterRole extends Model
 
     public function hasRole(string $scope, string $role): bool
     {
-        if (! in_array($role, $this->rolesArray) || is_null($this->$scope)) {
-            return false;
-        }
+        return array_intersect($this->rolesGranting([$role]), $this->$scope ?? []) !== [];
+    }
 
-        if (in_array('Director', $this->$scope) || in_array($role, $this->$scope)) {
-            return true;
-        }
+    /**
+     * @param  Builder<CharacterRole>  $query
+     * @param  string|array<string>  $roles
+     * @return Builder<CharacterRole>
+     */
+    #[Scope]
+    protected function withRole(Builder $query, string $column, string|array $roles): Builder
+    {
+        return $query->where(function (Builder $query) use ($column, $roles): void {
+            // Without a known role nothing matches.
+            $query->whereRaw('false');
 
-        return false;
+            foreach ($this->rolesGranting((array) $roles) as $role) {
+                $query->orWhereJsonContains($column, $role);
+            }
+        });
+    }
+
+    /**
+     * @param  array<string>  $roles
+     * @return array<string>
+     */
+    private function rolesGranting(array $roles): array
+    {
+        $knownRoles = array_intersect($roles, $this->rolesArray);
+
+        return $knownRoles === [] ? [] : array_unique([...$knownRoles, 'Director']);
     }
 
     #[\Override]
