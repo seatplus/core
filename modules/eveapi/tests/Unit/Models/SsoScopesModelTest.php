@@ -1,0 +1,23 @@
+<?php
+
+use Seatplus\Eveapi\Models\Alliance\AllianceInfo;
+use Seatplus\Eveapi\Models\SsoScopes;
+
+test('one can set an alliance relationship from sso scope model', function () {
+    $allianceInfo = AllianceInfo::factory()->create();
+
+    $allianceInfo->ssoScopes()->save(SsoScopes::factory()->make());
+
+    $sso = SsoScopes::factory()->create([
+        'morphable_type' => AllianceInfo::class,
+        'morphable_id' => $allianceInfo->alliance_id,
+    ]);
+
+    expect($sso->refresh()->morphable)->toBeInstanceOf(AllianceInfo::class);
+});
+
+test('has global scope', function () {
+    $sso = SsoScopes::updateOrCreate(['type' => 'global'], ['selected_scopes' => collect()->toJson()]);
+
+    expect(SsoScopes::global()->first()->type)->toEqual($sso->type);
+});
