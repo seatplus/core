@@ -75,7 +75,7 @@
                   <div class="space-y-1">
                     <Link
                       v-for="item in category.entries"
-                      :key="item.name"
+                      :key="item.route"
                       :href="item.uri"
                       :class="[item.current ? 'bg-gray-900 text-white' : 'text-gray-300 hover:bg-gray-700 hover:text-white', 'group flex items-center px-2 py-2 text-base font-medium rounded-md']"
                     >
@@ -176,7 +176,7 @@
                     <!--                    class="group w-full flex items-center pl-10 pr-2 py-2 text-sm font-medium text-gray-600 rounded-md hover:text-gray-900 hover:bg-gray-50"-->
                     <Link
                       v-for="subItem in category.entries"
-                      :key="subItem.name"
+                      :key="subItem.route"
                       :href="subItem.uri"
                       :class="[subItem.current ? 'bg-gray-900 text-white' : 'text-gray-300 hover:bg-gray-700 hover:text-white', 'group w-full flex items-center pl-10 pr-2 py-2 text-sm font-medium rounded-md']"
                     >

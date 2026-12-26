@@ -26,15 +26,14 @@
 
 namespace Seatplus\Web\Services\Sidebar;
 
-use Illuminate\Support\Arr;
+use Illuminate\Routing\Exceptions\UrlGenerationException;
 use Illuminate\Support\Collection;
 use Seatplus\Auth\Models\User;
+use Symfony\Component\Routing\Exception\RouteNotFoundException;
 
 class SidebarEntries
 {
-    private const string CATEGORY_ACCESS_CONTROL = 'Access Control';
-
-    private readonly array $sidebar;
+    private const string ROUTE_CONTROL_GROUPS = 'acl.hub';
 
     private readonly SidebarPermissionChecker $permissionChecker;
 
@@ -43,13 +42,12 @@ class SidebarEntries
     ) {
         $this->user ??= auth()->user();
         $this->permissionChecker = new SidebarPermissionChecker($this->user);
-        $this->sidebar = $this->initializeSidebar();
     }
 
     public function getFilteredEntries(): Collection
     {
-        return collect($this->sidebar)->map(function (array $entries, string $category) {
-            $availableEntries = $this->getAvailableEntries($entries, $category);
+        return collect(resolve(Sidebar::class)->categories())->map(function (array $entries, string $category) {
+            $availableEntries = $this->getAvailableEntries($entries);
 
             if (empty($availableEntries)) {
                 return null;
@@ -62,38 +60,50 @@ class SidebarEntries
         })->filter()->values();
     }
 
-    private function getAvailableEntries(array $entries, string $category): array
+    /**
+     * @param  array<int, array<string, string>>  $entries
+     * @return array<int, array<string, string>>
+     */
+    private function getAvailableEntries(array $entries): array
     {
-        return collect($entries)->filter(function (array $entry) use ($category) {
-            $permissionString = Arr::get($entry, 'permission');
-            $character_role = Arr::get($entry, 'character_role', '');
-
-            if (is_null($permissionString)) {
-                return true;
-            }
-
-            if ($this->permissionChecker->hasPermissionOrCorporationRole($permissionString, $character_role)) {
-                return true;
-            }
-
-            if ($category === self::CATEGORY_ACCESS_CONTROL && $this->permissionChecker->isRoleModerator()) {
-                return true;
-            }
-
-            return false;
-        })->toArray();
+        return collect($entries)
+            ->filter($this->isAvailable(...))
+            ->map($this->withUri(...))
+            ->filter()
+            ->toArray();
     }
 
-    private function initializeSidebar(): array
+    /** @param array<string, string> $entry */
+    private function isAvailable(array $entry): bool
     {
-        $sidebar = config('package.sidebar');
+        $permission = $entry['permission'] ?? null;
+        $characterRole = $entry['character_role'] ?? null;
 
-        return collect($sidebar)->map(function (array $entries, string $category) {
-            return collect($entries)->map(function (array $entry) {
-                $entry['uri'] = route($entry['route']);
+        if ($permission === null && $characterRole === null) {
+            return true;
+        }
 
-                return $entry;
-            })->toArray();
-        })->toArray();
+        if ($this->permissionChecker->hasPermissionOrCorporationRole($permission ?? '', $characterRole ?? '')) {
+            return true;
+        }
+
+        return $entry['route'] === self::ROUTE_CONTROL_GROUPS && $this->permissionChecker->isRoleModerator();
+    }
+
+    /**
+     * @param  array<string, string>  $entry
+     * @return array<string, string>|null
+     */
+    private function withUri(array $entry): ?array
+    {
+        try {
+            return [...$entry, 'uri' => route($entry['route'])];
+        } catch (RouteNotFoundException|UrlGenerationException $exception) {
+            // One broken plugin must not take down every page.
+            throw_unless(app()->isProduction(), $exception);
+            report($exception);
+
+            return null;
+        }
     }
 }
