@@ -53,6 +53,19 @@ it('accepts an untagged build that was migrated by hand', function () {
     $this->get('/up')->assertOk();
 });
 
+it('is not ready for another nightly in production', function () {
+    useImage('dev-aaaaaaa');
+    $this->artisan('seatplus:upgrade', ['--force' => true])->assertExitCode(0);
+
+    useImage('dev-bbbbbbb');
+    app()->detectEnvironment(fn (): string => 'production');
+    expectNotReady();
+
+    useImage('dev-aaaaaaa');
+    app()->detectEnvironment(fn (): string => 'production');
+    $this->get('/up')->assertOk();
+});
+
 it('keeps the previous image ready after a failed upgrade', function () {
     $this->artisan('seatplus:upgrade', ['--force' => true])->assertExitCode(0);
 

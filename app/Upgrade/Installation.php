@@ -76,8 +76,8 @@ class Installation
                 throw new NotReady('migrations are pending');
             }
 
-            // Developers migrate by hand, so an untagged build has no recorded version to compare.
-            if ($this->image->isRelease && $this->currentVersion() !== $this->image->name) {
+            // Developers migrate by hand, so their untagged builds have no recorded version to compare.
+            if (($this->image->isRelease || app()->isProduction()) && $this->currentVersion() !== $this->image->name) {
                 throw new NotReady('the installed version differs from the image');
             }
         } catch (PDOException) {
