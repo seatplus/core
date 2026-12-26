@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: scripts/test.sh <types|coverage|rector|suite> <web|auth|eveapi|core|all> [tool arguments]
+# Usage: scripts/test.sh <types|coverage|rector|suite|lines> <web|auth|eveapi|core|all> [tool arguments]
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -43,6 +43,8 @@ run() {
       vendor/bin/rector process --config="$directory/rector.php" --dry-run "$@"
       ;;
     suite) DB_DATABASE="$(test_database "$module")" "$root/vendor/bin/pest" --test-directory="$tests" --no-coverage "$@" ;;
+    # Needs pcov or Xdebug; web and core have no line coverage gate.
+    lines) DB_DATABASE="$(test_database "$module")" "$root/vendor/bin/pest" --test-directory="$tests" --coverage --min=100 "$@" ;;
     *) usage ;;
   esac
 }
@@ -56,6 +58,7 @@ case "$target" in
   all)
     modules=(eveapi auth web)
     [ "$check" != suite ] || modules+=(core)
+    [ "$check" != lines ] || modules=(eveapi auth)
     for module in "${modules[@]}"; do (run "$module" "$@"); done
     ;;
   *) usage ;;
