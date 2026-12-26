@@ -34,7 +34,6 @@ use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Queue\Middleware\ThrottlesExceptionsWithRedis;
 use Illuminate\Support\Facades\DB;
 use Seatplus\EsiClient\EsiClient;
@@ -165,8 +164,7 @@ abstract class EsiJob implements ShouldBeUnique, ShouldQueue
             }
         } catch (EsiRateLimitedException|EsiErrorLimitedException $e) {
             $this->release($e->retryAfter);
-        } catch (LockTimeoutException $e) {
-            $this->throwToSyncCaller($e);
+        } catch (LockTimeoutException) {
             $this->release(self::LOCK_RETRY_SECONDS);
         } catch (InvalidRefreshTokenException $e) {
             if ($token !== null && $throttle->hit($token->character_id)) {
@@ -175,22 +173,12 @@ abstract class EsiJob implements ShouldBeUnique, ShouldQueue
 
             $this->fail($e);
         } catch (UndecryptableRefreshTokenException $e) {
-            $this->throwToSyncCaller($e);
-
             // Retrying cannot help, but restoring APP_KEY can, so the token stays.
             $this->fail($e);
         } catch (Exception $e) {
             report($e);
 
             throw $e;
-        }
-    }
-
-    private function throwToSyncCaller(Exception $exception): void
-    {
-        // A sync job is never retried, so its caller would take a release or a failure for success.
-        if ($this->job instanceof SyncJob) {
-            throw $exception;
         }
     }
 

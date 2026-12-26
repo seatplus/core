@@ -1,7 +1,6 @@
 <?php
 
 use Illuminate\Contracts\Cache\LockTimeoutException;
-use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Mockery\MockInterface;
@@ -194,22 +193,6 @@ it('fails without counting or deleting when the refresh token cannot be decrypte
     expect($job->failedWith)->toBeInstanceOf(UndecryptableRefreshTokenException::class)
         ->and($job->refreshToken->fresh()->trashed())->toBeFalse();
 });
-
-it('reports a refresh problem to the caller of a sync job', function (Exception $exception) {
-    $tokenService = Mockery::mock(AccessTokenProvider::class);
-    $tokenService->shouldReceive('get')->once()->andThrow($exception);
-
-    $job = new TestableEsiJob;
-    $job->refreshToken = testCharacter()->refreshToken;
-    $job->setJob(new SyncJob(app(), '{}', 'sync', 'sync'));
-
-    expect(fn () => $job->handle(Mockery::mock(EsiClient::class), $tokenService, Mockery::mock(InvalidTokenThrottleService::class)))
-        ->toThrow($exception::class)
-        ->and($job->released)->toBeFalse();
-})->with([
-    'lock timeout' => [new LockTimeoutException],
-    'other APP_KEY' => [new UndecryptableRefreshTokenException],
-]);
 
 it('deletes a revoked token after repeated refreshes through the real services', function () {
     clearTestRedis();
