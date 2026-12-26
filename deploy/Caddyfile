@@ -1,0 +1,9 @@
+{$APP_URL} {
+	encode
+	reverse_proxy web:8080 {
+		# Answers 503 instead of serving a version that does not match the database.
+		health_uri /up
+		health_interval 5s
+		health_timeout 5s
+	}
+}

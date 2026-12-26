@@ -1,0 +1,166 @@
+name: seatplus
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "5"
+
+x-data-services: &data-services
+  postgres:
+    condition: service_healthy
+  redis:
+    condition: service_healthy
+
+x-app-environment: &app-environment
+  APP_NAME: Seatplus
+  APP_URL: ${APP_URL:?is missing in .env}
+  APP_KEY: ${APP_KEY:?is missing in .env. Restore your copy. For a new installation, delete .env and run ./seatplus.sh install}
+  APP_PREVIOUS_KEYS: ${APP_PREVIOUS_KEYS:-}
+  TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+  DB_HOST: postgres
+  DB_DATABASE: seatplus
+  DB_USERNAME: seatplus
+  DB_PASSWORD: ${DB_PASSWORD:?is missing in .env}
+  REDIS_HOST: redis
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?is missing in .env}
+  EVE_CLIENT_ID: ${EVE_CLIENT_ID:?is missing in .env. Create an application on https://developers.eveonline.com}
+  EVE_CLIENT_SECRET: ${EVE_CLIENT_SECRET:?is missing in .env}
+  EVE_CALLBACK_URL: ${APP_URL}/auth/eve/callback
+  QUEUE_WORKERS: ${QUEUE_WORKERS:-4}
+
+x-app: &app
+  <<: *hardening
+  image: ${SEATPLUS_IMAGE:-ghcr.io/seatplus/seatplus:5}
+  # Not on-failure, because Horizon exits with 0 when it is told to restart.
+  restart: unless-stopped
+  environment: *app-environment
+  volumes: ["storage:/var/www/html/storage"]
+  tmpfs:
+    - /run:exec,uid=33,gid=33,mode=755
+    - /tmp
+  networks: [default, backend]
+  depends_on:
+    <<: *data-services
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  migrate:
+    <<: *app
+    command: migrate
+    restart: "no"
+    healthcheck:
+      disable: true
+    depends_on: *data-services
+
+  web:
+    <<: *app
+    command: web
+    stop_grace_period: 30s
+    ports: ["${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8080}:8080"]
+
+  horizon:
+    <<: *app
+    command: horizon
+    # A job may run for 900 s; an idle Horizon stops at once.
+    stop_grace_period: 930s
+
+  scheduler:
+    <<: *app
+    command: scheduler
+    stop_grace_period: 30s
+    environment:
+      <<: *app-environment
+      # It loads whole queues into memory once an hour.
+      PHP_MEMORY_LIMIT: 512M
+
+  postgres:
+    <<: *hardening
+    image: postgres:17
+    user: postgres
+    restart: unless-stopped
+    stop_grace_period: 60s
+    # Parallel queries exceed the 64 MB that Docker grants by default.
+    shm_size: 256m
+    environment:
+      POSTGRES_DB: seatplus
+      POSTGRES_USER: seatplus
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    tmpfs: [/tmp, "/var/run/postgresql:uid=999,gid=999"]
+    networks: [backend]
+    healthcheck:
+      # Over TCP, because the init phase already answers on the socket.
+      test: pg_isready --host 127.0.0.1 --username seatplus
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+      start_interval: 1s
+
+  redis:
+    <<: *hardening
+    image: redis:7
+    user: redis
+    restart: unless-stopped
+    stop_grace_period: 60s
+    # Read from stdin, because arguments show the password in the process list.
+    command:
+      - sh
+      - -c
+      - |
+        exec redis-server - <<CONFIG
+        requirepass $$REDISCLI_AUTH
+        dir /data
+        appendonly yes
+        maxmemory-policy noeviction
+        CONFIG
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes: ["redisdata:/data"]
+    networks: [backend]
+    healthcheck:
+      test: redis-cli ping | grep -q PONG
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+      start_interval: 1s
+
+  proxy:
+    <<: *hardening
+    image: caddy:2
+    profiles: [proxy]
+    restart: unless-stopped
+    cap_add: [NET_BIND_SERVICE]
+    environment:
+      APP_URL: ${APP_URL}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web]
+    healthcheck:
+      test: wget -q -O /dev/null http://127.0.0.1:2019/config/
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 1s
+
+networks:
+  default:
+  backend:
+    internal: true
+
+volumes:
+  pgdata:
+  redisdata:
+  storage:
+  caddy_data:
+  caddy_config:
