@@ -1,0 +1,40 @@
+version: 2
+
+updates:
+  - package-ecosystem: composer
+    directory: /
+    # Raising a root constraint breaks `monorepo-builder validate` until the modules follow.
+    versioning-strategy: increase-if-necessary
+    schedule:
+      interval: weekly
+    # Patch updates merge without a human, so give bad releases time to be withdrawn.
+    cooldown:
+      default-days: 7
+    # Patch updates need their own group: one minor update in it would block the auto-merge.
+    groups:
+      composer-patch:
+        update-types: [patch]
+      composer:
+        update-types: [minor, major]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      npm-patch:
+        update-types: [patch]
+      npm:
+        update-types: [minor, major]
+
+  - package-ecosystem: github-actions
+    directories: [/, /.github/actions/*]
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
