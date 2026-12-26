@@ -1,0 +1,24 @@
+name: Close pull requests
+
+# Runs in the read-only mirror seatplus/eveapi. It never checks out the pull request.
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  close:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: gh pr close "$PR_URL" --comment "$MESSAGE"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          MESSAGE: >-
+            Thank you for your contribution! This repository is a read-only copy of
+            [`modules/eveapi` in seatplus/core](https://github.com/seatplus/core/tree/main/modules/eveapi),
+            so changes cannot be merged here. Please open your pull request in
+            [seatplus/core](https://github.com/seatplus/core/pulls). The paths are the same below `modules/eveapi`.

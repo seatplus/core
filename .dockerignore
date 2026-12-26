@@ -21,6 +21,7 @@
 **/*.md
 bootstrap/cache/*
 **/auth.json
+modules/*/.github
 modules/*/build
 modules/*/docs
 modules/*/tests

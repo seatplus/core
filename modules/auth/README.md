@@ -1,6 +1,7 @@
 # seatplus/auth
 
-[![CI](https://github.com/seatplus/auth/actions/workflows/laravel.yml/badge.svg)](https://github.com/seatplus/auth/actions/workflows/laravel.yml)
+> **Read-only copy.** This package is developed in [`modules/auth` of seatplus/core](https://github.com/seatplus/core/tree/main/modules/auth).
+> Please open issues and pull requests there.
 
 Handles authentication, authorisation, and SSO scope compliance for the seatplus EVE Online management platform. This is the core package — `seatplus/eveapi` and `seatplus/web` both depend on it.
 
