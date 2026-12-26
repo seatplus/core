@@ -132,12 +132,7 @@ function assignPermission(User $user, array|string $permission_strings): void
 
 function updateRefreshTokenWithScopes(RefreshToken $refreshToken, array $scopes): RefreshToken
 {
-    $helper_token = RefreshToken::factory()->scopes($scopes)->make([
-        'character_id' => $refreshToken->character_id,
-    ]);
-
-    $refreshToken->token = $helper_token->token;
-    $refreshToken->save();
+    $refreshToken->update(['scopes' => $scopes]);
 
     return $refreshToken;
 }

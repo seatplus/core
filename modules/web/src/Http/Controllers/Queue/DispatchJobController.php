@@ -129,11 +129,11 @@ class DispatchJobController extends Controller
 
                 $this->getAffiliatedIds->constrainToAffiliatedCharactersExceptOwned($query, 'character_id', $permission);
             })
+            ->withScope($validated_data['required_scopes'])
             ->with('character', 'character.roles', 'character.corporation')
             // lazy(), not cursor(): cursor() hydrates row by row and never applies with(), so every
             // token lazy-loaded its character — which Laravel 13.49+ rejects under preventLazyLoading.
             ->lazy()
-            ->filter(fn (RefreshToken $token) => collect($validated_data['required_scopes'])->intersect($token->scopes)->isNotEmpty())
             ->when(
                 $isCorporationScope,
                 fn (LazyCollection $tokens) => $tokens->filter(function (RefreshToken $token) use ($corporation_roles): bool {

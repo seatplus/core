@@ -28,21 +28,19 @@ namespace Seatplus\Web\Services;
 
 use Carbon\CarbonInterval;
 use Illuminate\Support\Facades\Cache;
-use Seatplus\Auth\Models\User;
+use Seatplus\Auth\Models\CharacterUser;
 use Seatplus\EsiClient\EsiClient;
-use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\RefreshToken;
-use Seatplus\Eveapi\Services\Esi\GetUpToDateRefreshTokenService;
+use Seatplus\Eveapi\Services\Esi\AccessTokenProvider;
 
 class SearchService
 {
+    private const string SEARCH_SCOPE = 'esi-search.search_structures.v1';
+
     public function execute(EsiClient $esi, RefreshToken $token, array $categories, string $term): object
     {
-        $upToDateToken = resolve(GetUpToDateRefreshTokenService::class)->get($token);
-        $accessToken = $upToDateToken->getRawOriginal('token');
-
         $response = $esi
-            ->withToken($accessToken)
+            ->withToken(resolve(AccessTokenProvider::class)->get($token))
             ->invoke(
                 method: 'get',
                 path: '/characters/{character_id}/search/',
@@ -59,17 +57,23 @@ class SearchService
     public static function getTokenFromCurrentUser(): ?RefreshToken
     {
         $user_id = auth()->user()->getAuthIdentifier();
+        $cache_key = "esi-search-character:{$user_id}";
 
-        /** @var RefreshToken|null $token */
-        $token = Cache::remember("esi-search:$user_id", (int) CarbonInterval::hour()->totalSeconds, function () {
-            $user = User::query()
-                ->with('characters.refreshToken')
-                ->find(auth()->user()->getAuthIdentifier());
+        $tokens = RefreshToken::query()
+            ->withScope(self::SEARCH_SCOPE)
+            ->whereIn('character_id', CharacterUser::query()->where('user_id', $user_id)->select('character_id'));
 
-            $tokens = $user->characters->map(fn (CharacterInfo $character) => $character->refreshToken)->filter();
+        $token = $tokens->clone()->find(Cache::get($cache_key));
 
-            return $tokens->firstWhere(fn (RefreshToken $token) => in_array('esi-search.search_structures.v1', $token->scopes));
-        });
+        if ($token !== null) {
+            return $token;
+        }
+
+        $token = $tokens->first();
+
+        if ($token !== null) {
+            Cache::put($cache_key, $token->character_id, (int) CarbonInterval::hour()->totalSeconds);
+        }
 
         return $token;
     }
