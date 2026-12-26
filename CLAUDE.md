@@ -120,7 +120,7 @@ final class CharacterInfoJob extends EsiJob
 - Wayfinder: import typed routes from `@/actions/` (controllers) or `@/routes/` (named routes). These files are **gitignored + generated** — run `php artisan wayfinder:generate` after route changes. CI generates them in the browser job before the build.
 - Query macros `whereAffiliatedCorporations` / `whereAffiliatedCharacters` (registered in `WebServiceProvider`) apply affiliation joins; superusers bypass them.
 
-**Infinite scroll (Inertia v3, roadmap B1):** lists use Inertia's native `<InfiniteScroll>` (from `@inertiajs/vue3`) over a page-level scroll prop — `Inertia::scroll(fn () => …->paginate(pageName:))`, one prop per character/entity with its own `pageName`, rendered inside a `scroll-region=""` container with `items-element` pointing at the row `<ul>`. Migrated: wallet (journal/transactions), mails, contracts. The legacy axios helper (`useInfinityScrolling.js` / `InfiniteLoadingHelper.vue`) is being retired list-by-list — still used by assets, corp history, member tracking, ACL, recruitment. See `docs/ROADMAP.md`.
+**Infinite scroll (Inertia v3, roadmap B1):** lists use Inertia's native `<InfiniteScroll>` (from `@inertiajs/vue3`) over a page-level scroll prop — `Inertia::scroll(fn () => …->paginate(pageName:))`, one prop per character/entity with its own `pageName`, rendered inside a `scroll-region=""` container with `items-element` pointing at the row `<ul>`. The legacy axios helper (`useInfinityScrolling.js` / `InfiniteLoadingHelper.vue`) is gone. See `modules/web/docs/ROADMAP.md`.
 
 **Axios/Ziggy removal (roadmap B2/B3):** new/migrated code avoids `axios` and Ziggy `route()`. For the few non-Inertia JSON endpoints (batch dispatch/status, id resolve) use `resources/js/Functions/http.js` (`getJson`/`post` — native fetch that sends the `XSRF-TOKEN` cookie as `X-XSRF-TOKEN`, as axios did); build URLs from Wayfinder (`@/actions/…`), not `route()`.
 
@@ -194,11 +194,13 @@ explicit approval.**
 
 ### Line coverage (local, Laravel Herd)
 
-Herd injects Xdebug only for web requests, not CLI, so load it inline:
+Herd injects Xdebug only for web requests, not CLI, so load it inline. Run it from the
+module directory, because each module's `phpunit.xml` names the source to measure:
 
 ```bash
-php -d zend_extension=/Applications/Herd.app/Contents/Resources/xdebug/xdebug-85-arm64.so \
-    -d xdebug.mode=coverage vendor/bin/pest --coverage
+cd modules/auth
+DB_DATABASE=seatplus_auth_test php -d zend_extension=/Applications/Herd.app/Contents/Resources/xdebug/xdebug-85-arm64.so \
+    -d xdebug.mode=coverage ../../vendor/bin/pest --test-directory=modules/auth/tests --coverage
 ```
 Adjust the filename for your PHP version/arch (files live in `/Applications/Herd.app/Contents/Resources/xdebug/`).
 

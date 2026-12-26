@@ -13,7 +13,7 @@ require_once __DIR__.'/helpers.php';
  * Covers the modernized wallet view: journal + transaction infinite scroll (Inertia
  * <InfiniteScroll> over scroll props) and the prop-fed ref_type filter. No permission
  * is granted — a user always sees their OWN character's wallet. Provisioning comes from
- * the suite helper actingAsCharacter() (tests/Browser/Pest.php).
+ * the suite helper actingAsCharacter() (tests/Browser/helpers.php).
  */
 
 uses(RefreshDatabase::class);

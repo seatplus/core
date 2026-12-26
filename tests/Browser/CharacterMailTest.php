@@ -12,7 +12,7 @@ require_once __DIR__.'/helpers.php';
  * an Inertia <InfiniteScroll> over the `mailHeaders` scroll prop instead of the axios
  * InfiniteLoadingHelper. Seeds 40 mails addressed to the logged-in character (6h apart)
  * and asserts scrolling the list merges the next page in. No permission needed —
- * own-character access. Provisioning helper: tests/Browser/Pest.php.
+ * own-character access. Provisioning helper: tests/Browser/helpers.php.
  */
 
 uses(RefreshDatabase::class);

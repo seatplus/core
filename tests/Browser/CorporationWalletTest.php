@@ -17,7 +17,7 @@ require_once __DIR__.'/helpers.php';
  * superuser — which CanUserService accepts, mirroring a real director viewing their
  * corp wallet. CorporationDivision is created directly (its factory has a `division_typ`
  * typo vs. the real `division_type` column). Provisioning helpers live in
- * tests/Browser/Pest.php.
+ * tests/Browser/helpers.php.
  */
 
 uses(RefreshDatabase::class);

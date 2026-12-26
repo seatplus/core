@@ -23,15 +23,13 @@ Snapshot verified **2026-09-08**, against `5.x` at `2696202a`.
 **Tooling / quality**
 
 - [#1649](https://github.com/seatplus/web/issues/1649) — Adopt Rector on tests.
-  Blocked on `rector.php` itself: it still targets `LaravelSetList::LARAVEL_100` /
-  `SetList::PHP_81` and references rector-1.x classes that moved or were removed
-  (`Rector\Core\ValueObject\PhpVersion`, `Rector\Php81\Rector\Array_\FirstClassCallableRector`),
-  so it cannot run under the installed rector 2.x. Fix the config first, then add
+  `rector.php` runs again but reports 59 files in `src`, so `composer test` leaves web
+  out (`scripts/test.sh rector web` lists them). Apply those first, then add
   `LARAVEL_TYPE_DECLARATIONS` + `pest-plugin-rector`, mirroring seatplus/eveapi#708.
 - [#1490](https://github.com/seatplus/web/issues/1490) — Reach and enforce 100%
   line coverage. Type coverage is already at 100% and enforced
-  (`composer run test:type-coverage --min=100`); line coverage is neither measured
-  nor gated (CI runs `pest --no-coverage --shard=...`).
+  (`composer test:type-coverage`); line coverage is neither measured
+  nor gated (`scripts/test.sh suite web` runs with `--no-coverage`).
 
 **UI / behaviour**
 

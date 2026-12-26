@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Orca runs this in every new worktree; it mirrors CI's "Browser (vs core)" job.
+# Orca runs this in every new worktree; it mirrors CI's "Browser Smoke Tests" job.
 set -euo pipefail
 
 log() { printf 'workspace-setup: %s\n' "$*" >&2; }

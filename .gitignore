@@ -33,3 +33,6 @@ _ide_helper.php
 /resources/js/wayfinder/
 /lang
 tests/Browser/Screenshots/
+
+# checkouts of the former package repos would otherwise be added as embedded repositories
+/packages/

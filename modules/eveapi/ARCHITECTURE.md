@@ -363,7 +363,7 @@ CCP requires EVE application User-Agents to include a contact email or URL. `sea
 `EveapiServiceProvider::boot()` appends to the singleton:
 
 ```php
-$version = InstalledVersions::getPrettyVersion('seatplus/eveapi') ?? 'dev';
+$version = SeatplusVersion::current();
 EsiConfiguration::getInstance()->http_user_agent .= " seatplus/eveapi/{$version} +https://github.com/seatplus/eveapi";
 ```
 
@@ -385,7 +385,7 @@ Higher-layer packages (`auth`, `web`) can append further if needed.
 
 ### Consequences
 - Boot order matters: esi-client's service provider must boot before eveapi's. Laravel's package auto-discovery handles this correctly.
-- `InstalledVersions::getPrettyVersion()` returns `null` in local dev (monorepo path-source install); falls back to `'dev'`.
+- In the monorepo Composer reports no version for the replaced `seatplus/eveapi`, so `SeatplusVersion` uses the version of `seatplus/core`; without either it falls back to `'dev'`.
 
 ---
 

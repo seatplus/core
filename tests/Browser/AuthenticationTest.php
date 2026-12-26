@@ -6,12 +6,9 @@ use Seatplus\Web\Models\Recruitment\Enlistment;
 require_once __DIR__.'/helpers.php';
 
 /*
- * Authentication browser tests — run against the real assembled core app (never under
- * web's Testbench harness; web's phpunit.xml excludes tests/Browser). They execute
- * both in core's browser CI (against the released web package) and in a web PR's
- * browser job (which clones core and overlays the branch). visit()/assertNoSmoke()/
- * screenshot() come from pest-plugin-browser, provided by the core app; user
- * provisioning comes from the suite helpers in tests/Browser/Pest.php.
+ * Authentication browser tests — run against the real core app, never under the
+ * modules' Testbench harness. visit()/assertNoSmoke()/screenshot() come from
+ * pest-plugin-browser; user provisioning comes from tests/Browser/helpers.php.
  *
  * Ordered unauthenticated first, then authenticated.
  */

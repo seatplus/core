@@ -24,10 +24,6 @@ scripts/test.sh suite eveapi --filter "test name"   # from the repo root
 
 Requires **PHP 8.5** (`require.php` is `^8.5`) and runs Pest 5 / PHPUnit 13.
 
-`tests/Pest.php` forces `pest-plugin-type-coverage` onto pokio's sync runtime. Leave
-it: its forked workers corrupt the plugin's shared cache into invalid PHP, and the
-corruption is sticky because the plugin `include`s that file. See the comment there.
-
 ## Code style
 Spatie PHP guidelines / PSR-12; new PHP files omit the license header (match the
 newest sibling files). No `dd()`/`dump()` in committed code.
