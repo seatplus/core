@@ -6,7 +6,7 @@ Seatplus is a management platform for EVE Online corporations and alliances: cha
 corporation data from ESI, access control, SSO scope compliance and recruitment. It runs on
 Laravel, Inertia and Vue with PostgreSQL and Redis.
 
-Installation instructions will follow with the container image.
+To run it on a server, follow [docs/installation.md](docs/installation.md).
 
 ## Structure
 
