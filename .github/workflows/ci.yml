@@ -63,6 +63,7 @@ jobs:
           args: hadolint docker/Dockerfile
       - run: shellcheck --external-sources scripts/*.sh scripts/*/*.sh docker/smoke.sh docker/rootfs/usr/local/bin/*
       - run: scripts/orca-vm/worktree-env.test.sh
+      - run: scripts/ci/image-tags.test.sh
       - run: scripts/check-plugin-constraint.sh
       - run: scripts/check-released-migrations.test.sh
       - run: scripts/check-released-migrations.sh
@@ -180,10 +181,92 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           STATUS: ${{ needs.browser.result }}
 
+  image:
+    name: Image (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Not cached: a warm build saves about 20 seconds, but every update of the cache takes 1 GB of the quota.
+      - uses: ./.github/actions/build-image
+
+  image-tags:
+    name: Image tags (${{ matrix.case }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - case: main
+            expected: nightly sha-0123456
+          - case: release
+            version: 5.2.0
+            expected: 5.2.0 5.2 5 latest
+          - case: pre-release
+            version: 5.2.0-rc.1
+            expected: 5.2.0-rc.1
+          - case: rebuild
+            version: 5.2.0
+            rebuild: true
+            expected: 5.2.0 5.2 5 latest 5.2.0-r20261228
+          - case: rebuild of an older minor
+            version: 5.2.0
+            rebuild: true
+            newer: 5.3.0
+            expected: 5.2.0 5.2 5.2.0-r20261228
+          - case: builder
+            version: 5.2.0
+            suffix: -builder
+            expected: 5.2.0-builder 5.2-builder 5-builder latest-builder
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: image
+        uses: ./.github/actions/image-tags
+        with:
+          version: ${{ matrix.version }}
+          rebuild: ${{ matrix.rebuild || false }}
+          revision: 0123456789abcdef0123456789abcdef01234567
+          date: '20261228'
+          git-tags: ${{ matrix.newer }}
+          suffix: ${{ matrix.suffix }}
+      - run: diff <(tr ' ' '\n' <<< "$EXPECTED" | sed 's|^|ghcr.io/seatplus/seatplus:|' | sort) <(sort <<< "$ACTUAL") && echo "$ACTUAL"
+        env:
+          EXPECTED: ${{ matrix.expected }}
+          ACTUAL: ${{ steps.image.outputs.tags }}
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Report only: an advisory published today must not block unrelated work, the nightly run fails instead.
+      - run: scripts/ci/audit.sh false | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+        continue-on-error: true
+      # Blocks only the advisories that the pull request itself brings in.
+      - if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+
   # The single required check; the screenshot comment is a convenience and does not gate.
   ci:
     name: ci
-    needs: [lint, types, scripts, tests, browser]
+    needs: [lint, types, scripts, tests, browser, image, image-tags, audit]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -197,12 +280,13 @@ jobs:
   auto-merge:
     name: Merge Dependabot patch update
     needs: ci
-    # GITHUB_TOKEN must not change workflow files, so updates of actions need a human.
+    # GITHUB_TOKEN must not change workflow files, and a base image changes the whole system below the app.
     if: >-
       github.event_name == 'pull_request'
       && github.actor == 'dependabot[bot]'
       && github.event.pull_request.user.login == 'dependabot[bot]'
       && !startsWith(github.head_ref, 'dependabot/github_actions/')
+      && !startsWith(github.head_ref, 'dependabot/docker/')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
