@@ -283,7 +283,7 @@ Character data has varying freshness requirements. Some endpoints (assets) chang
 - High-priority batches (triggered by `ReactOnFreshRefreshToken` or manual refresh) use `queue = 'high'` and bypass the `character_batch` rate limiter.
 - `BatchStatistic` records duration for each batch; visible in the Horizon dashboard.
 - `queue:prune-batches` runs daily to keep the `job_batches` table clean.
-- `ReleaseDeadBatchesService` runs daily and releases characters behind a batch that can no longer finish, because Redis lost its jobs or a failed job stopped its chain. A batch counts as dead if it is unfinished, older than 48 hours and has no job left in Redis.
+- `DeadBatchesService` handles batches that can no longer finish, because Redis lost their jobs or a failed job stopped a chain. Such a batch has no job left in Redis. Hourly, it releases the characters behind them after one hour, and keeps the batch for Horizon and `queue:retry-batch`. Daily, it prunes the batches after 48 hours.
 
 ---
 

@@ -68,7 +68,7 @@ use Seatplus\Eveapi\Observers\TypeObserver;
 use Seatplus\Eveapi\Services\Cache\PrefixedRedisStore;
 use Seatplus\Eveapi\Services\Character\RefreshCharacterAffiliationsService;
 use Seatplus\Eveapi\Services\Esi\RecordingEsiClient;
-use Seatplus\Eveapi\Services\Jobs\ReleaseDeadBatchesService;
+use Seatplus\Eveapi\Services\Jobs\DeadBatchesService;
 use Seatplus\Eveapi\Services\SeatplusVersion;
 
 class EveapiServiceProvider extends ServiceProvider
@@ -279,7 +279,8 @@ class EveapiServiceProvider extends ServiceProvider
 
             // Cleanup Batches Table
             $schedule->command('queue:prune-batches')->daily();
-            $schedule->call(new ReleaseDeadBatchesService)->name(ReleaseDeadBatchesService::class)->daily();
+            $schedule->call([new DeadBatchesService, 'prune'])->name('prune-dead-batches')->daily();
+            $schedule->call([new DeadBatchesService, 'releaseCharacters'])->name('release-blocked-characters')->hourly();
         });
     }
 

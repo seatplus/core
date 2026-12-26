@@ -11,30 +11,45 @@ use Illuminate\Support\Facades\Redis;
 use Seatplus\Eveapi\EveapiServiceProvider;
 use Seatplus\Eveapi\Models\BatchUpdate;
 
-class ReleaseDeadBatchesService
+class DeadBatchesService
 {
-    private const int MINIMUM_AGE_HOURS = 48;
-
-    public function __invoke(): void
+    public function releaseCharacters(): void
     {
-        $createdBefore = now()->subHours(self::MINIMUM_AGE_HOURS);
+        $blocked = BatchUpdate::query()->pending()->where('started_at', '<', now()->subHour())->get();
 
+        if ($blocked->isEmpty()) {
+            return;
+        }
+
+        $released = $blocked
+            ->whereNotIn('batch_id', $this->queuedBatchIds())
+            // The row may belong to a newer batch by now.
+            ->sum(fn (BatchUpdate $update) => BatchUpdate::query()
+                ->pending()
+                ->whereKey($update->getKey())
+                ->where('batch_id', $update->batch_id)
+                ->delete());
+
+        if ($released > 0) {
+            Log::info("Released {$released} characters behind dead job batches.");
+        }
+    }
+
+    // queue:prune-batches --unfinished would also delete live batches that wait while Horizon is stopped.
+    public function prune(): void
+    {
         $batchIds = DB::table('job_batches')
             ->whereNull('finished_at')
-            ->where('created_at', '<', $createdBefore->timestamp)
+            ->where('created_at', '<', now()->subHours(48)->timestamp)
             ->pluck('id');
 
-        // Age alone proves nothing: while Horizon is stopped, a live batch waits in the queue for any time.
-        $deadBatchIds = $batchIds->isEmpty() ? $batchIds : $batchIds->diff($this->queuedBatchIds());
+        if ($batchIds->isEmpty()) {
+            return;
+        }
 
-        $pruned = $deadBatchIds->chunk(1000)->sum(
+        $batchIds->diff($this->queuedBatchIds())->chunk(1000)->each(
             fn (Collection $ids) => DB::table('job_batches')->whereIn('id', $ids)->whereNull('finished_at')->delete()
         );
-
-        $released = BatchUpdate::query()->orphaned()->where('started_at', '<', $createdBefore)->delete();
-
-        // Batches with a failed job also stay unfinished, so only the first number shows blocked characters.
-        Log::info("Dead job batches: {$released} characters released, {$pruned} batches pruned.");
     }
 
     /** @return Collection<int, string> */

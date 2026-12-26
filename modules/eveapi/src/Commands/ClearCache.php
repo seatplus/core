@@ -31,6 +31,7 @@ namespace Seatplus\Eveapi\Commands;
 use Exception;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Seatplus\Eveapi\Models\BatchUpdate;
 
 class ClearCache extends Command
@@ -95,6 +96,14 @@ class ClearCache extends Command
     {
         $this->info('cleanup pending batch updates');
         // Batches in flight keep their entry, because their queued jobs still finish it.
-        BatchUpdate::query()->orphaned()->delete();
+        BatchUpdate::query()
+            ->pending()
+            ->whereNotExists(
+                DB::table('job_batches')
+                    ->whereColumn('job_batches.id', 'batch_updates.batch_id')
+                    ->whereNull('finished_at')
+                    ->whereNull('cancelled_at')
+            )
+            ->delete();
     }
 }
