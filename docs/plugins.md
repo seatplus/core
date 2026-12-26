@@ -208,7 +208,8 @@ return new class extends Migration
 - Use the query builder and no model classes, because a model can change after the migration was written.
 - Create permissions in a migration. They then appear in the control groups, where an administrator can grant them.
   The config key `web.permissions` is internal.
-- Permissions are cached. Run `php artisan permission:cache-reset` after the migration.
+- Permissions are cached for 24 hours. `php artisan seatplus:upgrade` resets this cache after the migrations. Run
+  `php artisan permission:cache-reset` yourself after a plain `php artisan migrate`.
 
 ## Uninstall command
 

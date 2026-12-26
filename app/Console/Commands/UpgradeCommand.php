@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Sleep;
 use PDO;
 use PDOException;
+use Throwable;
 
 class UpgradeCommand extends Command
 {
@@ -83,6 +84,8 @@ class UpgradeCommand extends Command
             return self::FAILURE;
         }
 
+        $this->resetPermissionCache();
+
         foreach ($installation->pendingTasks() as $name => $class) {
             $this->components->info("Running post-upgrade task {$name}.");
             $this->task($class)->run();
@@ -93,6 +96,17 @@ class UpgradeCommand extends Command
         $this->components->info("Seatplus is now on {$image->name}.");
 
         return self::SUCCESS;
+    }
+
+    private function resetPermissionCache(): void
+    {
+        try {
+            $this->call('permission:cache-reset');
+        } catch (Throwable $exception) {
+            // The cache only delays new permissions, so it must not stop an upgrade whose migrations already ran.
+            report($exception);
+            $this->components->warn('The permission cache could not be reset, so new permissions may be missing for up to 24 hours. Run `php artisan permission:cache-reset` once the cache is reachable.');
+        }
     }
 
     private function isUpToDate(Installation $installation, ReleaseVersion $image): bool
