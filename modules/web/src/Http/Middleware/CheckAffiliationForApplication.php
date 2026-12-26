@@ -63,9 +63,10 @@ class CheckAffiliationForApplication
             return $next($request);
         }
 
-        $application_id = $request->application_id;
+        // Only the route parameter: query/body input must not override the application being checked.
+        $application_id = $request->route('application_id');
 
-        abort_unless($application_id, 404, 'required url parameter application_id is missing');
+        abort_unless(filled($application_id), 404, 'required url parameter application_id is missing');
 
         $query = Application::query()
             ->where('id', $application_id)

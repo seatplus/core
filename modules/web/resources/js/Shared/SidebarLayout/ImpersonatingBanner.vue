@@ -1,7 +1,10 @@
 <template>
   <div class="pt-20">
     <!--Impersionate Footer-->
-    <div class="fixed bottom-0 inset-x-0 pb-2 sm:pb-5">
+    <div
+      class="fixed bottom-0 inset-x-0 pb-2 sm:pb-5"
+      data-test="impersonating-banner"
+    >
       <div class="max-w-(--breakpoint-xl) mx-auto px-2 sm:px-6 lg:px-8">
         <div class="p-2 rounded-lg bg-indigo-600 shadow-lg sm:p-3">
           <div class="flex items-center justify-between flex-wrap">
@@ -30,7 +33,10 @@
               <div class="rounded-md shadow-xs">
                 <Link
                   :href="stopUrl"
-                  class="flex items-center justify-center px-4 py-2 border border-transparent text-sm leading-5 font-medium rounded-md text-indigo-600 bg-white hover:text-indigo-500 focus:outline-hidden focus:ring-3 transition ease-in-out duration-150"
+                  method="post"
+                  as="button"
+                  type="button"
+                  class="flex w-full items-center justify-center px-4 py-2 border border-transparent text-sm leading-5 font-medium rounded-md text-indigo-600 bg-white hover:text-indigo-500 focus:outline-hidden focus:ring-3 transition ease-in-out duration-150"
                 >
                   Stop
                   <p class="sm:hidden ml-0.5">

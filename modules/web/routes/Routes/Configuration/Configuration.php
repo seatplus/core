@@ -36,7 +36,7 @@ Route::middleware([CheckAuthorization::class.':superuser'])->group(function () {
 
     Route::post('/cache/clear', [CommandsController::class, 'clear'])->name('cache.clear');
 
-    Route::get('/start/impersonate/{user_id}', [SeatPlusController::class, 'impersonate'])->name('impersonate.start');
+    Route::post('/start/impersonate/{user_id}', [SeatPlusController::class, 'impersonate'])->name('impersonate.start');
 
     Route::get('/settings/scopes/overview', OverviewController::class)->name('settings.scopes');
 

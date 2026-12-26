@@ -453,6 +453,26 @@ function waitUntil($page, string $condition, int $timeoutMs = 10000): void
         JS);
 }
 
+/** An onboarded user with one main character named $name (no redirect into onboarding on login). */
+function makeOnboardedUser(string $name): User
+{
+    $character = CharacterInfo::factory()->create(['character_id' => realCharacterId(), 'name' => $name]);
+
+    $user = new User;
+    $user->main_character_id = $character->character_id;
+    $user->save();
+
+    CharacterUser::create([
+        'user_id' => $user->getKey(),
+        'character_id' => $character->character_id,
+        'character_owner_hash' => sha1((string) $character->character_id),
+    ]);
+
+    Onboarding::create(['user_id' => $user->getKey()]);
+
+    return $user;
+}
+
 /* ---------------------------------------------------------------------- domain seeders */
 
 /**

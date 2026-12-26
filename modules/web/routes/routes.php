@@ -110,6 +110,6 @@ Route::middleware('web')
             });
 
         Route::middleware('auth')
-            ->get('/stop/impersonate', StopImpersonateController::class)
+            ->post('/stop/impersonate', StopImpersonateController::class)
             ->name('impersonate.stop');
     });

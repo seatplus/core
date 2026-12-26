@@ -69,5 +69,5 @@ Route::controller(ApplicationsController::class)->group(function () {
 // here: impersonation is not a read-only view, the recruiter goes on to act AS the applicant, with
 // the applicant's own permissions.
 Route::middleware(CheckAffiliationForApplication::class.':can accept or deny applications')
-    ->get('/application/{application_id}/impersonate', ImpersonateRecruit::class)
+    ->post('/application/{application_id}/impersonate', ImpersonateRecruit::class)
     ->name('impersonate.recruit');

@@ -63,8 +63,7 @@ class SeatPlusController extends Controller
 
     public function impersonate(int $user_id): RedirectResponse
     {
-        /** @var User $impersonated_user */
-        $impersonated_user = User::find($user_id);
+        $impersonated_user = User::findOrFail($user_id);
 
         (new ImpersonateService)->impersonateUser($impersonated_user);
 

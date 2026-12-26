@@ -169,7 +169,7 @@ test('junior hr handles open user applications', function () {
     expect($application)->status->toBe('open');
 
     $response = $this->actingAs($this->test_user)
-        ->get(route('impersonate.recruit', ['application_id' => $application->id]))
+        ->post(route('impersonate.recruit', ['application_id' => $application->id]))
         ->assertRedirect(route('home'))
         ->assertSessionHas('impersonation_origin', function ($user) {
             return $user->id === $this->test_user->id;
@@ -179,7 +179,7 @@ test('junior hr handles open user applications', function () {
 
     $this->actingAs($this->secondary_user)
         ->withSession(['impersonation_origin' => $this->test_user, 'route' => route('home')])
-        ->get(route('impersonate.stop'))
+        ->post(route('impersonate.stop'))
         ->assertRedirect(route('home'))
         ->assertSessionMissing(['impersonation_origin', 'route']);
 

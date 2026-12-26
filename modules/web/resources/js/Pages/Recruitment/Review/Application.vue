@@ -202,7 +202,7 @@ const characters = computed(() => _.map(props.recruit.characters, (character) =>
 const canImpersonate = computed(() => props.recruit.id && props.application.status === 'open')
 
 function impersonate() {
-    return router.visit(ImpersonateRecruit.url(props.application.id))
+    return router.post(ImpersonateRecruit.url(props.application.id))
 }
 
 function submit() {
