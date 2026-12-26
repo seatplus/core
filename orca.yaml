@@ -30,3 +30,16 @@ worktree:
     # NB: teammates whose install pulls seatplus/* from Packagist have no
     # /packages dir; a missing symlink target is only relevant to local checkouts.
     - packages
+
+# ── Per-workspace environment: Docker Sandbox (sbx) ──────────────────────────
+# The sandbox recipe itself is NOT in this repo: it comes from a host-local Orca
+# plugin (a fork of https://github.com/mattjohnson/orca-sbx-recipes that also
+# routes git through the sbx credential proxy). That plugin grants the egress
+# the setup below needs from ~/.orca-sbx/extra-egress on the host. Only the
+# project-specific setup lives here.
+
+scripts:
+  # Runs in every new workspace. A no-op for local worktrees (deps are
+  # symlink-shared above); inside the sandbox it installs PHP 8.5, Composer and
+  # Node and assembles the app the way CI's "Browser (vs core)" job does.
+  setup: ./scripts/orca-vm/workspace-setup.sh
