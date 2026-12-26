@@ -13,7 +13,15 @@ case "$role" in
 esac
 
 # Never generated here: a new key would make every encrypted token unreadable.
-[ -n "${APP_KEY:-}" ] || fail 'APP_KEY is not set. Create one with "php artisan key:generate --show" and keep a backup.'
+# shellcheck disable=SC2016 # PHP variables, not shell ones.
+php -r '
+  $key = (string) getenv("APP_KEY");
+  $key = str_starts_with($key, "base64:") ? base64_decode(substr($key, 7)) : $key;
+  exit(strlen($key) === 32 ? 0 : 1);
+' || fail 'APP_KEY is missing or malformed. Create one with "php artisan key:generate --show" and keep a backup.'
+
+# As PID 1 the shell would otherwise ignore a stop until the role has started.
+trap 'exit 143' TERM INT
 
 for directory in app/public framework/cache/data framework/sessions logs; do
   if ! mkdir -p "storage/$directory" || [ ! -w "storage/$directory" ]; then

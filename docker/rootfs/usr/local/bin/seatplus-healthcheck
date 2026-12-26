@@ -3,7 +3,7 @@ set -eu
 
 # The entrypoint writes the role; any other command has no health to report.
 case "$(cat /tmp/seatplus/role 2>/dev/null)" in
-  web) exec curl --fail --silent --show-error --output /dev/null "http://127.0.0.1:${NGINX_HTTP_PORT}/healthcheck" ;;
+  web) exec curl --fail --silent --show-error --output /dev/null http://127.0.0.1:8080/healthcheck ;;
   horizon) exec php artisan horizon:status ;;
   scheduler) exec pgrep -f 'artisan schedule:work' ;;
 esac

@@ -87,7 +87,7 @@ COPY docker/rootfs/ /
 RUN S6_INITIALIZED=true NGINX_LISTEN_IP_PROTOCOL=ipv4 sh /etc/entrypoint.d/10-init-webserver-config.sh \
     && ln -sf /dev/stderr /var/log/nginx/error.log \
     && rm -f /usr/bin/composer \
-    && chown root:root . \
+    && chown root:root /var/www /var/www/html \
     && install -d -o www-data -g www-data storage
 
 COPY --from=release /var/www/html/ ./

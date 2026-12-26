@@ -80,6 +80,7 @@ for package in pestphp/pest phpunit/phpunit laravel/boost rector/rector fakerphp
 done
 ok 'no dev dependencies'
 
+[ ! -w .. ] || bad 'the code directory can be replaced'
 found="$(find . -path ./storage -prune -o -writable -not -type l -print)"
 [ -z "$found" ] || bad "writable code: $found"
 ok 'code is read-only for the runtime user'
@@ -118,13 +119,14 @@ section 'Refuses to start'
 refuses() {
   local description="$1" message="$2" output
   shift 2
-  if output="$(docker run --rm --label "$name" "$@" 2>&1)"; then fail "$description: started"; fi
+  if output="$(timeout 60 docker run --rm --label "$name" "$@" 2>&1)"; then fail "$description: started"; fi
   grep -q "$message" <<<"$output" || fail "$description: $output"
   pass "$description"
 }
 
 app_key="$(docker run --rm --label "$name" "$image" php artisan key:generate --show)"
-refuses 'without APP_KEY' 'APP_KEY is not set' "$image"
+refuses 'without APP_KEY' 'APP_KEY is missing' "$image"
+refuses 'with a malformed APP_KEY' 'APP_KEY is missing or malformed' --env APP_KEY=changeme "$image"
 refuses 'with a wrong TRUSTED_PROXIES' 'TRUSTED_PROXIES contains' --env "APP_KEY=$app_key" --env TRUSTED_PROXIES=caddy "$image"
 refuses 'with an unwritable storage' 'must be writable' --env "APP_KEY=$app_key" --read-only --tmpfs /tmp "$image"
 
@@ -185,8 +187,11 @@ curl --silent --header 'X-Forwarded-Proto: https' --header 'X-Forwarded-Host: ev
 if grep -q 'evil\.example' "$work/spoofed"; then fail 'forwarded headers of an unknown proxy are trusted'; fi
 pass 'ignores forwarded headers of an unknown proxy'
 
-if docker run --rm --label "$name" --network "$name" --entrypoint curl "$image" \
-  --silent --max-time 3 "telnet://$name-web:9000" </dev/null; then fail 'PHP-FPM is reachable from the network'; fi
+# curl exits with 7 only if the connection is refused; an open port ends in a timeout.
+code=0
+docker run --rm --label "$name" --network "$name" --entrypoint curl "$image" \
+  --silent --max-time 3 "telnet://$name-web:9000" </dev/null || code=$?
+[ "$code" = 7 ] || fail "PHP-FPM is reachable from the network (curl exit code $code)"
 pass 'PHP-FPM is not reachable from the network'
 
 section 'Queue, scheduler and stop'
@@ -209,11 +214,11 @@ if ($argv[1] === 'dispatch') {
     exit(0);
 }
 
-exit(Illuminate\Support\Facades\Cache::get('smoke') === $argv[1] ? 0 : 1);
+exit(in_array(Illuminate\Support\Facades\Cache::get('smoke'), array_slice($argv, 1), true) ? 0 : 1);
 PHP
 
 docker exec "$name-web" php /tmp/smoke.php dispatch
-wait_until 'Horizon starts a queued job' 30 docker exec "$name-web" php /tmp/smoke.php started
+wait_until 'Horizon starts a queued job' 30 docker exec "$name-web" php /tmp/smoke.php started finished
 
 stops_cleanly() {
   local role="$1" started="$SECONDS" code

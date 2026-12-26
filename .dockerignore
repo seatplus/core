@@ -20,11 +20,14 @@
 **/.phpunit.cache
 **/*.md
 bootstrap/cache/*
+**/auth.json
+modules/*/build
 modules/*/docs
 modules/*/tests
 modules/*/phpstan*
 modules/*/phpunit.xml
 modules/*/rector.php
+modules/*/vendor
 public/build
 public/hot
 public/storage
