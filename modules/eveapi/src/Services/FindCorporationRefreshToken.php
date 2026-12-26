@@ -35,22 +35,11 @@ class FindCorporationRefreshToken
 {
     public function __invoke(int $corporationId, string|array $scope, string|array $role): ?RefreshToken
     {
-        $roles = is_string($role) ? [$role] : $role;
-
-        return RefreshToken::with('corporation', 'character.roles')
+        return RefreshToken::query()
             ->whereHas('corporation', fn (Builder $query) => $query->where('corporation_infos.corporation_id', $corporationId))
             ->withScope($scope)
-            ->get()
-            ->shuffle()
-            ->first(fn (RefreshToken $token) => $this->tokenHasRoles($token, $roles));
-    }
-
-    private function tokenHasRoles(RefreshToken $token, array $roles): bool
-    {
-        if (empty($roles)) {
-            return true;
-        }
-
-        return array_any($roles, fn (string $role) => $token->character?->roles?->hasRole('roles', $role));
+            ->when($role !== [], fn (Builder $query) => $query->whereHas('character.roles', fn (Builder $query) => $query->withRole('roles', $role)))
+            ->inRandomOrder()
+            ->first();
     }
 }

@@ -39,6 +39,7 @@ use Seatplus\Eveapi\Jobs\Corporation\CorporationMemberTrackingJob;
 use Seatplus\Eveapi\Jobs\Wallet\CorporationBalanceJob;
 use Seatplus\Eveapi\Jobs\Wallet\CorporationWalletJournalJob;
 use Seatplus\Eveapi\Models\BatchStatistic;
+use Seatplus\Eveapi\Models\Character\CharacterAffiliation;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 use Seatplus\Eveapi\Models\RefreshToken;
 use Seatplus\Eveapi\Services\FindCorporationRefreshToken;
@@ -72,11 +73,11 @@ class UpdateCorporation implements ShouldBeUnique, ShouldQueue
         if ($this->corporationId) {
             $this->execute($this->corporationId, 'high');
         } else {
-            RefreshToken::with(['corporation', 'character.roles'])
-                ->lazyById()
-                ->map(fn (RefreshToken $token) => $token->corporation?->corporation_id)
-                ->filter()
-                ->unique()
+            CorporationInfo::query()
+                ->whereIn('corporation_id', CharacterAffiliation::query()
+                    ->select('corporation_id')
+                    ->whereIn('character_id', RefreshToken::query()->select('character_id')))
+                ->pluck('corporation_id')
                 ->each(fn (int $corporationId) => $this->execute($corporationId));
         }
     }

@@ -3,12 +3,17 @@
 use Illuminate\Bus\PendingBatch;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Event;
 use Seatplus\Eveapi\Jobs\Corporation\CorporationDivisionsJob;
 use Seatplus\Eveapi\Jobs\Corporation\CorporationMemberTrackingJob;
 use Seatplus\Eveapi\Jobs\Seatplus\UpdateCorporation;
 use Seatplus\Eveapi\Jobs\Wallet\CorporationBalanceJob;
 use Seatplus\Eveapi\Jobs\Wallet\CorporationWalletJournalJob;
 use Seatplus\Eveapi\Models\BatchStatistic;
+use Seatplus\Eveapi\Models\Character\CharacterAffiliation;
+use Seatplus\Eveapi\Models\Character\CharacterInfo;
+use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
+use Seatplus\Eveapi\Models\RefreshToken;
 
 test('it dispatches jobs if token with role, scope and permission is present', function (
     string $role,
@@ -72,4 +77,19 @@ it('is unique per corporation so duplicate dispatches collapse', function () {
         ->and(new UpdateCorporation(90000001)->uniqueId())->toBe('90000001')
         ->and(new UpdateCorporation(90000002)->uniqueId())->toBe('90000002')
         ->and((new UpdateCorporation)->uniqueId())->toBe('all');
+});
+
+it('updates every corporation with a token once', function () {
+    Bus::fake();
+    Event::fakeFor(fn () => CharacterInfo::factory()->count(3)->create());
+    [$same, $deleted, $unknown] = RefreshToken::query()->whereKeyNot($this->test_character->character_id)->get()->all();
+    $corporationId = $this->test_character->corporation_id;
+    CharacterAffiliation::query()->whereKey($same->character_id)->update(['corporation_id' => $corporationId]);
+    CharacterAffiliation::query()->whereKey($unknown->character_id)->update(['corporation_id' => 98_999_999]);
+    $deleted->delete();
+
+    (new UpdateCorporation)->handle();
+
+    Bus::assertBatchCount(1);
+    Bus::assertBatched(fn (PendingBatch $batch) => str_contains($batch->name, CorporationInfo::findOrFail($corporationId)->name));
 });

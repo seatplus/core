@@ -122,3 +122,10 @@ it('has assignee', function (int $assigneeId) {
     fn () => testCharacter()->character_id,
     fn () => testCharacter()->corporation_id,
 ]);
+
+it('has the character as issuer unless it was issued for the corporation', function () {
+    $contract = Contract::factory()->create(['issuer_id' => $this->test_character->character_id, 'for_corporation' => false]);
+
+    expect($contract->issuer->is($this->test_character))->toBeTrue()
+        ->and($contract->replicate()->fill(['for_corporation' => true])->issuer->corporation_id)->toBe($contract->issuer_corporation_id);
+});
