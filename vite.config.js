@@ -13,17 +13,13 @@ export default defineConfig(({mode}) => {
                     '**/node_modules/**',
                     '**/vendor/**',
                     '**/public/**',
-                    '!**/vendor/seatplus/**',
                 ],
-            }
+            },
         },
         plugins: [
             laravel({
                 input: 'resources/js/app.js',
-                refresh: [
-                    'resources/js/**',
-                    'vendor/seatplus/**/resources/js/**',
-                ],
+                refresh: ['resources/js/**'],
             }),
             tailwindcss(),
             vue({
@@ -36,33 +32,16 @@ export default defineConfig(({mode}) => {
             }),
             run([
                 {
-                    // Keep the Wayfinder output (@/actions, @/routes) generated and in sync
-                    // while developing: runs on `vite`/dev startup and re-runs when backend
-                    // routes/controllers change. Avoids the drift where @/actions goes missing
-                    // while components still import from it.
-                    //
-                    // `build: false` is load-bearing, not tidiness: production builds run in a
-                    // node-only container (base-app's node service is node:current-alpine, no
-                    // php binary), so `vite build` must never shell out to php. @/actions is
-                    // produced in the php container instead, by core's post-update-cmd during
-                    // `composer update` — see seatplus/web#1678.
+                    // `vite build` must stay free of php, so the build expects wayfinder:generate to have run.
                     startup: true,
                     build: false,
                     name: 'wayfinder generate',
                     run: ['php', 'artisan', 'wayfinder:generate'],
                     pattern: [
                         'routes/**',
-                        'vendor/seatplus/**/routes/**',
-                        'vendor/seatplus/**/src/Http/Controllers/**',
+                        'modules/*/routes/**',
+                        'modules/*/src/Http/Controllers/**',
                     ],
-                },
-                {
-                    // Dev-only as well: only fires on hot update, and never during a build.
-                    startup: false,
-                    build: false,
-                    name: 'copy vendor',
-                    run: ['php', 'artisan', 'vendor:publish', '--tag=web', '--force'],
-                    pattern: ['vendor/seatplus/**/resources/js/**']
                 }
             ])
         ],
