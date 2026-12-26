@@ -10,6 +10,7 @@ use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\Jobs\Contacts\AllianceContactJob;
 use Seatplus\Eveapi\Jobs\Contacts\AllianceContactLabelJob;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
+use Seatplus\Eveapi\Models\Character\CharacterRole;
 use Seatplus\Eveapi\Models\Contacts\Contact;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 use Seatplus\Web\Services\Controller\CreateDispatchTransferObject;
@@ -339,3 +340,19 @@ test('rejects a dispatch for an affiliated character that has no usable token', 
     // the hour it takes the entry to expire.
     expect(cache($cache_key))->toBeNull();
 });
+
+test('lists a corporation only if a character has one of the required roles', function (?array $roles, int $count) {
+    $dispatch_transfer_object = Arr::set($this->dispatch_transfer_object, 'required_corporation_role', ['Accountant', 'Junior_Accountant']);
+    updateRefreshTokenWithScopes($this->test_character->refreshToken, $dispatch_transfer_object['required_scopes']);
+    CharacterRole::query()->updateOrCreate(['character_id' => $this->test_character->character_id], ['roles' => $roles]);
+
+    $this->actingAs($this->test_user)
+        ->postJson(route('manual_job.entities'), $dispatch_transfer_object)
+        ->assertOk()
+        ->assertJsonCount($count, 'data');
+})->with([
+    'one of the roles' => [['Junior_Accountant'], 1],
+    'director' => [['Director'], 1],
+    'another role' => [['Trader'], 0],
+    'no roles loaded yet' => [null, 0],
+]);

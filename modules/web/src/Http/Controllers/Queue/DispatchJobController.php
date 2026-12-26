@@ -33,10 +33,8 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
-use Illuminate\Support\LazyCollection;
 use Seatplus\Eveapi\Models\Character\CharacterAffiliation;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
-use Seatplus\Eveapi\Models\Character\CharacterRole;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 use Seatplus\Eveapi\Models\RefreshToken;
 use Seatplus\Eveapi\Services\FindCorporationRefreshToken;
@@ -130,21 +128,11 @@ class DispatchJobController extends Controller
                 $this->getAffiliatedIds->constrainToAffiliatedCharactersExceptOwned($query, 'character_id', $permission);
             })
             ->withScope($validated_data['required_scopes'])
-            ->with('character', 'character.roles', 'character.corporation')
+            ->when($isCorporationScope, fn (Builder $query) => $query->whereHas('character.roles', fn (Builder $query) => $query->withRole('roles', $corporation_roles)))
+            ->with('character', 'character.corporation')
             // lazy(), not cursor(): cursor() hydrates row by row and never applies with(), so every
             // token lazy-loaded its character — which Laravel 13.49+ rejects under preventLazyLoading.
             ->lazy()
-            ->when(
-                $isCorporationScope,
-                fn (LazyCollection $tokens) => $tokens->filter(function (RefreshToken $token) use ($corporation_roles): bool {
-                    /** @var CharacterInfo $character */
-                    $character = $token->character;
-                    /** @var CharacterRole $roles */
-                    $roles = $character->roles;
-
-                    return collect($corporation_roles)->contains(fn (string $role) => $roles->hasRole('roles', $role));
-                })
-            )
             ->collect();
 
         // Corp scope, affiliated section: drop corporations the user already manages through
