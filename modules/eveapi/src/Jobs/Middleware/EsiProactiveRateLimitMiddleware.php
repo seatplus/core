@@ -37,7 +37,7 @@ class EsiProactiveRateLimitMiddleware
     /** How many seconds to keep the Redis key alive (one full window + buffer). */
     private const int TTL_SECONDS = 1800;
 
-    public function handle(mixed $job, \Closure $next): void
+    public function handle(object $job, \Closure $next): void
     {
         $group = method_exists($job, 'rateLimitGroup') ? $job->rateLimitGroup() : null;
 
