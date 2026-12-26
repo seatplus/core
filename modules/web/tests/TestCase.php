@@ -20,6 +20,7 @@ use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\EveapiServiceProvider;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Character\CharacterRole;
+use Seatplus\Eveapi\Testing\TestDatabaseGuard;
 use Seatplus\Web\Http\Middleware\Authenticate;
 use Seatplus\Web\Tests\Stubs\ConsoleKernel;
 use Seatplus\Web\Tests\Stubs\Kernel;
@@ -37,20 +38,6 @@ abstract class TestCase extends OrchestraTestCase
 
     protected function setUp(): void
     {
-        // Hard stop: never run the suite against the dev database. The phpunit
-        // <env DB_DATABASE="laravel" force="true"> override has been observed to be bypassed
-        // in the local dev container (the shell exports DB_DATABASE=seatplus), in which case
-        // LazilyRefreshDatabase would migrate:fresh the dev DB and wipe it. Abort loudly
-        // before parent::setUp() boots anything or a factory touches the connection.
-        // Read every source env() consults rather than env() itself, which larastan
-        // (rightly) flags outside config/: narrowing this to one source would weaken a
-        // guard whose whole job is to be impossible to slip past.
-        $resolved_databases = [$_ENV['DB_DATABASE'] ?? null, $_SERVER['DB_DATABASE'] ?? null, getenv('DB_DATABASE')];
-
-        if (in_array('seatplus', $resolved_databases, true)) {
-            throw new \RuntimeException('Test suite resolved DB_DATABASE=seatplus (the dev database) — aborting to avoid wiping dev data. The phpunit force override did not hold.');
-        }
-
         parent::setUp();
 
         Model::shouldBeStrict();
@@ -142,6 +129,8 @@ abstract class TestCase extends OrchestraTestCase
      */
     protected function getEnvironmentSetUp($app): void
     {
+        TestDatabaseGuard::check($app->make('config'));
+
         config(['app.debug' => true]);
 
         $app['router']->aliasMiddleware('auth', Authenticate::class);
@@ -155,8 +144,8 @@ abstract class TestCase extends OrchestraTestCase
         config()->set('inertia.pages.paths', array_merge(
             config()->get('inertia.pages.paths', []),
             [
-                realpath(__DIR__.'/../resources/js/Pages'),
-                realpath(__DIR__.'/../resources/js/Shared'),
+                realpath(__DIR__.'/../../../resources/js/Pages'),
+                realpath(__DIR__.'/../../../resources/js/Shared'),
             ],
         ));
     }

@@ -11,6 +11,7 @@ use Laravel\Horizon\HorizonServiceProvider;
 use Orchestra\Testbench\TestCase as OrchestraTestCase;
 use Seatplus\Eveapi\EveapiServiceProvider;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
+use Seatplus\Eveapi\Testing\TestDatabaseGuard;
 
 abstract class TestCase extends OrchestraTestCase
 {
@@ -21,15 +22,6 @@ abstract class TestCase extends OrchestraTestCase
     #[\Override]
     protected function setUp(): void
     {
-        // Hard stop: never run the suite against the dev database. The phpunit
-        // <env DB_DATABASE="laravel" force="true"> override has been observed to be bypassed
-        // in the local dev container (the shell exports DB_DATABASE=seatplus), in which case
-        // LazilyRefreshDatabase would migrate:fresh the dev DB and wipe it. Abort loudly
-        // before parent::setUp() boots anything or a factory touches the connection.
-        if (env('DB_DATABASE') === 'seatplus') {
-            throw new \RuntimeException('Test suite resolved DB_DATABASE=seatplus (the dev database) — aborting to avoid wiping dev data. The phpunit force override did not hold.');
-        }
-
         parent::setUp();
 
         // Setup factories
@@ -65,6 +57,12 @@ abstract class TestCase extends OrchestraTestCase
      *
      * @param  Application  $app
      */
+    #[\Override]
+    protected function defineEnvironment($app): void
+    {
+        TestDatabaseGuard::check($app->make('config'));
+    }
+
     #[\Override]
     protected function tearDown(): void
     {

@@ -2,12 +2,28 @@
 
 namespace Tests;
 
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Bootstrap\BootProviders;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Str;
+use Seatplus\Eveapi\Testing\TestDatabaseGuard;
 
 abstract class TestCase extends BaseTestCase
 {
+    #[\Override]
+    public function createApplication(): Application
+    {
+        $app = require Application::inferBasePath().'/bootstrap/app.php';
+
+        // Providers query the database while booting, so the guard has to run before that.
+        $app->beforeBootstrapping(BootProviders::class, fn (Application $app) => TestDatabaseGuard::check($app->make('config')));
+        $app->make(Kernel::class)->bootstrap();
+
+        return $app;
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

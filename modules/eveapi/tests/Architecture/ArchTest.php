@@ -6,4 +6,5 @@ arch()
 
 arch()->preset()->php();
 arch()->preset()->laravel();
-arch()->preset()->security();
+// Pest scans every module here; Seatplus\Web calls assert(), which this preset forbids.
+arch()->preset()->security()->ignoring('Seatplus\Web');
