@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Redis;
 use Seatplus\Eveapi\Jobs\Seatplus\Batch\CharacterBatchJob;
 use Seatplus\Eveapi\Jobs\Seatplus\UpdateCharacter;
 use Seatplus\Eveapi\Models\BatchUpdate;
+use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Services\Jobs\DeadBatchesService;
 
 class BatchedTestJob implements ShouldQueue
@@ -108,6 +109,35 @@ it('leaves the newer update alone when the old batch is retried', function () {
     expect(BatchedTestJob::$handled)->toBe(2)
         ->and(DB::table('job_batches')->where('id', $oldBatchId)->value('finished_at'))->not->toBeNull()
         ->and(BatchUpdate::sole()->getAttributes())->toBe($newer);
+});
+
+it('releases a character whose batch could not be dispatched', function () {
+    BatchUpdate::create(['batchable_id' => testCharacter()->character_id, 'batchable_type' => CharacterInfo::class]);
+
+    $this->travel(59)->minutes();
+    new DeadBatchesService()->releaseCharacters();
+    expect(BatchUpdate::count())->toBe(1);
+
+    $this->travel(2)->minutes();
+    new DeadBatchesService()->releaseCharacters();
+    expect(BatchUpdate::count())->toBe(0);
+});
+
+it('finds a job that moves from running to delayed during the check', function () {
+    $batchId = dispatchCharacterBatch();
+    $job = popBatchedJob();
+    $this->travel(61)->minutes();
+    Redis::connection('default')->setEventDispatcher(app('events'));
+    // Only separate reads fire this event, so it fails once the transaction is removed.
+    Event::listen(CommandExecuted::class, function (CommandExecuted $event) use ($job) {
+        if (strtolower($event->command) === 'zrange' && $event->parameters[0] === 'queues:default:delayed' && ! $job->isReleased()) {
+            $job->release(60);
+        }
+    });
+
+    new DeadBatchesService()->releaseCharacters();
+
+    expect(BatchUpdate::sole()->batch_id)->toBe($batchId);
 });
 
 it('releases a character after a Redis data loss', function () {

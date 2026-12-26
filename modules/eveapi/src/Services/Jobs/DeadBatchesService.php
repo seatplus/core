@@ -15,7 +15,11 @@ class DeadBatchesService
 {
     public function releaseCharacters(): void
     {
-        $blocked = BatchUpdate::query()->pending()->where('started_at', '<', now()->subHour())->get();
+        $blocked = BatchUpdate::query()
+            ->whereNull('finished_at')
+            // A failed dispatch leaves a row that never started.
+            ->where(DB::raw('coalesce(started_at, created_at)'), '<', now()->subHour())
+            ->get();
 
         if ($blocked->isEmpty()) {
             return;
@@ -25,7 +29,7 @@ class DeadBatchesService
             ->whereNotIn('batch_id', $this->queuedBatchIds())
             // The row may belong to a newer batch by now.
             ->sum(fn (BatchUpdate $update) => BatchUpdate::query()
-                ->pending()
+                ->whereNull('finished_at')
                 ->whereKey($update->getKey())
                 ->where('batch_id', $update->batch_id)
                 ->delete());

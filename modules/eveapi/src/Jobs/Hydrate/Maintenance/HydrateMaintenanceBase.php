@@ -36,4 +36,10 @@ abstract class HydrateMaintenanceBase implements Hydrate
 {
     use Batchable;
     use Queueable;
+
+    // A pruned batch is gone, and the next maintenance run finds the same rows.
+    protected function batchHasEnded(): bool
+    {
+        return $this->batch()?->cancelled() ?? true;
+    }
 }
