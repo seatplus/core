@@ -39,8 +39,8 @@ class GetMissingLocationFromAssets extends HydrateMaintenanceBase
     #[\Override]
     public function handle(): void
     {
-        if ($this->batch()->cancelled()) {
-            // Determine if the batch has been cancelled...
+        if ($this->batch()?->cancelled() ?? true) {
+            // A pruned batch is gone, and the next maintenance run finds the same rows.
 
             return;
         }
