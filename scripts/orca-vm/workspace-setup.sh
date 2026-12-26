@@ -136,6 +136,9 @@ done
 
 log "composer install"
 composer install --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist >&2
+# An agent's artisan call during the install caches a wrong manifest, which can even stop artisan from booting.
+rm -f bootstrap/cache/packages.php bootstrap/cache/services.php
+php artisan package:discover >&2
 
 if [ ! -f .env ]; then
   cp .env.example .env
