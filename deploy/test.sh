@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Usage: deploy/test.sh          builds the image and tests the stack with it
 #        deploy/test.sh <image>  tests an existing image, whose version must be a release
-# shellcheck disable=SC2317 # wait_until calls some functions by name.
+#        deploy/test.sh <image> <released image>  also upgrades from the released image
+# shellcheck disable=SC2317,SC2329 # wait_until calls some functions by name.
 set -euo pipefail
 # Gives every scenario its own process group, so that an interrupt can stop it completely.
 set -m
@@ -9,6 +10,8 @@ set -m
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 scenarios=(install interrupted failed_upgrade upgrade single_container restore proxy)
+released="${2:-}"
+[ -z "$released" ] || scenarios+=(released_upgrade)
 prefix="seatplus-deploy-test-$$"
 work="$(mktemp -d)"
 images=()
@@ -319,6 +322,19 @@ scenario_upgrade() {
   serves "$old"
   app web read-token || fail 'the token is not readable after the rollback'
   pass "the old image and the backup of update return to $old"
+}
+
+scenario_released_upgrade() {
+  local version
+  must docker pull "$released"
+  version="$(docker run --rm "$released" cat VERSION)"
+  start "$released"
+  serves "$version"
+  set_env SEATPLUS_IMAGE "$repository:$new"
+  must ./seatplus.sh update
+  serves "$new"
+  app web read-token || fail 'the token is lost'
+  pass "the release $version upgrades to this image and keeps its data"
 }
 
 scenario_single_container() {
