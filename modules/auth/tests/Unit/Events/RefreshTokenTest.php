@@ -2,8 +2,8 @@
 
 use Illuminate\Support\Facades\Cache;
 use Seatplus\Auth\Models\CharacterUser;
-use Seatplus\Eveapi\Events\EsiScopesChanged;
 use Seatplus\Eveapi\Models\RefreshToken;
+use Seatplus\Eveapi\Services\Esi\RefreshTokenGrantService;
 
 it('forgets user permission object when a new character is added', function () {
     $user_id = $this->test_user->id;
@@ -25,11 +25,9 @@ it('forgets user permission object when a new character is added', function () {
 it('forgets user permission object when refresh_token scopes are updated', function () {
     $user_id = $this->test_user->id;
 
-    Cache::spy();
+    Cache::put("user_permissions_{$user_id}", ['cached']);
 
-    event(new EsiScopesChanged($this->test_character->character_id, ['foo', 'bar']));
+    app(RefreshTokenGrantService::class)->store($this->test_character->character_id, 'refresh', 'access', 1200, ['foo', 'bar']);
 
-    Cache::shouldHaveReceived('forget')
-        ->once()
-        ->with("user_permissions_{$user_id}");
+    expect(Cache::has("user_permissions_{$user_id}"))->toBeFalse();
 });

@@ -16,9 +16,7 @@ use Psr\Http\Message\ResponseInterface;
 use Seatplus\EsiClient\Services\UpdateRefreshTokenService;
 use Seatplus\Eveapi\Services\Esi\AccessTokenProvider;
 
-/**
- * Answers the two SSO requests of a token refresh, with access tokens that pass the real signature check.
- */
+// Signs its access tokens, so they pass esi-client's real verification.
 final class FakeCcp
 {
     private static ?OpenSSLAsymmetricKey $key = null;

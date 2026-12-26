@@ -4,6 +4,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
+use Illuminate\Cache\Events\WritingKey;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\Cache;
@@ -59,6 +60,15 @@ function storeGrant(int $characterId, string $name, array $scopes = ['public'], 
 function storedRefreshToken(int $characterId): string
 {
     return RefreshToken::findOrFail($characterId)->refresh_token;
+}
+
+function failAccessTokenWrites(): void
+{
+    Event::listen(WritingKey::class, function (WritingKey $event) {
+        if (str_starts_with($event->key, 'esi_access_token:')) {
+            throw new RedisException('went away');
+        }
+    });
 }
 
 function useOtherAppKey(): void
@@ -130,7 +140,7 @@ it('keeps the rotated refresh token and serves the caller when the cache write f
     Exceptions::fake();
     $token = FakeCcp::accessToken();
     FakeCcp::fake(function () use ($token) {
-        Cache::partialMock()->shouldReceive('put')->once()->andThrow(new RedisException('went away'));
+        failAccessTokenWrites();
 
         return FakeCcp::granted('rotated-refresh', $token);
     });
@@ -444,16 +454,42 @@ it('starts a new grant with a clean failure count', function () {
 });
 
 it('shows no token in the text of any exception', function (Closure $response) {
-    FakeCcp::fake($response);
+    // Traces print string arguments up to 15 characters, so a short token would show up.
+    $ignore_args = ini_set('zend.exception_ignore_args', '0');
+    $this->refresh_token->update(['refresh_token' => 'short-old']);
+    $access_token = FakeCcp::accessToken().'x';
+    FakeCcp::fake(fn () => $response($access_token));
 
     try {
         accessToken($this->character_id);
         $this->fail('The refresh succeeded.');
-    } catch (InvalidRefreshTokenException|RequestFailedException|EsiTransportException $exception) {
-        expect((string) $exception)->not->toContain('original-refresh')->not->toContain('eyJ');
+    } catch (InvalidRefreshTokenException|RequestFailedException|EsiTransportException|UnexpectedValueException $exception) {
+        [, $payload, $signature] = explode('.', $access_token);
+
+        expect((string) $exception)->not->toContain('short-old')
+            ->not->toContain('short-new')
+            ->not->toContain($payload)
+            ->not->toContain($signature);
+    } finally {
+        ini_set('zend.exception_ignore_args', $ignore_args);
     }
 })->with([
     'invalid grant' => [fn () => FakeCcp::rejected(400, 'invalid_grant')],
     'server error' => [fn () => FakeCcp::rejected(500, 'server_error')],
     'unreachable' => [fn () => throw new ConnectException('timed out', new Request('POST', 'token'))],
+    'failed verification' => [fn (string $access_token) => FakeCcp::granted('short-new', $access_token)],
 ]);
+
+it('drops the previous access token and still announces scopes when Redis fails during a login', function () {
+    Exceptions::fake();
+    Event::fake([EsiScopesChanged::class]);
+    storeGrant($this->character_id, 'narrow', []);
+    failAccessTokenWrites();
+    $this->mock(InvalidTokenThrottleService::class)->shouldReceive('clear')->andThrow(new RedisException('went away'));
+
+    storeGrant($this->character_id, 'wide', ['gained']);
+
+    expect(Cache::has(AccessTokenCache::key($this->character_id)))->toBeFalse()
+        ->and(storedRefreshToken($this->character_id))->toBe('wide-refresh');
+    Event::assertDispatchedTimes(EsiScopesChanged::class, 1);
+});
