@@ -71,11 +71,12 @@ it('ignores packages of another type', function () {
 });
 
 it('lists the plugins in the about command', function () {
-    installPackages($this->packages, ['acme/moon-mining' => '{"extra": {"seatplus": {"display-name": "Moon Mining"}}}']);
+    $composerJson = '{"extra": {"seatplus": {"display-name": "Moon Mining"}}}';
+    installPackages($this->packages, ['acme/moon-mining' => $composerJson, 'other/moon-mining' => $composerJson]);
 
     $this->artisan('about', ['--only' => 'seatplus_plugins'])
-        ->expectsOutputToContain('Moon Mining')
-        ->expectsOutputToContain('acme/moon-mining 1.2.0')
+        ->expectsOutputToContain('acme/moon-mining')
+        ->expectsOutputToContain('other/moon-mining')
         ->assertSuccessful();
 });
 

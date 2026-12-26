@@ -75,7 +75,7 @@ class WebServiceProvider extends ServiceProvider
         $this->addCommands();
 
         AboutCommand::add('Seatplus Plugins', fn (): array => InstalledPlugins::all()
-            ->mapWithKeys(fn (Plugin $plugin) => [$plugin->displayName => "{$plugin->name} {$plugin->version}"])
+            ->mapWithKeys(fn (Plugin $plugin) => [$plugin->name => "{$plugin->displayName} {$plugin->version}"])
             ->whenEmpty(fn (Collection $plugins) => $plugins->put('Installed', 'none'))
             ->all());
 

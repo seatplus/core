@@ -12,9 +12,12 @@ These parts stay stable for all 5.x releases:
 - page names of the form `vendor/package::Page`
 - `Seatplus\Web\Services\Sidebar\Sidebar::add()` with its parameter names
 - `Seatplus\Web\Services\Plugins\InstalledPlugins::all()` and the public properties of `Plugin`
+- the middleware `auth` and `permission:<name>`
+- creating a permission by inserting `name` and `guard_name` into the table `permissions`
+- the default layout around a page
 
-Everything else is internal and can change in any release. This includes the Vue components below `@/`, the models and
-the config files. Build your plugin against every minor release before you support it.
+Everything else is internal and can change in any release. This includes the models, the config
+files and the Vue components below `@/`, such as the `PageHeader` in the example. Build your plugin against every minor release before you support it.
 
 ## Package
 
@@ -147,7 +150,7 @@ class ExampleController
 - The part before `::` is the Composer package name, always in lower case.
 - The part after `::` is the path below `resources/js/Pages` without `.vue`. It is case-sensitive and consists of letters,
   digits, `-`, `_` and `/`.
-- An unknown or invalid name throws an error in the browser console, and the page stays empty.
+- An unknown or invalid name throws an error in the browser console, and the page does not open.
 - A name without `::` always means a page of Seatplus, so a plugin cannot replace one.
 
 `resources/js/Pages/Example/Index.vue`:
@@ -204,7 +207,8 @@ return new class extends Migration
 - Migrations are forward-only: write `up()`, never `down()`.
 - Use the query builder and no model classes, because a model can change after the migration was written.
 - Create permissions in a migration. They then appear in the control groups, where an administrator can grant them.
-  Do not merge into the config key `web.permissions`: this can hide permissions of Seatplus.
+  The config key `web.permissions` is internal.
+- Permissions are cached. Run `php artisan permission:cache-reset` after the migration.
 
 ## Uninstall command
 
@@ -220,6 +224,7 @@ namespace Acme\ExamplePlugin\Console;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\PermissionRegistrar;
 
 class Uninstall extends Command
 {
@@ -227,10 +232,11 @@ class Uninstall extends Command
 
     protected $description = 'Remove the data of the example plugin';
 
-    public function handle(): int
+    public function handle(PermissionRegistrar $permissions): int
     {
         DB::table('permissions')->where('name', 'view example plugin')->delete();
         DB::table('migrations')->where('migration', '2026_01_01_000000_create_example_plugin_permission')->delete();
+        $permissions->forgetCachedPermissions();
 
         return self::SUCCESS;
     }
@@ -239,7 +245,8 @@ class Uninstall extends Command
 
 ## Testing
 
-`assertInertia` knows the page names of installed plugins and checks that the file exists:
+`assertInertia` knows the page names of installed plugins and checks that a file exists. It is less strict than the
+browser, which only opens `.vue` files and rejects dots in the name:
 
 ```php
 $this->get('/example-plugin')->assertInertia(fn ($page) => $page->component('acme/example-plugin::Example/Index'));

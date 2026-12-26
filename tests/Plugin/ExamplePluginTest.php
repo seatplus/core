@@ -51,6 +51,7 @@ it('does not resolve a page outside the pages of the plugin', function (string $
     'absolute path' => ['/vendor/acme/example-plugin/resources/js/Pages/Example/Index', 'Invalid page name'],
     'wrong case' => ['Acme/Example-Plugin::Example/Index', 'Invalid page name'],
     'unknown page' => ['acme/example-plugin::Example/Unknown', 'Page not found'],
+    'package of another type' => ['acme/library::Index', 'Page not found'],
     'core page' => ['acme/example-plugin::Error', 'Page not found'],
 ]);
 
@@ -73,7 +74,7 @@ it('reads the metadata through Composer', function () {
         new Plugin('acme/example-plugin', '1.0.0', 'Example Plugin', 'https://example.com/docs', 'example-plugin:uninstall'),
     ]);
 
-    $this->artisan('about', ['--only' => 'seatplus_plugins'])->expectsOutputToContain('acme/example-plugin 1.0.0');
+    $this->artisan('about', ['--only' => 'seatplus_plugins'])->expectsOutputToContain('Example Plugin 1.0.0');
 });
 
 it('removes its data with the uninstall command', function () {
