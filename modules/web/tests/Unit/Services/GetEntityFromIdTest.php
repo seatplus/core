@@ -146,3 +146,20 @@ test('unknown character id', function () {
 
     expect($result)->toEqual($expected_result);
 });
+
+test('unknown corporation id without an alliance', function () {
+    // ESI leaves alliance_id out of the answer for a corporation without an alliance.
+    $corporation = (object) ['id' => 98_000_123, 'name' => 'Lone Corporation', 'category' => 'corporation'];
+
+    $esi = Mockery::mock(EsiClient::class);
+    $esi->shouldReceive('invoke')->with('post', '/universe/names/', Mockery::any(), Mockery::any(), Mockery::any())
+        ->andReturn(makeEsiRawResponse(makeEsiResult([$corporation])));
+    $esi->shouldReceive('invoke')->with('get', '/corporations/{corporation_id}/', Mockery::any())
+        ->andReturn(makeEsiRawResponse(makeEsiResult((object) ['name' => 'Lone Corporation'])));
+
+    expect((new GetEntityFromId(98_000_123))->execute($esi))->toEqual([
+        'id' => 98_000_123,
+        'corporation_id' => 98_000_123,
+        'name' => 'Lone Corporation',
+    ]);
+});
