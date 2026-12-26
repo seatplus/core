@@ -5,7 +5,7 @@ set -euo pipefail
 log() { printf 'workspace-setup: %s\n' "$*" >&2; }
 
 if [ "${ORCA_SETUP_FORCE:-}" != "1" ] && [ ! -f /etc/sandbox-persistent.sh ]; then
-  log "not inside a Docker Sandbox VM, nothing installed: run composer install and npm install, and give .env its own DB_DATABASE, REDIS_PREFIX and HORIZON_PREFIX"
+  log "not inside a Docker Sandbox VM, nothing installed: run composer install and npm ci, and give .env its own DB_DATABASE, REDIS_PREFIX and HORIZON_PREFIX"
   exit 0
 fi
 
@@ -124,8 +124,7 @@ ensure_php
 ensure_composer
 ensure_node
 ensure_services
-# The unprefixed databases are pinned by the phpunit.xml of core and the polyrepo packages.
-ensure_databases "${databases[@]}" laravel laravel_auth laravel_eveapi laravel_web
+ensure_databases "${databases[@]}"
 exec 9>&-
 
 # Installing through a symlink from an older worktree would rewrite the primary checkout.
@@ -146,15 +145,10 @@ if ! grep -q '^APP_KEY=.\+' .env; then
   php artisan key:generate --ansi >&2
 fi
 
-# The web package's frontend (package.json, vite/tailwind configs, resources/)
-# is published into core, not committed.
-log "publishing web package assets"
-php artisan vendor:publish --tag=web-static --force >&2
-php artisan vendor:publish --tag=web --force >&2
 php artisan wayfinder:generate >&2
 
-log "npm install"
-npm install --no-audit --no-fund >&2
+log "npm ci"
+npm ci --no-audit --no-fund >&2
 
 log "npm run build"
 npm run build >&2
