@@ -30,9 +30,12 @@ namespace Seatplus\Eveapi\Commands;
 
 use Exception;
 use Illuminate\Console\Command;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 use Seatplus\Eveapi\Models\BatchUpdate;
+use Seatplus\Eveapi\Services\Cache\PrefixedRedisStore;
 
 class ClearCache extends Command
 {
@@ -48,15 +51,17 @@ class ClearCache extends Command
      *
      * @var string
      */
-    protected $description = 'Clear caches used by SeAT plus.';
+    protected $description = 'Reset SeAT plus: remove all caches, waiting jobs, locks, batches and Horizon data.';
 
     public function handle(): void
     {
+        $this->ensureRedisKeysArePrefixed();
+
         $this->line('SeAT plus Cache Clearing Tool');
         $this->line('');
 
         if (! $this->option('force')) {
-            $choice = $this->choice('Are you sure you want to clear ALL caches (file/redis)?', ['yes', 'no'], 'yes');
+            $choice = $this->choice('This is a full reset: it removes all caches, waiting jobs, locks and Horizon data. Continue?', ['yes', 'no'], 'yes');
 
             if ($choice === 'no') {
                 $this->warn('Exiting without clearing cache');
@@ -79,7 +84,9 @@ class ClearCache extends Command
         $this->info('Clearing the Redis Cache');
 
         try {
-            cache()->store('redis')->flush();
+            foreach ($this->redisConnections() as $name) {
+                new PrefixedRedisStore(app('redis'), '', $name)->flush();
+            }
         } catch (Exception $exception) {
             $this->error('Failed to clear the Redis Cache. Error: '.$exception->getMessage());
         }
@@ -95,15 +102,25 @@ class ClearCache extends Command
     private function cleanupBatchUpdate(): void
     {
         $this->info('cleanup pending batch updates');
-        // Batches in flight keep their entry, because their queued jobs still finish it.
-        BatchUpdate::query()
-            ->pending()
-            ->whereNotExists(
-                DB::table('job_batches')
-                    ->whereColumn('job_batches.id', 'batch_updates.batch_id')
-                    ->whereNull('finished_at')
-                    ->whereNull('cancelled_at')
-            )
-            ->delete();
+        DB::table('job_batches')->truncate();
+        // A failed dispatch leaves a row that never started.
+        BatchUpdate::query()->whereNull('finished_at')->delete();
+    }
+
+    private function ensureRedisKeysArePrefixed(): void
+    {
+        foreach ($this->redisConnections() as $name) {
+            $prefix = config("database.redis.{$name}.options.prefix") ?? config('database.redis.options.prefix');
+
+            if (blank($prefix)) {
+                throw new RuntimeException("REDIS_PREFIX is empty for the connection [{$name}], so the keys of other applications cannot be told apart. Nothing was cleared.");
+            }
+        }
+    }
+
+    /** @return list<string> */
+    private function redisConnections(): array
+    {
+        return array_keys(Arr::except(config()->array('database.redis'), ['client', 'options', 'clusters']));
     }
 }
