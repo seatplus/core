@@ -38,8 +38,8 @@ class ObservationController extends Controller
             // Group the has/orHas so the affiliation constraint below ANDs against the whole OR-pair,
             // not just the alliance arm (boolean precedence).
             ->where(fn (Builder $query) => $query->has('ssoScopes')->orHas('alliance.ssoScopes'))
-            ->when(
-                ! $user->can('superuser'),
+            ->unless(
+                $user->can('superuser'),
                 fn (Builder $query) => (new GetAffiliatedIds($user))->constrainToAffiliated(
                     query: $query,
                     column: 'corporation_infos.corporation_id',

@@ -1,7 +1,7 @@
 <template>
   <div ref="unknownIdRef">
     <div 
-      v-if="isComplete" 
+      v-if="name" 
       :class="tailwindClass"
     >
       {{ name }}
@@ -11,8 +11,7 @@
 
 <script setup>
 import {onMounted, onUnmounted, ref} from "vue";
-import { getJson } from "@/Functions/http";
-import { getEntityFromId } from "@/actions/Seatplus/Web/Http/Controllers/Shared/HelperController";
+import { resolveEntity } from "@/Functions/resolveEntity";
 
 const props = defineProps({
     id: {
@@ -39,13 +38,10 @@ const fetch = async () => {
 
     isLoading.value = true
 
-    await getJson(getEntityFromId.url(props.id))
-        .then(result => {
-            name.value = result.name
-            isComplete.value = true
-        })
-        .catch(error => console.log(error));
+    const entity = await resolveEntity(props.id)
 
+    name.value = entity?.name ?? String(props.id)
+    isComplete.value = Boolean(entity)
     isLoading.value = false
 }
 

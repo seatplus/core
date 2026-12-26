@@ -60,6 +60,31 @@ it('a recruiter impersonates an applicant from the application review and stops 
     $page->assertSee('User Application');
 })->with(['desktop', 'iphone']);
 
+it('stops impersonating while the success toast is still visible', function (string $device) {
+    $character = actingAsCharacter();
+    userOfCharacter($character->character_id)->givePermissionTo(Permission::findOrCreate('superuser'));
+    makeOnboardedUser('Jane Target');
+    cache()->flush();
+
+    $settingsPath = route('server.settings', absolute: false);
+
+    $page = deviceVisit($device, $settingsPath);
+    $page->assertSee('Jane Target');
+    $page->click('li:has-text("Jane Target") button:has-text("Impersonate")');
+    // The entering toast slides in, so its position only counts once that has finished.
+    waitUntil($page, "document.querySelector('[data-test=impersonating-banner]') !== null && document.querySelector('[data-test=toast]')?.getAnimations().length === 0", 4000);
+    // Read once: assertScript would retry until the toast is gone.
+    $gap = $page->script("document.querySelector('[data-test=impersonating-banner]').getBoundingClientRect().top - document.querySelector('[data-test=toast]').getBoundingClientRect().bottom");
+    expect($gap)->toBeGreaterThanOrEqual(0);
+    snap($page, "impersonation-toast-{$device}");
+
+    $page->assertVisible('@toast');
+    $page->click('button:has-text("Stop")');
+    waitUntil($page, "location.pathname === '{$settingsPath}' && document.querySelector('[data-test=impersonating-banner]') === null", 4000);
+    // The start toast lives for 10 seconds, so it still being here proves the click did not wait for it.
+    $page->assertScript("[...document.querySelectorAll('[data-test=toast]')].some((toast) => toast.textContent.includes('Impersonating Jane Target'))");
+})->with(['desktop', 'iphone']);
+
 it('navigating to the start urls does not impersonate', function () {
     $character = actingAsCharacter();
     userOfCharacter($character->character_id)->givePermissionTo(Permission::findOrCreate('superuser'));

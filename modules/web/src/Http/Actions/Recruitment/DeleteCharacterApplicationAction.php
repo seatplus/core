@@ -7,7 +7,7 @@ use Seatplus\Eveapi\Models\Character\CharacterInfo;
 
 class DeleteCharacterApplicationAction
 {
-    private User $user;
+    private readonly User $user;
 
     private int $character_id;
 

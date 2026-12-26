@@ -43,7 +43,7 @@ abstract class TestCase extends OrchestraTestCase
         Model::shouldBeStrict();
 
         cache()->flush();
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        resolve(PermissionRegistrar::class)->forgetCachedPermissions();
         Factory::guessFactoryNamesUsing(
             fn (string $modelName) => match (true) {
                 Str::startsWith($modelName, 'Seatplus\Auth') => 'Seatplus\\Auth\\Database\\Factories\\'.class_basename($modelName).'Factory',

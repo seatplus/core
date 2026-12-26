@@ -28,8 +28,8 @@ class DenyApplicationController
 
         abort_unless($can_moderate, 403, 'You are not allowed to moderate this role');
 
-        app(DenyAction::class)->execute($role_id, $user_id);
+        resolve(DenyAction::class)->execute($role_id, $user_id);
 
-        return redirect()->back();
+        return back();
     }
 }

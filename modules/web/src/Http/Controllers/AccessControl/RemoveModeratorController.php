@@ -33,6 +33,6 @@ class RemoveModeratorController extends Controller
         /** @var OnRequestRoleService|ManualRoleService|OptInRoleService $roleService */
         $roleService->setModerator(User::findOrFail($user_id), false);
 
-        return redirect()->back()->with('success', 'Moderator removed');
+        return back()->with('success', 'Moderator removed');
     }
 }

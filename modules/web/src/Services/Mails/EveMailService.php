@@ -26,8 +26,8 @@
 
 namespace Seatplus\Web\Services\Mails;
 
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
 use Seatplus\EsiClient\EsiClient;
 use Seatplus\Eveapi\Models\Mail\Mail;
@@ -88,7 +88,7 @@ class EveMailService
         return [
             'from' => $this->getSender($message[1]),
             'recipients' => $this->getRecipients($message[3]),
-            'timestamp' => Carbon::createFromFormat('Y.m.d H:i', Str::after($message[2], 'Sent: ')),
+            'timestamp' => Date::createFromFormat('Y.m.d H:i', Str::after($message[2], 'Sent: ')),
             'subject' => $message[0],
             'body' => $message[4],
         ];

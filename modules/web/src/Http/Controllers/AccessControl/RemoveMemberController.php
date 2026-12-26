@@ -42,6 +42,6 @@ class RemoveMemberController extends Controller
 
         $roleService->handleMembers();
 
-        return redirect()->back();
+        return back();
     }
 }

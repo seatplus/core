@@ -37,7 +37,7 @@ beforeEach(function () {
 function review(TestCase $case, User $reviewer, Application $application, string $decision): void
 {
     $case->actingAs($reviewer);
-    app(ReviewApplicationAction::class)->execute($application, $decision, $decision === 'rejected' ? 'not a fit' : null);
+    resolve(ReviewApplicationAction::class)->execute($application, $decision, $decision === 'rejected' ? 'not a fit' : null);
 }
 
 it('keeps the application open after the first of two rounds is approved', function () {

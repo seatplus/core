@@ -26,12 +26,18 @@
 
 namespace Seatplus\Web\Http\Controllers\Shared;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Seatplus\EsiClient\EsiClient;
+use Seatplus\EsiClient\Exceptions\EsiClientException;
+use Seatplus\EsiClient\Exceptions\EsiErrorLimitedException;
+use Seatplus\EsiClient\Exceptions\EsiRateLimitedException;
+use Seatplus\EsiClient\Exceptions\RequestFailedException;
 use Seatplus\Eveapi\Models\RefreshToken;
 use Seatplus\Eveapi\Models\Universe\Category;
 use Seatplus\Eveapi\Models\Universe\Group;
@@ -43,9 +49,13 @@ use Seatplus\Web\Services\SearchService;
 
 class HelperController extends Controller
 {
-    public function getEntityFromId(EsiClient $esi, int $id): array
+    public function getEntityFromId(EsiClient $esi, int $id): array|JsonResponse
     {
-        return (new GetEntityFromId($id))->execute($esi);
+        try {
+            return (new GetEntityFromId($id))->execute($esi);
+        } catch (EsiClientException $exception) {
+            return $this->esiFailureResponse($exception, $id);
+        }
     }
 
     public function token(): int
@@ -64,7 +74,7 @@ class HelperController extends Controller
 
         $token = $this->getEsiSearchToken();
 
-        throw_if(! $token, new \Exception('No ESI Search Token found, at least one character needs to have the scope esi-search.search_structures.v1'));
+        throw_if(! $token, \Exception::class, 'No ESI Search Token found, at least one character needs to have the scope esi-search.search_structures.v1');
 
         $ids = (new SearchService)->execute($esi, $token, $validated_data['categories'], $validated_data['search']);
 
@@ -122,5 +132,32 @@ class HelperController extends Controller
     private function getEsiSearchToken(): ?RefreshToken
     {
         return SearchService::getTokenFromCurrentUser();
+    }
+
+    private function esiFailureResponse(EsiClientException $exception, int $id): JsonResponse
+    {
+        $is_rejected = $exception instanceof RequestFailedException && $exception->getCode() < 500;
+        $status = $is_rejected ? Response::HTTP_BAD_GATEWAY : Response::HTTP_SERVICE_UNAVAILABLE;
+
+        // One page resolves dozens of ids, so an ESI outage would flood the log.
+        RateLimiter::attempt(
+            "resolve_id_failure_logged:{$status}",
+            maxAttempts: 1,
+            callback: fn () => logger()->warning('ESI could not resolve an id', [
+                'id' => $id,
+                'exception' => $exception::class,
+                'code' => $exception->getCode(),
+                'message' => $exception->getMessage(),
+            ]),
+            decaySeconds: 300,
+        );
+
+        $is_limited = $exception instanceof EsiRateLimitedException || $exception instanceof EsiErrorLimitedException;
+
+        return response()->json(
+            ['message' => 'ESI could not resolve this id.'],
+            $status,
+            $is_limited ? ['Retry-After' => $exception->retryAfter] : [],
+        );
     }
 }

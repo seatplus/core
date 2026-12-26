@@ -15,7 +15,7 @@ class PerformanceController extends Controller
             'data' => Inertia::defer(
                 fn () => BatchStatistic::query()
                     ->whereNotNull('finished_at')
-                    ->orderBy('finished_at', 'desc')
+                    ->latest('finished_at')
                     ->get()
             ),
         ]);

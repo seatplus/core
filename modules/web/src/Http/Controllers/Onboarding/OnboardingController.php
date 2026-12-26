@@ -77,6 +77,6 @@ class OnboardingController extends Controller
             'user_id' => auth()->user()->getAuthIdentifier(),
         ]);
 
-        return redirect()->route('home');
+        return to_route('home');
     }
 }

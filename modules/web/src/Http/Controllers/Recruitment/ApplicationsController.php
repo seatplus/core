@@ -131,7 +131,7 @@ class ApplicationsController extends Controller
     {
         $request->validate([
             'decision' => ['required', Rule::in(['rejected', 'accepted'])],
-            'explanation' => 'required_if:decision,rejected',
+            'explanation' => ['required_if:decision,rejected'],
         ]);
 
         $application = Application::findOrFail($application_id);
@@ -143,7 +143,7 @@ class ApplicationsController extends Controller
             fn (Application $member) => $action->execute($member, $request->get('decision'), $request->get('explanation')),
         );
 
-        return redirect()->route('recruitment.reviews')
+        return to_route('recruitment.reviews')
             ->with('success', sprintf('%s %s', match ($application->applicationable_type) {
                 User::class => 'User',
                 CharacterInfo::class => 'Character',

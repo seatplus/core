@@ -20,7 +20,7 @@ it('builds resolvable skills and a wired contacts prop per inspected character',
     $character = CharacterInfo::factory()->create();
     $skill = Skill::factory()->create(['character_id' => $character->character_id]);
 
-    $props = app(CharacterInspectionScrollProps::class)->build([(int) $character->character_id], request());
+    $props = resolve(CharacterInspectionScrollProps::class)->build([(int) $character->character_id], request());
 
     expect($props)->toHaveKeys(['skills', 'skillQueue', 'contacts', 'mailHeaders'])
         ->and($props['contacts'])->toBeInstanceOf(DeferProp::class);
@@ -39,7 +39,7 @@ it('builds a paginated corporation-history scroll prop per inspected character',
     $character = CharacterInfo::factory()->create();
     $history = CorporationHistory::factory()->create(['character_id' => $character->character_id]);
 
-    $props = app(CharacterInspectionScrollProps::class)->build([(int) $character->character_id], request());
+    $props = resolve(CharacterInspectionScrollProps::class)->build([(int) $character->character_id], request());
 
     $key = "corporation_history_{$character->character_id}";
 
@@ -72,7 +72,7 @@ it('builds an all-contracts scroll prop and a watchlist-filtered one per inspect
 
     $watchlist = ['categories' => [$category->category_id]];
 
-    $props = app(CharacterInspectionScrollProps::class)->build([(int) $character->character_id], request(), $watchlist);
+    $props = resolve(CharacterInspectionScrollProps::class)->build([(int) $character->character_id], request(), $watchlist);
 
     $allKey = "contracts_{$character->character_id}";
     $watchlistKey = "watchlist_contracts_{$character->character_id}";
@@ -88,7 +88,7 @@ it('builds an all-contracts scroll prop and a watchlist-filtered one per inspect
 it('omits the watchlist-contracts prop when the posting has no watchlist', function () {
     $character = CharacterInfo::factory()->create();
 
-    $props = app(CharacterInspectionScrollProps::class)->build([(int) $character->character_id], request());
+    $props = resolve(CharacterInspectionScrollProps::class)->build([(int) $character->character_id], request());
 
     expect($props)->toHaveKey("contracts_{$character->character_id}")
         ->and($props)->not->toHaveKey("watchlist_contracts_{$character->character_id}");

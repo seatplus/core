@@ -33,7 +33,7 @@ use Seatplus\Web\Services\Recruitment\ApplicationGroupService;
 
 class HandleApplicationAction
 {
-    private User $user;
+    private readonly User $user;
 
     private ?int $corporation_id = null;
 
@@ -73,7 +73,7 @@ class HandleApplicationAction
             $ids = [Arr::get($data, 'character_id')];
         }
 
-        return array_map('intval', array_values(array_filter($ids)));
+        return array_map(intval(...), array_values(array_filter($ids)));
     }
 
     private function handleUserApplication(): void

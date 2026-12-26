@@ -34,7 +34,7 @@ class SidebarEntries
 {
     private const string CATEGORY_ACCESS_CONTROL = 'Access Control';
 
-    private array $sidebar;
+    private readonly array $sidebar;
 
     private readonly SidebarPermissionChecker $permissionChecker;
 

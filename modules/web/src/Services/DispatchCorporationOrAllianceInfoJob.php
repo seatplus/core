@@ -35,8 +35,8 @@ class DispatchCorporationOrAllianceInfoJob
     public function handle(string $type, int $id): void
     {
         match ($type) {
-            AllianceInfo::class => AllianceInfoJob::dispatchSync($id),
-            default => CorporationInfoJob::dispatchSync($id),
+            AllianceInfo::class => dispatch_sync(new AllianceInfoJob($id)),
+            default => dispatch_sync(new CorporationInfoJob($id)),
         };
     }
 }

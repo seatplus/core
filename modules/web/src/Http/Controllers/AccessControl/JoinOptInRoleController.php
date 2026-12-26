@@ -25,10 +25,10 @@ class JoinOptInRoleController
         /** @var User $user */
         $user = auth()->user();
 
-        app(JoinAction::class)->execute($role_id, $user->id);
+        resolve(JoinAction::class)->execute($role_id, $user->id);
 
         $this->baseRoleService->for($role_id)->handleMembers();
 
-        return redirect()->back();
+        return back();
     }
 }

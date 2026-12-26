@@ -35,8 +35,7 @@ class DeleteControlGroupController extends Controller
     {
         Role::findById($role_id)->delete();
 
-        return redirect()
-            ->route('acl.groups')
+        return to_route('acl.groups')
             ->with('success', 'Access control group deleted');
     }
 }
