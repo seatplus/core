@@ -30,3 +30,32 @@ worktree:
     # NB: teammates whose install pulls seatplus/* from Packagist have no
     # /packages dir; a missing symlink target is only relevant to local checkouts.
     - packages
+
+# ── Per-workspace environment: Docker Sandbox (sbx) ──────────────────────────
+# One sbx microVM per project, shared by all its workspaces; Orca connects over
+# direct SSH. Vendored from the "Docker Sandbox Recipes" Orca plugin so the
+# recipe is versioned with the repo and `orca vm recipe doctor` can validate it;
+# see scripts/orca-vm/sbx-common.sh for provenance and the local changes.
+#
+# One-time host prerequisites (not in any file, nothing secret is committed):
+#   sbx login && sbx policy init balanced
+#   sbx secret set github --sandbox orca-p-<id> --command 'gh auth token'
+#     → push access via the sbx credential proxy; <id> is printed by `sbx ls`.
+#   Claude: `/login` once inside a sandboxed session (or `sbx secret set anthropic`).
+environmentRecipes:
+  - id: sbx-project-sandbox
+    name: Docker Sandbox (project-shared)
+    create: ./scripts/orca-vm/sbx-create.sh
+    suspend: ./scripts/orca-vm/sbx-suspend.sh
+    resume: ./scripts/orca-vm/sbx-resume.sh
+    destroy: ./scripts/orca-vm/sbx-destroy.sh
+    timeoutSeconds:
+      create: 1800
+      resume: 600
+      destroy: 300
+
+scripts:
+  # Runs in every new workspace. A no-op for local worktrees (deps are
+  # symlink-shared above); inside the sandbox it installs PHP 8.5, Composer and
+  # Node and assembles the app the way CI's "Browser (vs core)" job does.
+  setup: ./scripts/orca-vm/workspace-setup.sh
