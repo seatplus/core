@@ -2,7 +2,7 @@ name: Browser
 
 on:
   push:
-    branches: [ "5.x" ]
+    branches: [ "main" ]
   pull_request:
   workflow_dispatch:
 
@@ -24,7 +24,7 @@ jobs:
       DB_CONNECTION: pgsql
       DB_HOST: 127.0.0.1
       DB_PORT: 5432
-      DB_DATABASE: laravel
+      DB_DATABASE: seatplus_test
       DB_USERNAME: seatplus
       DB_PASSWORD: secret
       REDIS_HOST: 127.0.0.1
@@ -34,13 +34,13 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_DB: laravel
+          POSTGRES_DB: seatplus_test
           POSTGRES_USER: seatplus
           POSTGRES_PASSWORD: secret
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U seatplus -d laravel"
+          --health-cmd "pg_isready -U seatplus -d seatplus_test"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -56,8 +56,6 @@ jobs:
           --health-retries 5
 
     steps:
-      # Packages come from Packagist (composer), not submodules — a plain checkout
-      # + composer install assembles the whole app.
       - uses: actions/checkout@v7
 
       - name: Setup PHP
@@ -75,48 +73,22 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
-      # The web package's frontend (package.json, vite/tailwind/postcss configs,
-      # resources/js, css) is published into core, not committed.
-      # `wayfinder:generate` is what produces @/actions and @/routes. It has to run
-      # here, on the php-equipped runner: the vite build no longer generates it (the
-      # production node container has no php binary — seatplus/web#1678), so this is
-      # the same step base-app gets from core's post-update-cmd.
-      - name: Publish web package assets
-        run: |
-          php artisan vendor:publish --tag=web-static --force
-          php artisan vendor:publish --tag=web --force
-          php artisan wayfinder:generate
-
-      # Browser tests are authored in the web package and shipped in its dist;
-      # run them here against the assembled app (no-op until web ships tests/Browser).
-      - name: Pull in web-owned browser tests
-        run: |
-          if [ -d vendor/seatplus/web/tests/Browser ]; then
-            mkdir -p tests/Browser/web
-            cp -R vendor/seatplus/web/tests/Browser/. tests/Browser/web/
-          fi
+      - name: Generate Wayfinder routes
+        run: php artisan wayfinder:generate
 
       - name: Setup Node
         uses: actions/setup-node@v6
         with:
           node-version: '22'
 
-      # TODO(seatplus/web#1678): unlike regression.yml this job installs from the committed
-      # lock, which still pins web 5.0.1 — a package.json with neither a `playwright`
-      # dependency nor a `playwright:install` script, so CI has to supply the driver itself.
-      # web 5.1.0 adds both. The moment the lock bump (#241) lands, drop the ad hoc install
-      # in favour of `npm run playwright:install` as regression.yml already does: from then
-      # on installing playwright here overrides web's exact pin.
-      - name: Install npm dependencies + Playwright driver
-        run: |
-          npm install
-          npm install --save-dev playwright
+      - name: Install npm dependencies
+        run: npm ci
 
       - name: Build assets
         run: npm run build
 
       - name: Install Playwright browser (chromium + system deps)
-        run: npx playwright install --with-deps chromium
+        run: npm run playwright:install
 
       - name: Run browser smoke tests
         run: vendor/bin/pest tests/Browser --no-coverage
