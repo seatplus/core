@@ -1,0 +1,39 @@
+#!/bin/sh
+set -eu
+
+fail() {
+  echo "seatplus: $*" >&2
+  exit 1
+}
+
+role="${1:-web}"
+case "$role" in
+  web | horizon | scheduler | migrate) [ $# -eq 0 ] || shift ;;
+  *) exec "$@" ;;
+esac
+
+# Never generated here: a new key would make every encrypted token unreadable.
+[ -n "${APP_KEY:-}" ] || fail 'APP_KEY is not set. Create one with "php artisan key:generate --show" and keep a backup.'
+
+for directory in app/public framework/cache/data framework/sessions logs; do
+  if ! mkdir -p "storage/$directory" || [ ! -w "storage/$directory" ]; then
+    fail "$PWD/storage/$directory must be writable for uid $(id -u)."
+  fi
+done
+
+# A restarted container still has the caches of its previous run.
+rm -rf /tmp/seatplus
+mkdir -m 700 /tmp/seatplus
+echo "$role" >/tmp/seatplus/role
+cp -R bootstrap/views /tmp/seatplus/views
+
+php artisan config:cache
+php artisan route:cache
+
+case "$role" in
+  # The start scripts of the base image are skipped, because the Dockerfile has rendered the nginx config.
+  web) exec /init "$@" ;;
+  horizon) exec php artisan horizon "$@" ;;
+  scheduler) exec php artisan schedule:work "$@" ;;
+  migrate) exec php artisan migrate --force "$@" ;;
+esac
