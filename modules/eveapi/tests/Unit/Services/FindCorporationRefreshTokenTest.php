@@ -1,6 +1,10 @@
 <?php
 
+use Illuminate\Support\Facades\Event;
+use Seatplus\Eveapi\Models\Character\CharacterAffiliation;
+use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Character\CharacterRole;
+use Seatplus\Eveapi\Models\RefreshToken;
 use Seatplus\Eveapi\Services\FindCorporationRefreshToken;
 
 it('returns no RefreshToken if character has no role', function () {
@@ -52,4 +56,33 @@ it('returns null when no token has the required scope', function () {
     );
 
     expect($refreshToken)->toBeNull();
+});
+
+it('loads only the token it returns', function () {
+    $scope = 'esi-corporations.track_members.v1';
+    $corporationId = $this->test_character->corporation_id;
+    $characters = Event::fakeFor(fn () => CharacterInfo::factory()->count(4)->create());
+    $characterIds = $characters->pluck('character_id');
+    CharacterAffiliation::query()->whereIn('character_id', $characterIds)->update(['corporation_id' => $corporationId]);
+    RefreshToken::query()->update(['scopes' => json_encode([$scope])]);
+    $director = $characterIds->last();
+    CharacterRole::query()->updateOrCreate(['character_id' => $director], ['roles' => ['Director']]);
+
+    $loaded = [];
+    RefreshToken::retrieved(function (RefreshToken $token) use (&$loaded) {
+        $loaded[] = $token->character_id;
+    });
+
+    expect((new FindCorporationRefreshToken)($corporationId, $scope, ['Accountant', 'Junior_Accountant'])->character_id)->toBe($director)
+        ->and($loaded)->toBe([$director]);
+});
+
+it('ignores tokens of other corporations and deleted tokens', function () {
+    $scope = 'esi-corporations.track_members.v1';
+    $corporationId = $this->test_character->corporation_id;
+    Event::fakeFor(fn () => CharacterInfo::factory()->create());
+    RefreshToken::query()->update(['scopes' => json_encode([$scope])]);
+    $this->test_character->refreshToken->delete();
+
+    expect((new FindCorporationRefreshToken)($corporationId, $scope, []))->toBeNull();
 });
