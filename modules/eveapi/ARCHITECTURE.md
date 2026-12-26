@@ -235,7 +235,7 @@ The lock lasts 30 seconds and a caller waits up to 20 seconds for it. The two SS
 
 | Failure | Behaviour |
 |---|---|
-| Lock timeout in a job | the job is released for 10 seconds, which does not count as a failure; a job run with `dispatchSync()` throws instead |
+| Lock timeout in a job | the job is released for 10 seconds, which does not count as a failure |
 | Lock timeout during a login | the grant is stored without the lock |
 | No token, or a deleted one | `InvalidRefreshTokenException` without a request to CCP |
 | `invalid_grant` | `InvalidRefreshTokenException`; after 5 failures within 5 minutes `EsiJob` deletes the token, if it is still the rejected one |
