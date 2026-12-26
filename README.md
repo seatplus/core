@@ -42,6 +42,13 @@ php artisan serve
 php artisan horizon
 ```
 
+A database created before the 5.2 baseline cannot be migrated: `php artisan migrate` stops with
+`Duplicate table: … already exists`. Recreate it. This deletes all its data:
+
+```bash
+php artisan migrate:fresh && php artisan permission:cache-reset
+```
+
 EVE SSO needs an application from <https://developers.eveonline.com>. Its callback URL is
 `EVE_CALLBACK_URL`.
 
@@ -65,3 +72,7 @@ npm run playwright:install    # once
 php artisan wayfinder:generate && npm run build
 composer browser              # or browser:debug to watch it
 ```
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the rules on migrations, commits and pull requests.

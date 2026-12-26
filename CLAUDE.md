@@ -43,8 +43,7 @@ constraint in both places (`vendor/bin/monorepo-builder validate` compares them)
 
 ## Workflow
 
-- Work on a topic branch and open a PR with `gh pr create --base main`. Never commit to `main` directly.
-- Use small conventional commits (`fix(auth): …`).
+- Follow [CONTRIBUTING.md](CONTRIBUTING.md) for commits, PRs, migrations and post-upgrade tasks. Never commit to `main` directly.
 - CI (`.github/workflows/ci.yml`) calls the composer scripts and `scripts/test.sh`, so a check that passes locally is the check CI runs. The job `ci` fails unless every other check passed.
 - Activate the matching skill in `.claude/skills/` and use Boost `search-docs` before changing code.
 
@@ -54,7 +53,7 @@ constraint in both places (`vendor/bin/monorepo-builder validate` compares them)
 - Comments are at most one line and explain *why*, never *what*. This also holds for YAML, Dockerfiles and Bash. Use PHPDoc only for types PHPStan needs.
 - Much code uses snake_case local variables. Follow the file you are in; do not mass-reformat.
 - Declare the type arguments of generic return types, e.g. `@return MorphMany<Contact, $this>`. Without them other modules only see `Model`.
-- Migrations are forward-only: write `up()`, never `down()`. Recovery is a new migration or a backup.
+- Before you write a migration, read the [rules](CONTRIBUTING.md#migrations): database only, no `down()`, never edit a released one.
 - Never put tokens or secrets in logs, plaintext cache or test output.
 
 ## Configuration
