@@ -8,6 +8,8 @@ const toasts = useToasts()
 
 const visible = toasts.visibleToasts
 
+// On small screens the impersonating banner sits at the bottom, so the toasts stack above it.
+const isImpersonating = computed(() => Boolean(usePage().props.user?.data?.impersonating))
 
 // get flash messages from the server
 const flashMessages = computed(() => {
@@ -42,7 +44,10 @@ const handleFlashMessages = async (flash) => {
 </script>
 
 <template>
-  <div class="fixed inset-0 flex items-end justify-center px-4 py-6 pointer-events-none sm:p-6 sm:items-start sm:justify-end">
+  <div
+    class="fixed inset-0 flex items-end justify-center px-4 pt-6 pointer-events-none sm:p-6 sm:items-start sm:justify-end"
+    :class="isImpersonating ? 'pb-24' : 'pb-6'"
+  >
     <div class="max-w-sm w-full">
       <transition-group
         tag="div"
