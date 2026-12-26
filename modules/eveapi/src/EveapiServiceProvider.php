@@ -68,10 +68,13 @@ use Seatplus\Eveapi\Observers\TypeObserver;
 use Seatplus\Eveapi\Services\Cache\PrefixedRedisStore;
 use Seatplus\Eveapi\Services\Character\RefreshCharacterAffiliationsService;
 use Seatplus\Eveapi\Services\Esi\RecordingEsiClient;
+use Seatplus\Eveapi\Services\Jobs\ReleaseDeadBatchesService;
 use Seatplus\Eveapi\Services\SeatplusVersion;
 
 class EveapiServiceProvider extends ServiceProvider
 {
+    public const array QUEUES = ['high', 'medium', 'low', 'default'];
+
     public function boot(): void
     {
         $version = SeatplusVersion::current();
@@ -176,7 +179,7 @@ class EveapiServiceProvider extends ServiceProvider
             'local' => [
                 'seatplus-workers' => [
                     'connection' => 'redis',
-                    'queue' => ['high', 'medium', 'low', 'default'],
+                    'queue' => self::QUEUES,
                     'balance' => false,
                     'processes' => config('eveapi.config.queue.workers'),
                     'block_for' => 5,
@@ -190,7 +193,7 @@ class EveapiServiceProvider extends ServiceProvider
             'production' => [
                 'seatplus-workers' => [
                     'connection' => 'redis',
-                    'queue' => ['high', 'medium', 'low', 'default'],
+                    'queue' => self::QUEUES,
                     'balance' => 'auto',
                     'minProcesses' => 1,
                     'maxProcesses' => config('eveapi.config.queue.workers'),
@@ -276,6 +279,7 @@ class EveapiServiceProvider extends ServiceProvider
 
             // Cleanup Batches Table
             $schedule->command('queue:prune-batches')->daily();
+            $schedule->call(new ReleaseDeadBatchesService)->name(ReleaseDeadBatchesService::class)->daily();
         });
     }
 

@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 
 /**
@@ -38,6 +39,19 @@ class BatchUpdate extends Model
     protected function pending(Builder $query): void
     {
         $query->whereNotNull('started_at')->whereNull('finished_at');
+    }
+
+    /** @param Builder<self> $query */
+    #[Scope]
+    protected function orphaned(Builder $query): void
+    {
+        $query->pending()
+            ->whereNotExists(
+                DB::table('job_batches')
+                    ->whereColumn('job_batches.id', 'batch_updates.batch_id')
+                    ->whereNull('finished_at')
+                    ->whereNull('cancelled_at')
+            );
     }
 
     #[Scope]
