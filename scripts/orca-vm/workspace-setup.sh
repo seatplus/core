@@ -1,27 +1,11 @@
 #!/usr/bin/env bash
-# orca.yaml `scripts.setup`: makes a fresh workspace checkout bootable.
-#
-# Orca runs this for EVERY workspace, local worktrees included. Local worktrees
-# already get vendor/, node_modules/ and public/build symlink-shared from the
-# primary checkout (orca.yaml `worktree.sharedDirectories`), and running
-# composer/npm there would rewrite the primary's shared vendor/. So outside a
-# Docker Sandbox (sbx) VM this is a deliberate no-op.
-#
-# Inside a Docker Sandbox VM it mirrors CI's "Browser (vs core)" job:
-#   1. toolchain, idempotent: PHP 8.5 (packages.sury.org; Debian 13 only ships
-#      8.4) with the extensions CI uses, Composer (checksum-verified), Node+npm
-#   2. composer install, .env + APP_KEY, publish the web package's frontend,
-#      wayfinder:generate, npm install
-# The sandbox recipe (a host-local Orca plugin, not in this repo) must allow
-# egress to packages.sury.org, getcomposer.org, repo.packagist.org,
-# api.github.com, codeload.github.com, objects.githubusercontent.com and
-# registry.npmjs.org.
+# Orca runs this in every new worktree; it mirrors CI's "Browser (vs core)" job.
 set -euo pipefail
 
 log() { printf 'workspace-setup: %s\n' "$*" >&2; }
 
 if [ "${ORCA_SETUP_FORCE:-}" != "1" ] && [ ! -f /etc/sandbox-persistent.sh ]; then
-  log "not inside a Docker Sandbox VM; nothing to do (local worktrees share deps via orca.yaml)"
+  log "not inside a Docker Sandbox VM, nothing installed: run composer install and npm install, and give .env its own DB_DATABASE, REDIS_PREFIX and HORIZON_PREFIX"
   exit 0
 fi
 
@@ -84,11 +68,72 @@ ensure_node() {
   apt_install nodejs npm
 }
 
+# "unless-stopped" brings the services back when the sandbox restarts.
+ensure_container() {
+  local name="$1"
+  shift
+  if docker container inspect "$name" >/dev/null 2>&1; then
+    docker start "$name" >/dev/null
+    return
+  fi
+  log "starting $name"
+  docker run --detach --name "$name" --restart unless-stopped "$@" >/dev/null
+}
+
+wait_for() {
+  local name="$1" attempt
+  shift
+  for attempt in {1..60}; do
+    if docker exec "$name" "$@" >/dev/null 2>&1; then
+      return
+    fi
+    sleep 1
+  done
+  log "$name is not ready after $attempt attempts"
+  docker logs --tail 20 "$name" >&2
+  return 1
+}
+
+# Needs sandbox egress to registry-1.docker.io, auth.docker.io and production.cloudfront.docker.com.
+ensure_services() {
+  ensure_container seatplus-postgres --publish 127.0.0.1:5432:5432 \
+    --env POSTGRES_USER=seatplus --env POSTGRES_PASSWORD=secret postgres:17
+  ensure_container seatplus-redis --publish 127.0.0.1:6379:6379 redis:7
+  # Over TCP, because the image's init phase already answers on the socket.
+  wait_for seatplus-postgres pg_isready --host 127.0.0.1 --username seatplus
+  wait_for seatplus-redis redis-cli ping
+}
+
+ensure_databases() {
+  local name
+  for name in "$@"; do
+    printf "SELECT 'CREATE DATABASE %s' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '%s')\\gexec\n" "$name" "$name"
+  done | docker exec --interactive seatplus-postgres psql --quiet --set ON_ERROR_STOP=1 --username seatplus --dbname postgres >&2
+}
+
+cd "$(git rev-parse --show-toplevel)"
+# shellcheck source=scripts/orca-vm/worktree-env.sh
+. scripts/orca-vm/worktree-env.sh
+slug="$(worktree_slug "$PWD")"
+mapfile -t databases < <(worktree_databases "$slug")
+
+# Everything sandbox-wide runs under one lock, so parallel setups cannot race.
+exec 9>/tmp/seatplus-workspace-setup.lock
+flock 9
 ensure_php
 ensure_composer
 ensure_node
+ensure_services
+# The unprefixed databases are pinned by the phpunit.xml of core and the polyrepo packages.
+ensure_databases "${databases[@]}" laravel laravel_auth laravel_eveapi laravel_web
+exec 9>&-
 
-cd "$(git rev-parse --show-toplevel)"
+# Installing through a symlink from an older worktree would rewrite the primary checkout.
+for dir in vendor node_modules public/build; do
+  if [ -L "$dir" ]; then
+    rm "$dir"
+  fi
+done
 
 log "composer install"
 composer install --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist >&2
@@ -96,6 +141,7 @@ composer install --no-ansi --no-interaction --no-scripts --no-progress --prefer-
 if [ ! -f .env ]; then
   cp .env.example .env
 fi
+write_worktree_env .env "$slug"
 if ! grep -q '^APP_KEY=.\+' .env; then
   php artisan key:generate --ansi >&2
 fi
@@ -109,5 +155,8 @@ php artisan wayfinder:generate >&2
 
 log "npm install"
 npm install --no-audit --no-fund >&2
+
+log "npm run build"
+npm run build >&2
 
 log "done"
