@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Mockery\MockInterface;
@@ -12,9 +13,11 @@ use Seatplus\EsiClient\Exceptions\RequestFailedException;
 use Seatplus\EsiSchema\Resources\Mail\GetCharactersCharacterIdMail;
 use Seatplus\Eveapi\Exceptions\InvalidRefreshTokenException;
 use Seatplus\Eveapi\Exceptions\UndecryptableRefreshTokenException;
+use Seatplus\Eveapi\Models\RefreshToken;
 use Seatplus\Eveapi\Services\Esi\AccessTokenProvider;
 use Seatplus\Eveapi\Services\Esi\InvalidTokenThrottleService;
 use Seatplus\Eveapi\Services\Esi\RecordingEsiClient;
+use Seatplus\Eveapi\Tests\Support\FakeCcp;
 use Seatplus\Eveapi\Tests\Unit\Jobs\Support\TestableEsiJob;
 use Seatplus\Eveapi\Tests\Unit\Jobs\Support\TestableEsiJobWithOperation;
 use Seatplus\Eveapi\Tests\Unit\Jobs\Support\TestableEsiJobWithoutRateLimit;
@@ -191,6 +194,54 @@ it('fails without counting or deleting when the refresh token cannot be decrypte
     expect($job->failedWith)->toBeInstanceOf(UndecryptableRefreshTokenException::class)
         ->and($job->refreshToken->fresh()->trashed())->toBeFalse();
 });
+
+it('reports a refresh problem to the caller of a sync job', function (Exception $exception) {
+    $tokenService = Mockery::mock(AccessTokenProvider::class);
+    $tokenService->shouldReceive('get')->once()->andThrow($exception);
+
+    $job = new TestableEsiJob;
+    $job->refreshToken = testCharacter()->refreshToken;
+    $job->setJob(new SyncJob(app(), '{}', 'sync', 'sync'));
+
+    expect(fn () => $job->handle(Mockery::mock(EsiClient::class), $tokenService, Mockery::mock(InvalidTokenThrottleService::class)))
+        ->toThrow($exception::class)
+        ->and($job->released)->toBeFalse();
+})->with([
+    'lock timeout' => [new LockTimeoutException],
+    'other APP_KEY' => [new UndecryptableRefreshTokenException],
+]);
+
+it('deletes a revoked token after repeated refreshes through the real services', function () {
+    clearTestRedis();
+    FakeCcp::fake(fn () => FakeCcp::rejected(400, 'invalid_grant'));
+    $refreshToken = testCharacter()->refreshToken;
+
+    foreach (range(1, InvalidTokenThrottleService::MAX_FAILURES) as $attempt) {
+        expect($refreshToken->fresh()->trashed())->toBeFalse();
+
+        $job = new TestableEsiJob;
+        $job->refreshToken = $refreshToken;
+        app()->call([$job, 'handle']);
+
+        expect($job->failedWith)->toBeInstanceOf(InvalidRefreshTokenException::class);
+    }
+
+    expect(RefreshToken::find($refreshToken->character_id))->toBeNull();
+});
+
+it('never deletes a token because CCP is down or the client is misconfigured', function (int $status, string $error) {
+    clearTestRedis();
+    FakeCcp::fake(fn () => FakeCcp::rejected($status, $error));
+    $refreshToken = testCharacter()->refreshToken;
+
+    foreach (range(1, InvalidTokenThrottleService::MAX_FAILURES + 1) as $attempt) {
+        $job = new TestableEsiJob;
+        $job->refreshToken = $refreshToken;
+        expect(fn () => app()->call([$job, 'handle']))->toThrow(RequestFailedException::class);
+    }
+
+    expect(RefreshToken::find($refreshToken->character_id))->not->toBeNull();
+})->with([[503, 'server_error'], [401, 'invalid_client']]);
 
 it('fetches the access token before it opens the transaction', function () {
     $levels = [];

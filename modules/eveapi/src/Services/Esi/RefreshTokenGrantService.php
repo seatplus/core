@@ -36,7 +36,8 @@ class RefreshTokenGrantService
 
             $ciphertext = $this->persist($characterId, $refreshToken, $scopes);
             $this->cache->put($characterId, $accessToken, $expiresIn, $ciphertext);
-            $this->throttle->clear($characterId);
+            // The grant is saved, so an error here must not suppress the scope event.
+            rescue(fn () => $this->throttle->clear($characterId));
 
             return $existing instanceof RefreshToken ? $gainedScopes : [];
         };

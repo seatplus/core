@@ -32,10 +32,6 @@ class AccessTokenProvider
         $this->verifyAccessToken = new VerifyAccessToken($client);
     }
 
-    /**
-     * @throws InvalidRefreshTokenException
-     * @throws UndecryptableRefreshTokenException
-     */
     public function get(RefreshToken|int $refreshToken): string
     {
         $characterId = $refreshToken instanceof RefreshToken ? $refreshToken->character_id : $refreshToken;

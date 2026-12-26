@@ -57,6 +57,8 @@ class AccessTokenCache
             }
         } catch (Throwable $exception) {
             report($exception);
+            // The token of the previous grant may have fewer scopes.
+            rescue(fn () => $this->forget($characterId));
         }
     }
 

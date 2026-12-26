@@ -95,7 +95,7 @@ class RefreshToken extends Model
 
     /**
      * @param  Builder<RefreshToken>  $query
-     * @param  string|array<string>  $scopes  a token needs any of them
+     * @param  string|array<string>  $scopes
      * @return Builder<RefreshToken>
      */
     #[Scope]
