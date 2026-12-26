@@ -4,11 +4,13 @@ import '../css/app.css';
 import { createApp, h } from 'vue';
 import { createInertiaApp } from '@inertiajs/vue3'
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
+import pluginPages from 'virtual:seatplus-plugin-pages';
+import { pagePath } from '@/Functions/pagePath';
 import SingleColumnLayout from "@/Shared/SidebarLayout/SingleColumnLayout.vue";
 
 createInertiaApp({
     resolve: async (name) => {
-        const module = await resolvePageComponent(`./Pages/${name}.vue`, import.meta.glob('./Pages/**/*.vue'));
+        const module = await resolvePageComponent(pagePath(name), { ...import.meta.glob('./Pages/**/*.vue'), ...pluginPages });
 
         // Default persistent layout only for pages that don't declare one at all. Use
         // `=== undefined` (not ??=) so a page that opts out with an explicit `layout: null`
