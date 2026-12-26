@@ -1,0 +1,13 @@
+/logs/
+/vendor/
+/.idea/
+/build/
+/composer.lock
+
+.phpunit.result.cache
+.php-cs-fixer.cache
+.phpunit.cache/
+
+# macOS metadata
+.DS_Store
+.claude/

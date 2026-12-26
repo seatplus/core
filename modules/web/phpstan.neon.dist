@@ -1,0 +1,33 @@
+includes:
+    - ../../vendor/larastan/larastan/extension.neon
+    # Pest-aware static analysis (understands it()/expect()/$this).
+    - ../../vendor/pestphp/pest-plugin-phpstan/extension.neon
+    # Understands Mockery's dynamic API (shouldReceive(), etc.).
+    - ../../vendor/phpstan/phpstan-mockery/extension.neon
+
+parameters:
+    configDirectories:
+    - config
+
+    databaseMigrationsPath:
+        - database/migrations
+        - ../auth/database/migrations
+        - ../eveapi/database/migrations
+    level: 5
+    paths:
+        - src
+        - config
+        - database
+        - tests
+    tmpDir: build/phpstan
+    checkOctaneCompatibility: true
+    checkModelProperties: true
+
+    # Larastan resolves a scope from the model behind Builder<TModel>, which these generic scope classes cannot name.
+    ignoreErrors:
+        -
+            message: "#^Call to an undefined method Illuminate\\\\Database\\\\Eloquent\\\\Builder.*::filterBy(System|Region)Ids\\(\\)\\.$#"
+            path: src/Services/Query/LocationWatchListScope.php
+        -
+            message: "#^Call to an undefined method Illuminate\\\\Database\\\\Eloquent\\\\Builder.*::filterBy(Type|Group|Category)Ids\\(\\)\\.$#"
+            path: src/Services/Query/TypeWatchListScope.php

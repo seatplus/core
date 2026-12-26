@@ -1,0 +1,63 @@
+{
+    "name": "seatplus/auth",
+    "description": "SeAT plus package that handles authentication agnostic to SeAT plus usage as pure API or Web",
+    "type": "library",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Herpaderp Aldent",
+            "email": "felix.a.huber@gmx.net"
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "Seatplus\\Auth\\": "src/",
+            "Seatplus\\Auth\\Database\\Factories\\": "database/factories/"
+        },
+        "files": []
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Seatplus\\Auth\\Tests\\": "tests/"
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "require": {
+        "php": "^8.5",
+        "laravel/framework": "^13.0",
+        "laravel/socialite": "^5.0",
+        "seatplus/eveapi": "^5.2",
+        "spatie/laravel-permission": "^6.10",
+        "socialiteproviders/eveonline": "^4.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^11.0",
+        "nunomaduro/collision": "^8.1",
+        "pestphp/pest": "^5.0",
+        "pestphp/pest-plugin-laravel": "^5.0",
+        "pestphp/pest-plugin-type-coverage": "^5.0",
+        "pestphp/pest-plugin-phpstan": "^5.0",
+        "phpstan/phpstan": "^2.0",
+        "phpstan/phpstan-mockery": "^2.0",
+        "rector/rector": "^2.0",
+        "driftingly/rector-laravel": "^2.0",
+        "larastan/larastan": "^3.0",
+        "laravel/pint": "^1.9"
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Seatplus\\Auth\\AuthenticationServiceProvider"
+            ]
+        },
+        "branch-alias": {
+            "dev-main": "5.2.x-dev"
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    }
+}

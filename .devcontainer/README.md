@@ -52,24 +52,15 @@ container must be **rebuilt** — Claude Code, running inside the locked contain
 Named volumes (`seatplus-claude-home`, `seatplus-jetbrains-cache`, `seatplus-jetbrains-data`)
 persist Claude auth/memory and PhpStorm indexes across rebuilds, so you won't re-login or re-index.
 
-## Running package tests locally (important)
+## Running tests
 
-The container sets `DB_DATABASE=seatplus` (the **dev** database) via `containerEnv`. Package
-`phpunit.xml` files pin the test DB to `laravel` with `force="true"`, but **that force does not
-win over the container's exported `DB_DATABASE` for Laravel's `env()`** — so an un-prefixed
-`vendor/bin/pest` run migrates/refreshes the **dev** database and wipes it.
-
-**Always prefix local package test runs with the test DB:**
+The container sets `DB_DATABASE=seatplus`, the **dev** database. `scripts/test.sh` derives the
+test databases from it (`seatplus_test`, `seatplus_<module>_test`; create them once), and the
+suites abort before any query unless the database name ends in `_test`.
 
 ```bash
-cd packages/eveapi   # or auth, web
-DB_DATABASE=laravel php -d memory_limit=1G vendor/bin/pest
+scripts/test.sh suite eveapi   # or auth, web, core
 ```
-
-Each package's `TestCase::setUp()` has a guard that **aborts the suite** if it ever resolves to
-`seatplus`, so an un-prefixed run now fails loudly instead of wiping your dev data. (CI is
-unaffected — it has no such export.) The `-d memory_limit=1G` avoids the 128 MB CLI default
-OOMing the test renderer.
 
 ## Connection summary
 

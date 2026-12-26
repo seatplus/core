@@ -1,0 +1,513 @@
+# Architecture & Design Decisions — seatplus/eveapi
+
+This document records the key design decisions made for `seatplus/eveapi`, with context, rationale, alternatives considered, and consequences. It is intended for contributors and for AI agents working in this repository.
+
+---
+
+## Decision 1 — `EsiJob` as the single abstract base for all ESI leaf jobs
+
+### Context
+Earlier iterations had ad-hoc job classes each implementing their own HTTP calls, token refreshing, error handling, and retry logic. Every job duplicated the same boilerplate. Changing how rate-limiting worked meant touching every job class.
+
+### Decision
+All ESI leaf jobs extend `EsiJob`. Leaf jobs implement exactly three things:
+
+1. `protected const string OPERATION_CLASS` — which esi-schema resource class to call
+2. `public function tags(): array` — unique identity and Horizon display label
+3. `public function executeJob(EsiClient $esi): void` — the actual DB write logic
+
+For authenticated endpoints, they additionally override:
+
+4. `public function getRefreshToken(): RefreshToken` — returns the character's token
+
+Everything else — auth, token refresh, rate-limit middleware, exception handling, DB transaction wrapping — lives in `EsiJob::handle()` and is inherited.
+
+```php
+// Minimal public job:
+final class CharacterInfoJob extends EsiJob
+{
+    protected const string OPERATION_CLASS = GetCharactersCharacterId::class;
+
+    public function __construct(public int $character_id) {}
+
+    public function tags(): array
+    {
+        return ['character', 'info', "character_id:{$this->character_id}"];
+    }
+
+    public function executeJob(EsiClient $esi): void
+    {
+        $response = self::OPERATION_CLASS::execute($esi, $this->character_id);
+        if ($response->isCachedLoad) {
+            return;
+        }
+        CharacterInfo::updateOrCreate(['character_id' => $this->character_id], [...]);
+    }
+}
+
+// Authenticated job additionally overrides:
+public function getRefreshToken(): RefreshToken
+{
+    return RefreshToken::findOrFail($this->character_id);
+}
+```
+
+### Rationale
+- **Single place to change cross-cutting concerns** — rate-limiting, retry policy, error-limit handling all live in one class.
+- **Leaf jobs stay small** — the only code in a leaf job is the domain logic: which ESI endpoint to call and how to persist the result.
+- **`ShouldBeUnique` via `tags()`** — `uniqueId()` is derived from `implode(', ', $this->tags())`, so uniqueness is declared once and reused.
+
+### Alternatives considered
+- **Interface-based traits** (`HasPathValuesInterface`, `HasRequiredScopeInterface`, `HasQueryParametersInterface`, `HasRequestBodyInterface`) — this was the previous pattern. Each job mixed in traits that described its ESI call shape. Replaced because it spread concerns across traits, made PHPStan unhappy, and duplicated middleware setup in every job.
+- **Keeping ad-hoc jobs** — rejected: impossible to add a feature (e.g. proactive rate-limit guard) without touching ~30 job classes.
+
+### Consequences
+- `BaseJobInterface::executeJob(): void` still exists but is superseded by `EsiJob::executeJob(EsiClient $esi): void`. The interface is kept for backward compatibility but all current jobs extend `EsiJob`.
+- The `EsiJob::handle()` signature is injected by the container: `handle(EsiClient $esi, GetUpToDateRefreshTokenService $tokenService, InvalidTokenThrottleService $throttle)`.
+- Retries are bounded on **two independent axes** (see Decision 4), not a single `$tries` cap: `$tries = 0` (no fixed attempt limit) + `$maxExceptions = 3` (only genuine, rethrown errors count) + `retryUntil() = now()->addMinutes(30)` (absolute deadline). Genuine errors back off `[1m, 5m, 10m]`; rate-limit `release()`s never consume the failure budget.
+
+---
+
+## Decision 2 — `OPERATION_CLASS` constant pattern (esi-schema static classes replace old HTTP traits)
+
+### Context
+The old pattern used constructor arguments (`method`, `endpoint`, `version`) to define the ESI call, combined with `HasPathValues`, `HasRequiredScope`, etc. traits. Metadata like rate-limit group or required scope had to be declared separately per job.
+
+### Decision
+Each job declares `protected const string OPERATION_CLASS = SomeEsiSchemaClass::class`. The esi-schema class (`seatplus/esi-schema`) is a generated static class for a single ESI endpoint:
+
+```php
+// From seatplus/esi-schema:
+final class GetCharactersCharacterId
+{
+    public const ?string REQUIRED_SCOPE        = null;           // public endpoint
+    public const ?string RATE_LIMIT_GROUP      = 'char-info';
+    public const ?int    RATE_LIMIT_MAX_TOKENS = 1800;   // real per-endpoint quota (varies by group; e.g. char-wallet is 150)
+    public const ?string RATE_LIMIT_WINDOW     = '15m';
+    public const ?int    CACHE_AGE             = 3600;
+    public const array   REQUIRED_ROLES        = [];
+    public const bool    USES_CURSOR           = false;
+
+    public static function execute(EsiTransportInterface $transport, int $characterId): EsiResult { ... }
+}
+```
+
+The job calls it statically: `self::OPERATION_CLASS::execute($esi, $this->character_id)`.
+
+`EsiJob` derives the rate-limit group automatically:
+```php
+public function rateLimitGroup(): string
+{
+    $op = static::OPERATION_CLASS;
+    $group = defined("{$op}::RATE_LIMIT_GROUP") ? constant("{$op}::RATE_LIMIT_GROUP") : null;
+    return is_string($group) && $group !== '' ? $group : 'global';
+}
+```
+
+### Rationale
+- **Zero duplication of endpoint metadata** — scope, rate-limit group, cache TTL are all in one generated class; the job just references it.
+- **PHPStan sees return types** — `execute()` returns a typed `EsiResult`; property accesses like `$response->name` are statically known.
+- **Adding a new endpoint** means creating a new job that references a new esi-schema class — no framework code changes.
+
+### Alternatives considered
+- **Keeping HTTP traits** — `HasPathValues`, `HasRequiredScope`, etc. were cleaner than raw constructor strings but still required each job to declare scope and endpoint shape independently. Rate-limit group was always manual.
+- **Annotating jobs with attributes** — possible but requires runtime reflection at dispatch time; rejected in favour of compile-time constants.
+
+### Consequences
+- `seatplus/esi-schema` is a required dependency (pulled transitively; `^1.3` at time of writing).
+- `EsiResult::$isCachedLoad` — if `true`, the ESI response came from RFC 7234 cache; `executeJob` should return early without writing to the DB.
+- `EsiResult::$pages` — total pages for paginated endpoints; jobs loop `$page = 1; do { ... } while ($page++ < $response->pages)`.
+
+---
+
+## Decision 3 — `RecordingEsiClient` as a transparent decorator
+
+### Context
+`EsiJob::handle()` receives an `EsiClient` instance from the Laravel container. After each ESI call, the job needs to record `X-Ratelimit-Remaining` and `X-ESI-Error-Limit-Remain` into Redis so `EsiProactiveRateLimitMiddleware` can act on them before the next job runs. But leaf jobs must not know about rate-limit recording.
+
+### Decision
+`RecordingEsiClient` extends `EsiClient` and overrides `invoke()`:
+
+```php
+class RecordingEsiClient extends EsiClient
+{
+    public function setContext(string $group, ?int $characterId): void { ... }
+
+    public function invoke(...): EsiRawResponse
+    {
+        $response = parent::invoke(...);
+        EsiProactiveRateLimitMiddleware::recordResponse($response->rateLimitRemaining, $group, $charId);
+        EsiProactiveRateLimitMiddleware::recordErrorLimitResponse($response->errorLimitRemaining, ...);
+        return $response;
+    }
+}
+```
+
+`EveapiServiceProvider::register()` binds it:
+```php
+$this->app->bind(EsiClient::class, RecordingEsiClient::class);
+```
+
+`EsiJob::handle()` calls `$esi->setContext($this->rateLimitGroup(), $this->rateLimitCharacterId())` before `executeJob()`, so the correct `(group, characterId)` key is always in scope during the job's ESI calls.
+
+### Rationale
+- **Zero changes to leaf jobs** — they are type-hinted `EsiClient`; the container transparently injects `RecordingEsiClient`.
+- **Decorator, not monkey-patch** — the parent's HTTP logic is unchanged; only the post-response recording is added.
+- **Context set once per job** — `setContext()` is called in `EsiJob::handle()` before the abstract `executeJob()`, so all `invoke()` calls within a single job execution share the correct rate-limit key.
+
+### Alternatives considered
+- **Recording inside `EsiJob::handle()` by wrapping `executeJob()`** — requires inspecting the response object after the fact; not possible when `executeJob()` makes multiple paginated calls.
+- **Static recording in esi-client itself** — would couple esi-client to a Redis dependency it doesn't need.
+
+### Consequences
+- In tests: `RecordingEsiClient` is not used; tests bind a mock `EsiClient` directly.
+- `rateLimitGroup()` falls back to `'global'` if `OPERATION_CLASS` is unset or has no `RATE_LIMIT_GROUP` constant.
+- `rateLimitCharacterId()` returns `null` for public (unauthenticated) endpoints; stored as `'public'` in Redis.
+
+---
+
+## Decision 4 — Two-tier rate limiting: proactive bucket-guard + reactive exception throttle
+
+### Context
+ESI uses a floating token bucket **per rate-limit group**, and the quota differs by group — e.g. `char-info` is large while `char-wallet` is only `150/15m`. The bucket refills continuously toward its cap. Burning the bucket with aggressive retries is worse than a brief delay.
+
+> **Denominator must be the real quota.** An earlier version hardcoded `1800` as the limit for every group, so a `char-wallet` bucket at `147/150` (98% full — plenty) looked like `147/1800` (8% — under the 10% cutoff) and got throttled forever. Tier 1 now reads the **real static quota** from the endpoint's esi-schema class (`RATE_LIMIT_MAX_TOKENS` / `RATE_LIMIT_WINDOW`, threaded through `EsiJob::rateLimitMaxTokens()` / `rateLimitWindowSeconds()` → `RecordingEsiClient::setContext()`), falling back to the live `X-Ratelimit-Limit` header when the response carries one.
+
+### Decision
+Two middleware layers run on every `EsiJob`:
+
+**Tier 1 — `EsiProactiveRateLimitMiddleware`** (runs before the job executes):
+- Reads `esi_ratelimit:{group}:{characterId}` from Redis, storing the real `limit`, `windowSeconds`, and a `recorded_at` timestamp alongside `remaining`.
+- **Refill-aware:** ages the stored `remaining` forward by `(now − recorded_at) × refillRate` (integer-first math) before comparing, so a bucket that has refilled since the last call isn't treated as still-depleted.
+- If the aged `remaining / limit < 10%`, releases the job for a *targeted* delay — just long enough to refill back above the cutoff — rather than a flat wait.
+- Also reads `esi_errorlimit:global`; if `errorLimitRemaining < 10`, releases for `resetIn` seconds.
+
+Because a `release()` is flow control (not a thrown exception) and `$maxExceptions` only counts rethrown errors, a proactively-throttled job **releases and retries freely until the bucket refills** (bounded by `retryUntil()`), never dying with `MaxAttemptsExceeded` — which previously cancelled the web Update batch.
+
+**Tier 2 — `ThrottlesExceptionsWithRedis(80, 5*60)`** (runs after, reactive):
+- On a thrown exception, backs off and retries. Keyed by `'esiratelimit'` globally.
+
+```php
+public function middleware(): array
+{
+    return [
+        new EsiProactiveRateLimitMiddleware,
+        (new ThrottlesExceptionsWithRedis(80, 5 * 60))->by('esiratelimit')->backoff(5),
+    ];
+}
+```
+
+### Rationale
+- **Proactive is cheaper** — a 2-second `release()` costs nothing; a 429 deducts 5 tokens and triggers ESI's error-limit window.
+- **Per-(group, characterId) key** — different characters on different rate-limit buckets don't block each other.
+- **Error limit is global** — `X-ESI-Error-Limit-Remain` applies across all endpoints; tracked with a single Redis key.
+
+### Alternatives considered
+- **Only reactive throttling** — simpler, but burns tokens unnecessarily. Rejected after observing ESI 429 storms in production.
+- **Laravel `RateLimited` middleware** — does not understand ESI's floating bucket model; cannot proactively check remaining tokens.
+
+### Consequences
+- `CharacterBatchJob` and `UpdateCorporation` have their own `RateLimitedWithRedis` middleware (1 batch per hour per character/corporation) — this is separate from the per-endpoint `EsiJob` rate limiting.
+- High-priority `CharacterBatchJob` dispatches (`queue = 'high'`) bypass the `character_batch` rate limiter via `Limit::none()`.
+
+---
+
+## Decision 5 — Distributed token-refresh lock + invalid-token throttle/auto-delete
+
+### Context
+Multiple queued jobs can start concurrently for the same character. If the access token is expired, all jobs will try to refresh it simultaneously, causing a token-rotation race where all but one refresh call succeed — invalidating the others' new tokens.
+
+### Decision
+`GetUpToDateRefreshTokenService::get()` wraps the refresh in a named Redis lock:
+
+```php
+Cache::lock("get up to date refresh_token of character_id: {$character_id}", 10)
+    ->block(30, function () use ($refresh_token) {
+        $token = $refresh_token->refresh();
+        if (carbon($token->expires_on)->gt(now()->addMinute())) {
+            return $token;   // already valid, skip refresh
+        }
+        return $this->updateRefreshTokenService->update($token);
+    });
+```
+
+If the token refresh returns HTTP 400 or 401 (token revoked/invalid), an `InvalidRefreshTokenException` is thrown. `EsiJob::handle()` catches it and calls `InvalidTokenThrottleService::hit($characterId)`. After 5 consecutive failures within 5 minutes, the `RefreshToken` record is deleted and the job is permanently failed.
+
+### Rationale
+- **Lock serialises refreshes** — only one worker refreshes per character at a time; others block up to 30s then reuse the new token.
+- **Auto-delete on repeated failure** — a permanently revoked token should not block the queue indefinitely. 5 failures / 5 min is a conservative threshold that avoids accidental deletion on transient ESI errors.
+- **400/401 only** — other HTTP errors (500, 503) are rethrown as-is and handled by `ThrottlesExceptionsWithRedis`.
+
+### Alternatives considered
+- **No locking, accept occasional duplicate refresh** — EVE's OAuth server handles this gracefully for rotating tokens, but it wastes one refresh call and briefly invalidates a new token that another job just obtained.
+- **Delete on first failure** — too aggressive; ESI sometimes returns transient 401s.
+
+### Consequences
+- The lock TTL is 10 seconds; `block(30)` means up to 30 seconds waiting. Jobs with a 120-second timeout are unaffected.
+- If the lock cannot be acquired within 30 seconds, a `LockTimeoutException` propagates and the job retries via `ThrottlesExceptionsWithRedis`.
+
+---
+
+## Decision 6 — `CharacterBatchJob` self-rescheduling with `ShouldBeUnique` guard
+
+### Context
+Character data has varying freshness requirements. Some endpoints (assets) change infrequently; others (skill queue) change continuously. A fixed cron interval either over-fetches or under-fetches.
+
+### Decision
+`CharacterBatchJob` is `ShouldBeUnique` keyed by `(character_id, queue)`. When `$reschedule = true`, the batch's `finally` callback re-dispatches the same job with a `REFRESH_DELAY_MINUTES` (5 minutes) delay:
+
+```php
+->finally(function (Batch $batch) use ($character_id, $queue, $reschedule) {
+    BatchUpdate::where('batch_id', $batch->id)->update(['finished_at' => now()]);
+    if ($reschedule) {
+        CharacterBatchJob::dispatch($character_id, $queue, reschedule: true)
+            ->delay(now()->addMinutes(self::REFRESH_DELAY_MINUTES));
+    }
+})
+```
+
+`BatchUpdate` tracks per-character batch state (`started_at` / `finished_at` / `batch_id`). Before dispatching a new batch, `shouldDiscardUpdate()` checks `is_pending` — if a batch is already in-flight for this character, the job exits early.
+
+`UpdateCharacter` (the bootstrapper) dispatches `CharacterBatchJob` for characters that either never ran or are stale (last `finished_at` > 2× `REFRESH_DELAY_MINUTES` ago).
+
+### Rationale
+- **`ShouldBeUnique` prevents queue pile-up** — if two events trigger a batch for the same character simultaneously, only one enters the queue.
+- **Self-rescheduling decouples cadence from cron** — the job reschedules itself based on its own completion time, not a fixed clock interval.
+- **`finally` not `then`** — the reschedule fires even when some sub-jobs fail (`allowFailures()`), ensuring continuous character updates.
+
+### Alternatives considered
+- **Fixed cron + `ShouldBeUnique`** — simpler but ties refresh cadence to cron tick granularity.
+- **Laravel scheduler per character** — not feasible for thousands of characters; one DB-driven schedule entry per character would bloat the schedules table.
+
+### Consequences
+- High-priority batches (triggered by `ReactOnFreshRefreshToken` or manual refresh) use `queue = 'high'` and bypass the `character_batch` rate limiter.
+- `BatchStatistic` records duration for each batch; visible in the Horizon dashboard.
+- `queue:prune-batches` runs daily to keep the `job_batches` table clean.
+
+---
+
+## Decision 7 — DB-driven `Schedules` table for recurring jobs
+
+### Context
+Some jobs need to run on a fixed cron schedule (SDE import weekly, character affiliations every 5 minutes). Hard-coding these in `EveapiServiceProvider` makes it impossible to change cadence without a code deploy.
+
+### Decision
+A `Schedules` Eloquent model stores `(job, expression)` pairs. `EveapiServiceProvider::addSchedules()` reads all rows and registers them with the Laravel scheduler:
+
+```php
+Schedules::cursor()->each(function (Schedules $entry) use ($schedule) {
+    if (class_exists($entry->job)) {
+        $schedule->job(new $entry->job)->cron($entry->expression);
+    }
+});
+```
+
+Migrations seed the initial schedule entries (e.g. `SdeImportJob` weekly). They deliberately do **not** trigger the work itself — the SDE-schedule migration registers the weekly cadence but does not import: a migration must not download tens of thousands of rows as a side effect, and dispatching the queued job at migrate time would make a fresh install (and CI's `migrate:fresh`) depend on Horizon running. Initial population is an explicit step — `php artisan seatplus:sde-import` (`--source=<sde.zip>` to skip the download) — and the scheduled `SdeImportJob` (a thin wrapper that just `Artisan::call`s that command) keeps it current thereafter.
+
+A small number of schedules that must never be disabled are still hardcoded (e.g. `RefreshCharacterAffiliationsService` every 5 minutes, `horizon:snapshot` every 5 minutes, `horizon:terminate` hourly).
+
+### Rationale
+- **Operator-adjustable without code changes** — a site admin can change the SDE import window by updating a DB row.
+- **Safe bootstrap** — the scheduler wraps the DB read in `try/catch`; if the `schedules` table doesn't exist yet (fresh install before migrations), it silently skips.
+
+### Alternatives considered
+- **All schedules hardcoded in the service provider** — simpler, but requires a deploy to change any schedule.
+- **Config file** — config is static; doesn't allow runtime changes without a config:cache refresh.
+
+### Consequences
+- Jobs referenced in the `schedules` table must be resolvable classes. `class_exists($entry->job)` guards against orphaned rows after package updates.
+
+---
+
+## Decision 8 — Event-driven first-fetch on `RefreshTokenCreated`
+
+### Context
+When a user authenticates via EVE SSO for the first time, or adds a new character, their character data is not yet in the database. Waiting for the next scheduled `UpdateCharacter` pass could take up to `REFRESH_DELAY_MINUTES` minutes.
+
+### Decision
+`EveapiServiceProvider` listens for `RefreshTokenCreated`:
+
+```php
+app('events')->listen(RefreshTokenCreated::class, ReactOnFreshRefreshToken::class);
+```
+
+`ReactOnFreshRefreshToken::handle()` immediately dispatches `UpdateCharacter` on the `high` queue, passing the new token:
+
+```php
+UpdateCharacter::dispatch($refresh_token)->onQueue('high');
+```
+
+`UpdateCharacter::updateSingleCharacter()` then dispatches a `CharacterBatchJob` on `high` for that specific character.
+
+### Rationale
+- **Instant first-load** — the character's data is available within seconds of login rather than minutes.
+- **`high` queue** — ensures this flush doesn't queue behind hundreds of scheduled background updates.
+- **Decoupled** — the auth layer (which fires the event) doesn't need to know about `CharacterBatchJob`.
+
+### Alternatives considered
+- **Dispatch in `CallbackController`** — couples the HTTP layer to the job dispatch. Using an event keeps the auth package ignorant of eveapi internals.
+- **Polling from the UI** — poor UX; requires frontend changes.
+
+### Consequences
+- `RefreshTokenCreated` is fired by `ReactOnFreshRefreshToken` in the auth package's `UpdateRefreshTokenAction`. The auth package depends on eveapi, so it fires the event; eveapi listens.
+- High-priority `CharacterBatchJob` skips the `character_batch` rate limiter (`Limit::none()` when `queue = 'high'`).
+
+---
+
+## Decision 9 — User-Agent chaining via `EsiConfiguration` singleton
+
+### Context
+CCP requires EVE application User-Agents to include a contact email or URL. `seatplus/esi-client` sets the base User-Agent in `EsiConfiguration`. As `seatplus/eveapi` sits on top, it should append its own identity without overwriting esi-client's string.
+
+### Decision
+`EveapiServiceProvider::boot()` appends to the singleton:
+
+```php
+$version = SeatplusVersion::current();
+EsiConfiguration::getInstance()->http_user_agent .= " seatplus/eveapi/{$version} +https://github.com/seatplus/eveapi";
+```
+
+The final User-Agent on outbound ESI requests becomes:
+```
+seatplus/esi-client/{version} seatplus/eveapi/{version} +https://github.com/seatplus/eveapi
+```
+
+Higher-layer packages (`auth`, `web`) can append further if needed.
+
+### Rationale
+- **CCP compliance** — ESI Terms of Service require a meaningful User-Agent; the URL provides a point of contact.
+- **Layered identity** — each package in the stack appends its own segment; the full string shows exactly which package combination is in use.
+- **Singleton mutation** — `EsiConfiguration` is a singleton; mutating it in `boot()` affects all subsequent Guzzle requests without requiring any changes to esi-client.
+
+### Alternatives considered
+- **Config value** — would require app-level config changes on every version bump; not suitable for a library.
+- **Override entirely in eveapi** — would lose esi-client's identity from the User-Agent string.
+
+### Consequences
+- Boot order matters: esi-client's service provider must boot before eveapi's. Laravel's package auto-discovery handles this correctly.
+- In the monorepo Composer reports no version for the replaced `seatplus/eveapi`, so `SeatplusVersion` uses the version of `seatplus/core`; without either it falls back to `'dev'`.
+
+---
+
+## Decision 10 — Watchlist contracts as marker interfaces, enforced by an architecture test
+
+### Context
+`Asset`, `Contract` and `Location` expose watchlist filters as local query scopes — `filterByTypeIds` / `filterByGroupIds` / `filterByCategoryIds` and `filterByRegionIds` / `filterBySystemIds`. Consumers call them on a builder (`Asset::query()->filterByTypeIds([1])`) and branch on the marker interfaces (`seatplus/web`'s `TypeWatchListScope` narrows a `Builder|TypeWatchListInterface` union; `LocationWatchListScope` uses `instanceof`).
+
+Until #723 both interfaces declared the scopes as public methods. Three facts make that impossible to keep:
+
+1. Laravel documents local scopes as `protected` + `#[Scope]`, which is what these models do.
+2. PHP rejects non-public interface methods outright — *"Access type for interface method must be public"*.
+3. Larastan projects a `#[Scope]` method onto the query builder **only when it is non-public** (`vendor/larastan/larastan/src/Methods/BuilderHelper.php`, the `! $methodReflection->isPublic() && $hasScopeAttribute` gate).
+
+So an interface declaring these scopes forces them public, which is precisely the shape Larastan skips. Every `Model::query()->filterByTypeIds(…)` in a consuming package then fails analysis — the root cause of the five `ignoreErrors` entries `seatplus/web` carried.
+
+### Decision
+`TypeWatchListInterface` and `LocationWatchListInterface` are **empty marker interfaces**. The scopes stay `protected #[Scope]` on the models. The obligation to implement them is enforced by `tests/Architecture/WatchListContractTest.php`, which discovers every concrete implementor by scanning `src/Models` and asserts, per required method, that it exists, is **non-public**, and carries **`#[Scope]`**.
+
+### Rationale
+- **The methods are never called through the interface.** Not once in the project's history — every receiver is an `Eloquent\Builder`, reached via Laravel's scope forwarding. Declaring them on the interface published a signature nobody invoked through it.
+- **Discovery beats declaration for the actual goal.** The goal is that a *future* model implementing the marker also provides the filters. A scan-based test delivers that with nothing to remember; the author cannot forget to opt in.
+- **The two properties consumers depend on are exactly the ones PHP cannot guarantee.** Widening `protected` to `public` is legal inheritance, and silently un-resolves the scopes for every consumer. Only a test can guard that.
+- **Empty marker interfaces are idiomatic Laravel** — ~15% of interfaces in the dependency tree declare no methods (`ShouldQueue`, `ShouldBeUnique`, and `Illuminate\Contracts\Database\Eloquent\Builder`, whose docblock reads "This interface is intentionally empty and exists to improve IDE support").
+
+### Alternatives considered
+- **Keep the public methods on the interface** — reintroduces #723 by construction.
+- **A trait of `abstract protected` declarations** (shipped briefly in `f6841fa`, then removed). PHP does enforce existence and signature at class load, but it does not achieve the goal: nothing forces a future model to `use` the trait. It also has no precedent — of 368 traits in `vendor/`, none consist solely of abstract declarations — and it reverses `719d602`, which deleted exactly such a trait (`HasWatchlist`) in favour of an interface.
+- **Classic `scopeFilterBy*Ids()` public methods.** Would work, since Larastan's `scope*` branch has no visibility check, and would allow a real public interface contract. Rejected: `rector-laravel` ships `ScopeNamedClassMethodToScopeAttributedClassMethodRector` to migrate `public function scopeActive` → `#[Scope] protected function active`, so this moves against the ecosystem; no interface in `vendor/` declares a `scope*` method; and it would leave these five inconsistent with the other 16 `#[Scope]` methods here.
+- **A `WatchListFilter` query object** with real public methods — fully sidesteps the visibility problem, but breaks every consumer call site for no benefit to this contract.
+- **Removing the marker interfaces entirely.** Consumers can detect the capability without them: `Model::hasNamedScope('filterByTypeIds')` returns `true` for a `protected #[Scope]` method (`Illuminate/Database/Eloquent/Model.php`, via `isScopeMethodWithAttribute()`), and the change in `seatplus/web` is roughly fifteen lines across two guards and one type hint. Rejected because it deletes the contract's anchor — with no marker there is nothing for the architecture test to discover, so the test goes too — and because it turns *declared* capability into *accidental* capability: `hasNamedScope()` answers "does this method exist", not "is this model meant to participate". A future model carrying two of the three filters would then silently drop the third in front of users (these scopes feed asset listings via `->tap()`) instead of failing CI. Laravel makes the same trade deliberately, shipping `ShouldQueue` rather than checking `method_exists($job, 'handle')`.
+- **Shipping a PHPStan extension** so consumers resolve public `#[Scope]` methods — needs reimplementing Larastan's builder internals against a private API, and only helps consumers who install it.
+
+### Consequences
+- Adding a watchlist-filterable model means implementing the marker **and** the scopes; the architecture test names any method you miss.
+- The test asserts its discovered implementor set is non-empty — a broken scan fails rather than passing vacuously.
+- `larastan`'s `NoPublicModelScopeAndAccessorRule` (`checkModelMethodVisibility`, default `false`) agrees with this shape, so enabling it later would not conflict.
+- Consumers keep using the interfaces for `instanceof` and union narrowing; that role is unchanged.
+
+---
+
+## Decision 11 — Every generic return type declares its type arguments, enforced by one PHPStan rule
+
+### Context
+`CharacterInfo::contacts(): MorphMany` with no `@return` tag is valid PHP and analyses clean at level 4, but a consumer reading `$character->contacts->first()->contact_id` gets *"Access to an undefined property `Illuminate\Database\Eloquent\Model::$contact_id`"* — with no type arguments, `MorphMany`'s `TRelatedModel` falls back to its bound, `Model`. That is #723 and #725: four declarations were fixed by hand in 5.1.1, nine more were reported a release later, and a sweep of `src` found **99** relation methods in the same state plus **46** other generic returns (`Builder`, `Collection`, `Attribute`, `EsiResult`, `Factory`). Fixing the reported ones by hand is what produced the second report.
+
+### Decision
+Every method whose return type is a generic class declares its type arguments, and `phpstan.neon.dist` registers exactly one extra rule to keep it that way:
+
+```neon
+rules:
+    - PHPStan\Rules\Methods\MissingMethodReturnTypehintRule
+```
+
+The rule fires the `missingType.generics` error at level 4; its two other identifiers (`missingType.return`, `missingType.iterableValue`) are level-6 concerns this package has not adopted and are ignored with `reportUnmatched: false`. All 145 findings are annotated, so the rule ships with **no per-site exceptions** — a new untyped relation fails `composer test:types` naming the method.
+
+`TDeclaringModel` is always `$this`. `MorphTo` — the polymorphic parent — is `MorphTo<Model, $this>`, matching what `HasRelationships::morphTo()` itself returns.
+
+### Rationale
+- **The check already exists upstream; only its level is wrong for us.** Registering the one rule beats reimplementing it: level 6 would also demand ~250 unrelated missing typehints (mostly `array` value types in migrations) and drag in level 5's argument checks, and a hand-written architecture test would re-derive by regex what PHPStan derives from the type system.
+- **A gate with no exceptions is the only kind that survives.** This is the third issue from the same omission; the exception list is where the next one would hide. That is why the 46 non-relation returns were annotated rather than filtered out of the rule.
+- **Registering rules under `rules:` is the documented extension point**, used by `phpstan/phpstan-phpunit` and `phpstan/phpstan-deprecation-rules`, both already installed here. The class is not `@api`, so a rename in a future PHPStan release breaks the config *loudly* (invalid configuration, not a silent pass).
+- **Failure mode is verified, not assumed.** Deleting one `@return` reproduces `missingType.generics` on that method and fails the run.
+
+### Alternatives considered
+- **Fix only the nine relations in the issue.** Exactly what 5.1.1 did for the previous four; the residue is why #725 exists.
+- **Raise the whole project to level 6.** 245 errors, most of them unrelated to consumer-visible types, and it silently bundles level 5. Worth doing on its own terms, not as the vehicle for this fix.
+- **A second config at level 6 scoped to `src/Models`,** run as a second `test:types` step. Covers models only — `Builder`/`Collection`/`EsiResult` returns in `Jobs` and `Services` are equally consumer-visible — and doubles the analysis config.
+- **An architecture test in the style of Decision 10.** That pattern is right when PHP itself cannot express the contract and no analyser rule exists (widening `protected` to `public`). Here the analyser has the rule and reads the real type system; a docblock regex would not know that `MorphOne<Location, covariant Model>` is satisfied but `MorphOne<Location, Model>` is not.
+- **Unions for `MorphTo`** (`MorphTo<Station|Structure, $this>`). More precise, but `morphTo()` returns `MorphTo<Model, $this>` and the template is invariant, so narrowing needs a suppression at every site — and there is no morph map, so the closed set is an assumption about the data, not a fact about the schema.
+
+### Consequences
+- `LocatableInterface::location()` and `::system()` are declared `MorphOne<Location, covariant Model>` / `BelongsTo<System, covariant Model>`. An interface cannot spell this any other way: `TDeclaringModel` is invariant and satisfiable only by `$this`, and `$this` inside a non-`Model` interface is not a `Model` (`generics.notSubtype`), while a concrete or templated declaring model is rejected in the implementors (`return.type`, *"template type TDeclaringModel … is not covariant"*). All four shapes were tried. The projection keeps the interface's methods declared — so consumers type-hinting `LocatableInterface` keep resolving them — and is Laravel's own idiom: `Eloquent\Scope::apply()` takes `Builder<covariant TModel>`, and `HasRelationships::through()` takes `HasMany<TIntermediateModel, covariant $this>`.
+- The abstract ESI bases (`ContactBaseJob::fetchPage()`, `ContractItemsBase::fetchItems()`, `WalletJournalBase::fetchPage()`, `WalletTransactionBase::fetchTransactions()`) declare `EsiResult<covariant array<object>>` for the same reason; each leaf job declares the concrete response DTO its `OPERATION_CLASS` returns.
+- Watchlist and other `#[Scope]` methods now declare `@param Builder<TheModel> $query` alongside the return. The parameter tag is not optional: without it the incoming builder is `Builder<Model>`, and returning it as `Builder<TheModel>` is a variance error inside the method.
+- Cache-backed `Collection` returns (`CacheCharacterAffiliationIdsService`) declare the type the writer puts in; `Cache::get()` is `mixed`, so this is a claim the analyser accepts rather than verifies.
+
+---
+
+## Decision 12 — `LocationFactory` draws `location_id` from a process-wide counter, not from `fake()`
+
+### Context
+`Location` is one of the models whose primary key is a real EVE id: `protected $primaryKey = 'location_id'`, table `universe_locations`, column `$table->bigInteger('location_id')->primary()`, model marked `#[WithoutIncrementing]`. The factory generated that key with `fake()->numberBetween(0, 10000)`, so every `Location::factory()` was a draw against every row already in the table, and a repeat is a hard `universe_locations_pkey` violation rather than a retry.
+
+That is not a theoretical flake. `seatplus/web`'s browser test *"merges the next locations page in on scroll"* creates 20 locations in a single test to fill more than one paginator page; the birthday probability for 20 draws out of 10 001 is ~1.9%, and rows surviving from earlier tests in the same database push it well past that. Across web's last 23 completed `Browser (vs core)` runs, 4 failed this way — ~17%, including one on `5.x`. Because web's dependabot workflow arms GitHub auto-merge, and auto-merge never re-runs a check that already failed, one collision leaves a PR armed-but-`BLOCKED` with no notification; web #1714 and #1718 stalled exactly like that during a 5.1.0 release (#728).
+
+### Decision
+`LocationFactory` hands out ids from a **`private static int` counter on the factory class**, based at `30_000_000` and incremented once per generated model:
+
+```php
+private const int LOCATION_ID_BASE = 30_000_000;
+
+private static int $nextLocationId = self::LOCATION_ID_BASE;
+
+public function definition()
+{
+    return ['location_id' => self::$nextLocationId++];
+}
+```
+
+`withStation()` is unchanged: it overrides `location_id` with `Station::factory()`, and the counter merely advances an extra step when it does.
+
+`tests/Unit/Factories/LocationFactoryTest.php` pins all four properties this relies on — 500 generated ids are distinct, a second batch never reuses a persisted id, the ids stay below `StationResolver::MIN_STATION_ID`, and `withStation()` still takes its id from the station.
+
+### Rationale
+- **A counter is the only option that is blind-safe against rows it cannot see.** Uniqueness has to hold against the table, not against one generator's memory. A counter that only ever moves forward cannot re-emit a value it already emitted, whatever is stored.
+- **`fake()->unique()` would have fixed the reported test and left the class of failure open.** Its memory lives on the `Faker\Generator`, and the generator does not survive a test: `DatabaseServiceProvider::registerFakerGenerator()` calls `static::$fakers[$locale]->unique(true)` on *every* container resolution, and the `fake()` helper binds its own `Faker\Generator:<locale>` singleton into an application that Testbench rebuilds per test. Verified rather than assumed: drawing `numberBetween(7, 7)` twice inside one test throws `OverflowException`, and the next test draws `7` again. So `unique()` protects a single test's 20 locations and nothing beyond it — while the issue's own diagnosis is that leftover rows are what push the rate from 1.9% to 17%.
+- **`unique()` on the *old* range would also have started throwing.** `UniqueGenerator::__call` gives up after `maxRetries` (10 000) and throws `OverflowException`; against a 10 001-wide range that arrives quickly. Making `unique()` safe therefore means widening the range too — i.e. doing the harder half of the work and still keeping a random draw.
+- **Laravel's `Sequence` is the wrong tool here despite the name.** `Sequence::__invoke()` returns `$this->sequence[$this->index % $this->count]` — it cycles a fixed list — and it is attached as *state to one factory instance*, so `$index` restarts at 0 for every `Location::factory()` call. It is built for "alternate these N values across a `count()`", not for "never repeat".
+- **`30_000_000` is chosen, not arbitrary.** Both resolvers branch on the id itself: `StationResolver::isPotentialStation()` is `> 60_000_000 && < 64_000_000`, `StructureResolver::isPotentialStructure()` is `>= 100_000_000`. The previous 0–10 000 default sat outside both, so a default-constructed `Location` was neither a station nor a structure, and 64 call sites across two repositories were written against that. `30_000_000` is EVE's solar-system id space — a legitimate location id, still outside both bands — so the semantics 28 sites here and 36 in `seatplus/web` depend on are preserved, while the old value (which lived in the *type* id band) was never realistic in the first place.
+- **The ecosystem offers no factory precedent either way.** There are no `database/factories` directories anywhere in `vendor/`; Laravel's own answer to "a primary key that must not repeat" is the database sequence behind `$table->id()`, which a model with a natural EVE key and `#[WithoutIncrementing]` cannot use. A process-local counter is the nearest available equivalent.
+
+### Alternatives considered
+- **A wider random range** (`60_000_000`+ or `1_000_000_000_000`+, as sketched in #728). Lowers the probability without ending the class of failure, and both candidate bands reclassify every default location as a potential station or structure for the resolvers.
+- **A wide range plus `fake()->unique()`.** Removes intra-test collisions only, for the reasons measured above, and inherits the same reclassification problem.
+- **`Illuminate\...\Factories\Sequence`** — cycles a fixed list per factory instance; see rationale.
+- **A database sequence / dropping `#[WithoutIncrementing]`.** `location_id` is a real EVE id supplied by ESI, not an application-assigned surrogate. Letting Postgres allocate it in tests would diverge from production behaviour and would not survive `Location::firstOrCreate(['location_id' => $esiId])`.
+- **`max(location_id) + 1` from the table.** Database-aware and correct, but a query per generated model, and it still races when two rows are built before either is inserted.
+- **Leaving the factory alone and pinning ids at each of web's call sites.** Fixes the four known failures and leaves the trap armed for the next test that creates locations in bulk; it also pushes a `seatplus/eveapi` defect onto its consumer.
+
+### Consequences
+- Location ids are now stable and increasing within a process, which makes failure output readable, and they no longer vary run to run — but they are *not* reproducible from a faker seed. Nothing in either suite seeds faker for locations.
+- The counter never resets, including under `LazilyRefreshDatabase`, which is what makes it safe: a rolled-back test still consumes ids. There are 2 000 000 ids inside the solar-system band and 30 000 000 before the station range begins; the whole suite creates a few hundred.
+- The counter is per PHP process. CI shards with `pest --shard=n/3`, each shard a separate job with its own Postgres service, so shards never share a table. A future move to `--parallel` against one shared database would need the worker token folded into the base.
+- Two latent collisions in `seatplus/web` close as a side effect: its `ManualLocationFactory` still draws `location_id` from the same `0–10000` range, which could previously coincide with a factory-built `Location`. No change is required there — `manual_locations` has its own `$table->id()` and `location_id` is a plain column — but the range is worth widening on its own terms.

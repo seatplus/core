@@ -11,7 +11,7 @@ RUN pecl install redis && docker-php-ext-enable redis
 
 # PCOV code-coverage driver. No PECL release supports PHP 8.5 yet, so build from
 # source pinned to a known-good commit (runs as root here, installs into the
-# system extension dir). Enables `pest --coverage` / `composer run test:unit-coverage`.
+# system extension dir). Enables `pest --coverage`.
 RUN git clone https://github.com/krakjoe/pcov /tmp/pcov \
     && cd /tmp/pcov \
     && git checkout e8b16fae2dbb56e1cfd6f2be6d56c74c4eb1823b \

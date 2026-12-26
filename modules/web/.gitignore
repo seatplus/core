@@ -1,0 +1,14 @@
+composer.lock
+
+build/
+
+.idea
+
+/vendor
+
+.phpunit.result.cache
+.phpunit.cache/
+.php-cs-fixer.cache
+
+.claude/skills
+
