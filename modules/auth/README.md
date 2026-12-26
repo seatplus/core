@@ -71,17 +71,14 @@ CanUserService::check($user, $dto, permissions: ['view member tracking']);
 ### Requirements
 
 - PHP 8.3+
-- PostgreSQL (user `seatplus`, password `secret`, database `laravel` @ `127.0.0.1:5432`)
+- PostgreSQL (user `seatplus`, password `secret`, database `seatplus_auth_test` @ `127.0.0.1:5432`)
 - Redis @ `127.0.0.1:6379`
 
 ### Running the test suite
 
+From the root of [seatplus/core](https://github.com/seatplus/core):
+
 ```bash
-composer run test           # lint + PHPStan + type-coverage + unit tests
-composer run test:unit      # unit tests only
-composer run test:lint      # Pint formatting check
-composer run lint           # auto-fix formatting with Pint
-composer run test:types     # PHPStan static analysis
-composer run test:type-coverage  # 100% type coverage check
+scripts/test.sh suite auth
 ```
 

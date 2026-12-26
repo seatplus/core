@@ -39,12 +39,7 @@ use Seatplus\Web\Models\Recruitment\EnlistmentReviewRound;
 | Browser suite helpers
 |--------------------------------------------------------------------------
 |
-| Every browser test file `require_once`s this one shared file. The browser
-| suite runs against the fully-assembled core app (not web's Testbench
-| harness), and Pest only auto-loads the ROOT tests/Pest.php — a Pest.php
-| synced into tests/Browser/web is never loaded. So rather than re-declaring
-| each helper per file under function_exists guards, they live here once and
-| travel with the tests when the package's tests/Browser is synced into core.
+| Every browser test file `require_once`s this one shared file.
 |
 | require_once is idempotent, so a single definition is safe even when the
 | suite loads many test files in one run.

@@ -185,15 +185,10 @@ On boot, `EveapiServiceProvider` sets the EVE-compliant `User-Agent` header (sou
 
 Tests require a running PostgreSQL instance (`seatplus`/`secret` @ `127.0.0.1:5432`) and Redis (`127.0.0.1:6379`).
 
-```bash
-cd packages/eveapi
+From the root of [seatplus/core](https://github.com/seatplus/core):
 
-composer run test              # Full suite: lint + types + type-coverage + unit tests
-composer run test:unit         # Pest unit tests only
-composer run test:lint         # Pint formatting check
-composer run lint              # Auto-fix formatting
-composer run test:types        # PHPStan / Larastan static analysis
-composer run test:type-coverage # 100% type coverage (enforced)
+```bash
+scripts/test.sh suite eveapi
 ```
 
 ---
