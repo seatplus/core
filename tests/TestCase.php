@@ -18,7 +18,7 @@ abstract class TestCase extends BaseTestCase
     {
         $app = require Application::inferBasePath().'/bootstrap/app.php';
 
-        // Providers query the database while booting, so the guard has to run before that.
+        // A provider that queried the database while booting would do so before setUp(), so the guard runs first.
         $app->beforeBootstrapping(BootProviders::class, fn (Application $app) => TestRedisPrefix::apply($app->make('config'), TestDatabaseGuard::check($app->make('config'))));
         $app->make(Kernel::class)->bootstrap();
 
