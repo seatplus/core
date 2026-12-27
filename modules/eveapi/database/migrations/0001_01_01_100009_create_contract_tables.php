@@ -36,7 +36,7 @@ return new class extends Migration
 
         Schema::create('contract_items', function (Blueprint $table) {
             $table->bigIncrements('record_id');
-            $table->foreignId('contract_id')->constrained('contracts', 'contract_id');
+            $table->foreignId('contract_id')->index()->constrained('contracts', 'contract_id');
             $table->boolean('is_included');
             $table->boolean('is_singleton');
             $table->unsignedBigInteger('quantity');

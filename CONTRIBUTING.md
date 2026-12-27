@@ -5,21 +5,24 @@ Set up your environment as described in the [README](README.md#development). The
 
 ## Migrations
 
-Each module has one set of baseline migrations, named `0001_01_01_*`, that creates the schema of 5.2. Every later change
-is a new migration in the lowest module that needs it. Create it with
-`php artisan make:migration <name> --path=modules/<module>/database/migrations`.
+Each module has one set of baseline migrations, named `0001_01_01_*`, that creates the schema of 5.2.
+
+- **Until the first 5.2 tag**, change the schema in the baseline file of its table and recreate your database with
+  `php artisan migrate:fresh && php artisan permission:cache-reset`.
+- **From that tag on**, every change is a new migration in the lowest module that needs it. Create it with
+  `php artisan make:migration <name> --path=modules/<module>/database/migrations`.
 
 1. **A migration needs only the database.** Use `Schema`, `Blueprint`, `DB` and plain PHP, and write class names as
    strings. Models, jobs, Artisan, `config()` and other application code change later, but the migration has to keep
    working.
 2. **Write `up()`, never `down()`.** Recovery is a new migration or a backup.
 3. **Never edit, rename or delete a released migration.** Pre-releases count: 5.2.0-rc.1 has to be able to upgrade to
-   5.2.0. Every change to an existing table is a new migration, also before a release.
+   5.2.0.
 4. **Expand first, contract in the next minor.** During an upgrade the old containers still use the new schema.
 5. **Move heavy work to a post-upgrade task**, because a migration blocks the upgrade.
 
-`tests/Feature/MigrationRulesTest.php` checks rules 1 and 2, and `scripts/check-released-migrations.sh` checks rule 3.
-Rules 4 and 5 need a reviewer.
+`tests/Feature/MigrationRulesTest.php` checks rules 1 and 2, and `scripts/check-released-migrations.sh` checks rule 3
+from the first 5.2 tag on. Rules 4 and 5 need a reviewer.
 
 ### Expand and contract
 
