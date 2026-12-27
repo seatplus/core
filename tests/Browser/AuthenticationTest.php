@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Seatplus\Auth\Models\CharacterUser;
+use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Web\Models\Recruitment\Enlistment;
 
 require_once __DIR__.'/helpers.php';
@@ -88,6 +90,34 @@ it('renders a dashboard card for every character the user owns', function (strin
     $page->assertCount('img.h-12.w-12', 2);
 
     snap($page, "dashboard-multiple-characters-{$device}");
+})->with(['desktop', 'iphone']);
+
+it('replaces the placeholder of an added character once its data is loaded', function (string $device) {
+    $main_character = actingAsCharacter();
+    $character_id = 95725047;
+
+    CharacterUser::create([
+        'user_id' => userOfCharacter($main_character->character_id)->getKey(),
+        'character_id' => $character_id,
+        'character_owner_hash' => sha1((string) $character_id),
+    ]);
+    // The name lookup answers from this cache entry, because the test has no ESI.
+    cache(["entityById:{$character_id}" => ['id' => $character_id, 'name' => 'Added Pilot']], now()->addHour());
+    session()->flash('success', 'Character added/updated successfully');
+
+    $page = deviceVisit($device, '/home');
+
+    $page->waitForText('Added Pilot');
+    $page->assertSee('Loading character data');
+    $page->assertSee('Character added/updated successfully');
+    $page->assertNoSmoke();
+    snap($page, "dashboard-pending-character-{$device}");
+
+    CharacterInfo::factory()->create(['character_id' => $character_id, 'name' => 'Loaded Pilot']);
+
+    waitUntil($page, "document.body.innerText.includes('Loaded Pilot')");
+    $page->assertDontSee('Loading character data');
+    waitUntil($page, "document.body.innerText.split('Character added/updated successfully').length <= 2");
 })->with(['desktop', 'iphone']);
 
 it('wires the character portrait to the EVE image server', function (string $device) {

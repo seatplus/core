@@ -48,6 +48,12 @@
           </LeftAlignedData>
         </LeftAligned>
       </li>
+      <li
+        v-for="characterId in pendingCharacterIds"
+        :key="characterId"
+      >
+        <PendingCharacter :character-id="characterId" />
+      </li>
       <li class="col-span-1 bg-white rounded-lg shadow-sm flex flex-wrap content-center">
         <a
           :href="ssoUrl"
@@ -76,12 +82,17 @@ import LeftAligned from "@/Shared/Layout/DataDisplay/LeftAligned.vue";
 import EntityBlock from "@/Shared/Layout/Eve/EntityBlock.vue";
 import LeftAlignedData from "@/Shared/Layout/DataDisplay/LeftAlignedData.vue";
 import Time from "@/Shared/Time.vue";
+import PendingCharacter from "./PendingCharacter.vue";
 import RedirectSSOController from "@/actions/Seatplus/Auth/Http/Controllers/Auth/RedirectSSOController";
 
 defineProps({
     characters: {
         type: Array,
         required: true
+    },
+    pendingCharacterIds: {
+        type: Array,
+        default: () => []
     },
     enlistments: {
         type: Array,
