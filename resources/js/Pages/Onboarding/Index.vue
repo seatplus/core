@@ -1,5 +1,6 @@
 <template>
   <div class="absolute min-h-full min-w-full bg-gray-100 px-4 py-16 sm:px-6 sm:py-24 md:grid md:place-items-center lg:px-8">
+    <Toasts class="z-40" />
     <main class="mx-auto flex w-full max-w-7xl grow flex-col justify-center px-4 sm:px-6 lg:px-8">
       <div class="flex shrink-0 justify-center">
         <a
@@ -87,6 +88,7 @@ import { Link } from '@inertiajs/vue3';
 import OnboardingEnlistment from "@/Pages/Onboarding/OnboardingEnlistment.vue";
 import Introduction from "@/Pages/Onboarding/Introduction.vue";
 import AddCharacters from "@/Pages/Onboarding/AddCharacters.vue";
+import Toasts from "@/Shared/Toasts/Toasts.vue";
 import { index as onboardingIndex } from "@/actions/Seatplus/Web/Http/Controllers/Onboarding/OnboardingController";
 
 const props = defineProps({

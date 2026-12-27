@@ -6,8 +6,8 @@ use Illuminate\Http\RedirectResponse;
 use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\Models\Application;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
+use Seatplus\Web\Http\Actions\Recruitment\WithdrawApplicationsAction;
 use Seatplus\Web\Http\Controllers\Controller;
-use Seatplus\Web\Models\Recruitment\ApplicationGroupMember;
 use Seatplus\Web\Services\Recruitment\ApplicationGroupService;
 
 /**
@@ -15,7 +15,7 @@ use Seatplus\Web\Services\Recruitment\ApplicationGroupService;
  */
 class WithdrawController extends Controller
 {
-    public function __invoke(string $application_id, ApplicationGroupService $groupService): RedirectResponse
+    public function __invoke(string $application_id, ApplicationGroupService $groupService, WithdrawApplicationsAction $action): RedirectResponse
     {
         /** @var User $user */
         $user = auth()->user();
@@ -26,10 +26,9 @@ class WithdrawController extends Controller
 
         // A multi-character application is one submission — withdraw the whole group (all members were
         // the user's own characters, applied together). Ungrouped applications are a group of one.
-        $groupService->groupFor($application)->each(function (Application $member) {
-            ApplicationGroupMember::query()->where('application_id', (string) $member->id)->delete();
-            $member->delete();
-        });
+        if (! $action->execute($groupService->groupFor($application))) {
+            return back()->with('warning', trans('web::recruitment.withdraw_locked'));
+        }
 
         return back()->with('success', 'Application withdrawn');
     }

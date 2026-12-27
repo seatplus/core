@@ -47,7 +47,7 @@
 </template>
 
 <script setup>
-import {computed, ref} from "vue";
+import {computed} from "vue";
 import { router, usePage } from '@inertiajs/vue3'
 import EveImage from "@/Shared/EveImage.vue"
 import {UserPlusIcon, UserMinusIcon} from "@heroicons/vue/20/solid";
@@ -64,7 +64,8 @@ const props = defineProps({
     }
 });
 
-const applications = ref(props.applicationResults)
+// Always the server's list, because a withdrawal can be refused.
+const applications = computed(() => props.applicationResults)
 
 const ownedCharacters = computed(() => usePage().props.user.data.characters)
 const applicants = computed(() => {
@@ -83,19 +84,11 @@ const apply = (character_id) => router.post(postApplication.url(), {
     corporation_id: props.enlistment.corporation_id,
     character_id: character_id
 }, {
-    onSuccess: () => applications.value.push({
-        applicationable: {
-            character_id: character_id
-        }
-    }),
     preserveState: true
 })
 
 const remove = (character_id) => router.delete(pullCharacterApplication.url(character_id), {
-    preserveState: true,
-    onSuccess: () => _.remove(applications.value, function (application) {
-        return _.isEqual(application.applicationable.character_id, character_id)
-    })
+    preserveState: true
 })
 </script>
 

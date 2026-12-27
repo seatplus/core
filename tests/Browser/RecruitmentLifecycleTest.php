@@ -7,6 +7,7 @@ use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Character\CorporationHistory;
 use Seatplus\Eveapi\Models\Recruitment\ApplicationLogs;
 use Seatplus\Eveapi\Models\Wallet\WalletJournal;
+use Seatplus\Web\Models\Recruitment\Enlistment;
 
 require_once __DIR__.'/helpers.php';
 
@@ -21,6 +22,17 @@ require_once __DIR__.'/helpers.php';
  */
 
 uses(RefreshDatabase::class);
+
+function commentAsRecruiter(Application $application): void
+{
+    ApplicationLogs::query()->create([
+        'application_id' => $application->id,
+        'causer_type' => User::class,
+        'causer_id' => User::query()->value('id'),
+        'type' => 'comment',
+        'comment' => 'Internal remark',
+    ]);
+}
 
 // ═══ HR manager — Manage Recruitment ══════════════════════════════════════════════════════════
 
@@ -99,6 +111,67 @@ it('portal — an applicant sees their progress and reviewer-action timeline', f
     $page->assertSee('Stage 2 of 2');
 
     snap($page, "recruitment-my-application-{$device}");
+})->with(['desktop', 'iphone']);
+
+it('portal — an applicant cannot withdraw once a recruiter reacted', function (string $device) {
+    $character = actingAsCharacter();
+    $user = userOfCharacter($character->character_id);
+    openPostingWithStages($character->corporation_id, [['label' => 'Screening', 'role' => null]]);
+    $application = Application::query()->create([
+        'corporation_id' => $character->corporation_id,
+        'applicationable_type' => User::class,
+        'applicationable_id' => $user->getKey(),
+    ]);
+    cache()->flush();
+
+    $page = deviceVisit($device, '/recruitment');
+    $page->assertNoSmoke();
+    $page->waitForText('Withdraw application');
+
+    // The comment arrives while the applicant still sees the button.
+    commentAsRecruiter($application);
+    $page->click('Withdraw application');
+
+    $notice = 'A recruiter is already working on this application, so you can no longer withdraw it.';
+    $page->waitForText($notice);
+    $page->assertPresent('[data-test="toast"]');
+    $page->assertDontSee('Withdraw application');
+    $page->assertDontSee('Internal remark');
+
+    // A fresh visit shows the explanation without the toast.
+    $page = deviceVisit($device, '/recruitment');
+    $page->waitForText($notice);
+    $page->assertMissing('[data-test="toast"]');
+    $page->assertDontSee('Withdraw application');
+    $page->assertNoSmoke();
+
+    snap($page, "recruitment-withdraw-locked-{$device}");
+})->with(['desktop', 'iphone']);
+
+it('onboarding — a refused removal shows the notice and keeps the application', function (string $device) {
+    config(['web.config.ONBOARDING' => true]);
+    $character = actingAsCharacter();
+    Enlistment::query()->create(['corporation_id' => $character->corporation_id, 'type' => 'character']);
+    $application = Application::query()->create([
+        'corporation_id' => $character->corporation_id,
+        'applicationable_type' => CharacterInfo::class,
+        'applicationable_id' => $character->character_id,
+    ]);
+    commentAsRecruiter($application);
+    cache()->flush();
+
+    $page = deviceVisit($device, '/onboarding?step=4');
+    $page->click('span.bg-indigo-100');
+    $page->waitForText('Remove Application');
+    $page->click('Remove Application');
+
+    $page->waitForText('A recruiter is already working on this application');
+    $page->assertSee('Remove Application');
+    $page->assertNoSmoke();
+
+    // The toast fades in.
+    $page->wait(1);
+    snap($page, "onboarding-withdraw-locked-{$device}");
 })->with(['desktop', 'iphone']);
 
 // ═══ Reviewers — Reviews inbox (the visibility filter) ════════════════════════════════════════

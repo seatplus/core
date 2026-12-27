@@ -42,6 +42,7 @@ use Seatplus\Web\Http\Actions\Recruitment\CreateApplicationLogEntryAction;
 use Seatplus\Web\Http\Actions\Recruitment\DeleteCharacterApplicationAction;
 use Seatplus\Web\Http\Actions\Recruitment\HandleApplicationAction;
 use Seatplus\Web\Http\Actions\Recruitment\ReviewApplicationAction;
+use Seatplus\Web\Http\Actions\Recruitment\WithdrawApplicationsAction;
 use Seatplus\Web\Http\Controllers\Controller;
 use Seatplus\Web\Http\Controllers\Request\ApplicationRequest;
 use Seatplus\Web\Services\CharacterInspectionScrollProps;
@@ -59,16 +60,19 @@ class ApplicationsController extends Controller
 
     public function pullCharacterApplication(int $character_id, DeleteCharacterApplicationAction $action): RedirectResponse
     {
-        $action->execute($character_id);
-
-        return back()->with('success', 'Application deleted');
+        return $this->withdrawalResponse($action->execute($character_id));
     }
 
-    public function pullUserApplication(): RedirectResponse
+    public function pullUserApplication(WithdrawApplicationsAction $action): RedirectResponse
     {
-        auth()->user()->application()->delete();
+        return $this->withdrawalResponse($action->execute(auth()->user()->application()->get()));
+    }
 
-        return back()->with('success', 'Application deleted');
+    private function withdrawalResponse(bool $isWithdrawn): RedirectResponse
+    {
+        return $isWithdrawn
+            ? back()->with('success', 'Application deleted')
+            : back()->with('warning', trans('web::recruitment.withdraw_locked'));
     }
 
     public function getApplication(string $application_id, WatchlistArrayAction $action, CharacterInspectionScrollProps $inspectionProps, ApplicationGroupService $groupService): Response

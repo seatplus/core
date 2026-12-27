@@ -103,7 +103,7 @@
         </ol>
 
         <button
-          v-if="application.status === 'open'"
+          v-if="application.status === 'open' && application.can_withdraw"
           type="button"
           :disabled="withdrawForm.processing"
           class="mt-2 text-sm font-medium text-red-600 hover:text-red-500 disabled:opacity-50"
@@ -111,6 +111,12 @@
         >
           Withdraw application
         </button>
+        <p
+          v-else-if="application.status === 'open'"
+          class="mt-2 text-sm text-gray-500"
+        >
+          {{ trans('web::recruitment.withdraw_locked') }}
+        </p>
       </template>
 
       <!-- Not applied: apply form. -->
@@ -158,6 +164,7 @@ import { useForm } from "@inertiajs/vue3";
 import { CheckCircleIcon, XCircleIcon } from "@heroicons/vue/24/solid";
 import { computed } from "vue";
 import EveImage from "@/Shared/EveImage.vue";
+import { useTranslations } from "@/composables/useTranslations";
 
 const props = defineProps({
   posting: {
@@ -178,6 +185,8 @@ const props = defineProps({
     type: String,
   },
 });
+
+const { trans } = useTranslations();
 
 const isUserType = computed(() => props.posting.type === 'user');
 
