@@ -175,7 +175,7 @@ wait_until() {
 }
 
 scenario_install() {
-  local name service
+  local name service port
   configure "$repository:$old"
   [ "$(stat -c %a .env)" = 600 ] || fail '.env is readable for others'
   [[ "$(get_env APP_KEY)" =~ ^base64:[A-Za-z0-9+/]{43}=$ ]] || fail 'install creates no valid APP_KEY'
@@ -193,7 +193,18 @@ scenario_install() {
   [ -z "$(docker ps --all --quiet --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME")" ] || fail 'containers were created'
   pass 'Compose and install refuse to start and name the missing variable'
 
+  port="$(docker port "$prefix-registry" 5000/tcp | sed 's/.*://')"
+  set_env HTTP_PORT "$port"
+  if run ./seatplus.sh install; then fail 'install succeeds without its port'; fi
+  says 'Run ./seatplus.sh doctor'
+  if run ./seatplus.sh doctor; then fail 'doctor finds nothing'; fi
+  says "Port $port is already in use. Set HTTP_PORT"
+  cp complete.env .env
+  pass 'doctor names the port that another container uses, and HTTP_PORT'
+
   must ./seatplus.sh install
+  says 'Open http://localhost'
+  says "Your own proxy has to forward to it on $(docker compose port web 8080)."
   cmp --silent .env complete.env || fail 'install changes an existing .env'
   for service in web horizon scheduler postgres redis; do
     [ "$(health "$service")" = healthy ] || fail "$service is not healthy"
@@ -402,14 +413,27 @@ scenario_restore() {
 }
 
 scenario_proxy() {
-  local port address
+  local port address listener
   configure "$repository:$old"
+  set_env APP_URL https://localhost
+  set_env COMPOSE_PROFILES proxy
+  python3 -u -c 'import socket, time; s = socket.create_server(("127.0.0.1", 0)); print(s.getsockname()[1]); time.sleep(600)' >port &
+  listener=$!
+  wait_until 'the listener does not start' 10 test -s port
+  port="$(cat port)"
+  printf 'services: { proxy: { ports: !override ["127.0.0.1:%s:443"] } }\n' "$port" >compose.override.yaml
+  if run ./seatplus.sh install; then fail 'install succeeds without the port of Caddy'; fi
+  if run ./seatplus.sh doctor; then fail 'doctor finds nothing'; fi
+  says "Port $port is already in use, but the included Caddy needs ports 80 and 443"
+  kill "$listener"
+  pass 'doctor names the port that another program uses, and the needs of Caddy'
+
   cat >compose.override.yaml <<'YAML'
 services: { proxy: { ports: !override ["127.0.0.1::443"] } }
 YAML
-  set_env APP_URL https://localhost
-  set_env COMPOSE_PROFILES proxy
-  must docker compose up --detach --wait
+  must ./seatplus.sh install
+  says 'Open https://localhost'
+  if grep -q 'Your own proxy' output; then fail 'install names an address for another proxy'; fi
   run ./seatplus.sh doctor && fail 'doctor finds nothing'
   says 'TRUSTED_PROXIES is empty'
   set_env TRUSTED_PROXIES private_ranges
