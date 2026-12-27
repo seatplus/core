@@ -13,6 +13,20 @@ Seatplus 5.2 is the first supported 5.x release.
 - **Update with `./seatplus.sh update`.** If the database upgrade fails, the old version keeps running. After a plain
   `docker compose up -d`, Seatplus would be down in that case.
 
+## [5.2.0-rc.2](https://github.com/seatplus/core/compare/5.2.0-rc.1...5.2.0-rc.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **auth:** apply one rule to all permission gates ([df63302](https://github.com/seatplus/core/commit/df63302c40695bc10cda448e9933ca5851a88be0))
+* **deploy:** show the address to open and explain a port that is in use ([df63302](https://github.com/seatplus/core/commit/df63302c40695bc10cda448e9933ca5851a88be0))
+* **eveapi:** open Horizon for the permission queue.manager ([df63302](https://github.com/seatplus/core/commit/df63302c40695bc10cda448e9933ca5851a88be0))
+* **web:** dispatch jobs from the validated input ([df63302](https://github.com/seatplus/core/commit/df63302c40695bc10cda448e9933ca5851a88be0))
+* **web:** map character permissions to their relations ([df63302](https://github.com/seatplus/core/commit/df63302c40695bc10cda448e9933ca5851a88be0))
+* **web:** offer the permissions of all modules in control groups ([df63302](https://github.com/seatplus/core/commit/df63302c40695bc10cda448e9933ca5851a88be0))
+* **web:** show only members of the corporation in the observation ([df63302](https://github.com/seatplus/core/commit/df63302c40695bc10cda448e9933ca5851a88be0))
+* **web:** show the corporation wallets entry to everyone who may open the page ([df63302](https://github.com/seatplus/core/commit/df63302c40695bc10cda448e9933ca5851a88be0))
+
 ## [5.2.0-rc.1](https://github.com/seatplus/core/compare/5.1.1...5.2.0-rc.1) (2026-12-27)
 
 
