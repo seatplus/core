@@ -58,9 +58,9 @@ class DispatchJobController extends Controller
 
     public function dispatch(DispatchIndividualJob $job): RedirectResponse|string
     {
-        $this->dispatch_transfer_object = $job->get('dispatch_transfer_object');
+        $this->dispatch_transfer_object = $job->input('dispatch_transfer_object');
 
-        $id = $job->get('character_id') ?? $job->get('corporation_id');
+        $id = (int) ($job->validated('character_id') ?? $job->validated('corporation_id'));
         $manual_job = Arr::get($this->dispatch_transfer_object, 'manual_job');
 
         $cache_key = "{$manual_job}:{$id}";
@@ -191,12 +191,12 @@ class DispatchJobController extends Controller
 
     private function getRefreshToken(DispatchIndividualJob $job): ?RefreshToken
     {
-        if ($job->get('character_id')) {
-            return RefreshToken::find($job->get('character_id'));
+        if ($job->validated('character_id')) {
+            return RefreshToken::find((int) $job->validated('character_id'));
         }
 
         return (new FindCorporationRefreshToken)(
-            $job->get('corporation_id'),
+            (int) $job->validated('corporation_id'),
             Arr::get($this->dispatch_transfer_object, 'required_scopes'),
             Arr::get($this->dispatch_transfer_object, 'required_corporation_role')
         );

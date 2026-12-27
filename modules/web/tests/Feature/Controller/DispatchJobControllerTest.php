@@ -59,6 +59,52 @@ it('dispatches job', function () {
     $this->assertNotNull(cache($cache_key));
 });
 
+it('dispatches the job for the character it validated', function () {
+    Bus::fake();
+
+    $own = $this->test_character->character_id;
+    $foreign = Event::fakeFor(fn () => User::factory()->create())->characters->first()->character_id;
+
+    $this->actingAs($this->test_user)
+        ->post(route('dispatch.job', ['character_id' => $foreign]), [
+            'character_id' => $own,
+            'dispatch_transfer_object' => $this->dispatch_transfer_object,
+        ])
+        ->assertOk();
+
+    expect(cache("contacts:{$foreign}"))->toBeNull()
+        ->and(cache("contacts:{$own}"))->not->toBeNull();
+});
+
+it('rejects an id that is not an integer', function (string $field, string $suffix) {
+    Bus::fake();
+
+    CharacterRole::query()
+        ->where('character_id', $this->test_character->character_id)
+        ->update(['roles' => ['Director']]);
+
+    $this->actingAs($this->test_user)
+        ->post(route('dispatch.job'), [
+            $field => $this->test_character->{$field}.$suffix,
+            'dispatch_transfer_object' => $this->dispatch_transfer_object,
+        ])
+        ->assertInvalid([$field => 'integer']);
+
+    Bus::assertNothingBatched();
+})->with(['character_id', 'corporation_id'])->with(['_2', '.9', 'abc']);
+
+it('dispatches once for the same id in another notation', function () {
+    Bus::fake();
+
+    $requestUpdate = fn (string $id) => $this->actingAs($this->test_user)->post(route('dispatch.job'), [
+        'character_id' => $id,
+        'dispatch_transfer_object' => $this->dispatch_transfer_object,
+    ]);
+
+    $requestUpdate((string) $this->test_character->character_id)->assertOk();
+    $requestUpdate("+{$this->test_character->character_id}")->assertSessionHas('error', 'job was already queued');
+});
+
 test('one get dispatchable character entities', function () {
     updateRefreshTokenWithScopes($this->test_character->refreshToken, $this->dispatch_transfer_object['required_scopes']);
 
