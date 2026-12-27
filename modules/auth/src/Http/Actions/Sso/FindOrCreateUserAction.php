@@ -107,17 +107,26 @@ class FindOrCreateUserAction
          * return the new user
          */
 
+        $previous_owner = $this->character_user->user;
+
         // First let's check if this is the only character within the user group
-        if ($this->character_user->user->characters->count() < 2) {
+        if ($previous_owner->characterUsers()->count() < 2) {
             // reset mainCharacter name as this single user account went stale
-            $this->character_user->user->main_character_id = null;
-            $this->character_user->user->save();
+            $previous_owner->main_character_id = null;
+            $previous_owner->save();
         }
 
         // Only the row found above, because a parallel login may already have replaced it with its own.
         CharacterUser::where('character_id', $this->eve_user->character_id)
             ->where('character_owner_hash', $this->character_user->character_owner_hash)
             ->delete();
+
+        // A user who adds an own character again keeps it.
+        if ($previous_owner->id !== auth()->id()) {
+            // Read again after the delete, which waits for a parallel transfer from the same account.
+            $previous_owner->refresh()->releaseCharacter($this->eve_user->character_id);
+        }
+
         // reset found character_user
         $this->character_user = null;
     }
