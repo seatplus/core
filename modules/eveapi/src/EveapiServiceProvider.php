@@ -179,13 +179,12 @@ class EveapiServiceProvider extends ServiceProvider
      */
     public function configureHorizon(): void
     {
-        // Require the queue_manager role to view the dashboard
         Horizon::auth(function (Request $request) {
             if (is_null($request->user())) {
                 return false;
             }
 
-            return $request->user()->can('queue_manager');
+            return $request->user()->can('queue.manager');
         });
 
         // Configure the workers for SeAT plus.

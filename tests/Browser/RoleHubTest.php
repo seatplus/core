@@ -219,6 +219,30 @@ it('configure — an admin sees the configuration form', function (string $devic
     snap($page, "hub-configure-admin-{$device}");
 })->with(['desktop', 'iphone']);
 
+it('configure — an admin grants a permission that is not in the database yet', function (string $device) {
+    $character = actingAsCharacter();
+    grantAclAdmin($character->character_id);
+    $role = makeManualRole('Auditors');
+
+    $page = deviceVisit($device, '/acl/hub/'.$role->id.'?tab=configure');
+    $page->waitForText('Authorization');
+
+    $page->assertSee('queue.manager');
+    $page->assertDontSee('corporation_history');
+    $page->fill('input[placeholder="Filter permissions…"]', 'wallet');
+    $page->assertDontSee('queue.manager');
+    $page->check('input[value="wallet_journals"]');
+    snap($page, "hub-configure-permissions-{$device}");
+
+    $page->click('Save');
+    $page->assertScript("! location.search.includes('tab=')");
+    $page->navigate('/acl/hub/'.$role->id);
+    $page->waitForText('wallet_journals');
+    $page->assertNoSmoke();
+
+    expect($role->refresh()->hasPermissionTo('wallet_journals'))->toBeTrue();
+})->with(['desktop', 'iphone']);
+
 it('configure — a moderator cannot configure and lands on overview', function (string $device) {
     $character = actingAsCharacter();
     $user = userOfCharacter($character->character_id);
