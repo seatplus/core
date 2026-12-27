@@ -8,9 +8,8 @@ set -euo pipefail
 set -m
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-guide="$PWD/docs/installation.md"
 
-scenarios=(install interrupted failed_upgrade upgrade single_container restore proxy traefik)
+scenarios=(install interrupted failed_upgrade upgrade single_container restore proxy)
 released="${2:-}"
 [ -z "$released" ] || scenarios+=(released_upgrade)
 prefix="seatplus-deploy-test-$$"
@@ -164,8 +163,6 @@ exit(match ($argv[1]) {
 PHP
   docker compose exec -T "$role" php /tmp/deploy-test.php "$@" </dev/null
 }
-# Uses the port of the scenario.
-proxied() { [ "$(curl --silent --insecure --output output --write-out '%{http_code}' "https://localhost:${port##*:}/login")" = "$1" ]; }
 restore_from() { ./seatplus.sh restore "$1" <<<restore >output 2>&1; }
 wait_until() {
   local description="$1" seconds="$2" i
@@ -405,7 +402,7 @@ scenario_restore() {
 }
 
 scenario_proxy() {
-  local port
+  local port address
   configure "$repository:$old"
   cat >compose.override.yaml <<'YAML'
 services: { proxy: { ports: !override ["127.0.0.1::443"] } }
@@ -416,38 +413,25 @@ YAML
   run ./seatplus.sh doctor && fail 'doctor finds nothing'
   says 'TRUSTED_PROXIES is empty'
   set_env TRUSTED_PROXIES private_ranges
+  set_env HTTP_BIND 0.0.0.0
   must docker compose up --detach --wait
   port="$(docker compose port proxy 443)"
+  proxy_status() { curl --silent --insecure --output output --write-out '%{http_code}' "https://localhost:${port##*:}$1"; }
+  proxied() { [ "$(proxy_status /login)" = "$1" ]; }
   wait_until 'Caddy does not serve the login page' 30 proxied 200
   says 'https://localhost'
   if grep -q 'http://localhost' output; then fail 'the login page has http links'; fi
   pass 'Caddy serves the login page with TLS and https links'
 
+  address="$(docker network inspect --format '{{(index .IPAM.Config 0).Gateway}}' "${COMPOSE_PROJECT_NAME}_default"):$(docker compose port web 8080 | sed 's/.*://')"
+  must curl --fail --silent --noproxy '*' --header 'X-Forwarded-Proto: https' "http://$address/login"
+  says "https://$address"
+  if grep -qF "http://$address" output; then fail 'the login page has http links for another proxy'; fi
+  pass 'with HTTP_BIND=0.0.0.0, another proxy reaches web and gets https links'
+
   sql "update seatplus_installation set current_version = '$new'"
   wait_until 'Caddy serves a version that does not match the database' 30 proxied 503
   pass 'Caddy returns 503 while the database has another version'
-}
-
-scenario_traefik() {
-  local network="$COMPOSE_PROJECT_NAME-shared" label="com.docker.compose.project=$COMPOSE_PROJECT_NAME" port
-  configure "$repository:$old"
-  set_env APP_URL https://localhost
-  set_env TRUSTED_PROXIES private_ranges
-  sed -n '/# compose.override.yaml$/,/external: true/s/^   //p' "$guide" |
-    sed "s/seatplus\.example\.com/localhost/; s/network=traefik/network=$network/; s/^\( *\)external: true/&\n\1name: $network/" >compose.override.yaml
-  must docker network create --label "$label" "$network"
-  # The unreachable CA keeps the test away from Let's Encrypt.
-  must docker run --detach --name "$prefix-traefik" --label "$label" --network "$network" --publish 127.0.0.1::443 \
-    --volume /var/run/docker.sock:/var/run/docker.sock:ro traefik:v2.11 \
-    --providers.docker=true --providers.docker.exposedbydefault=false "--providers.docker.constraints=Label(\`com.docker.compose.project\`,\`$COMPOSE_PROJECT_NAME\`)" \
-    --entrypoints.websecure.address=:443 --certificatesresolvers.myresolver.acme.tlschallenge=true \
-    --certificatesresolvers.myresolver.acme.storage=/acme.json --certificatesresolvers.myresolver.acme.caserver=https://127.0.0.1:1
-  must ./seatplus.sh install
-  port="$(docker port "$prefix-traefik" 443/tcp)"
-  wait_until 'Traefik does not serve the login page' 30 proxied 200
-  says 'https://localhost'
-  if grep -q 'http://localhost' output; then fail 'the login page has http links'; fi
-  pass 'Traefik serves the login page with https links, using the override of the installation guide'
 }
 
 prepare() {
