@@ -20,8 +20,8 @@ You need:
    chmod 644 Caddyfile
    ```
 
-   Until 5.2.0 is released, use the address of the pre-release:
-   `release=https://github.com/seatplus/core/releases/download/5.2.0-rc.1`.
+   Until 5.2.0 is released, use `release=https://github.com/seatplus/core/releases/download/5.2.0-rc.1`. After the
+   release, set `SEATPLUS_IMAGE=ghcr.io/seatplus/seatplus:5` in `.env` to get updates.
 
 2. Create `.env` with new secrets:
 
@@ -29,8 +29,8 @@ You need:
    ./seatplus.sh install
    ```
 
-3. Copy `APP_KEY` from `.env` to a safe place **outside the server**, such as a password manager. `APP_KEY` encrypts the
-   EVE tokens. If you lose the key, every user has to log in again with every character.
+3. Copy `APP_KEY` from `.env` to a safe place **outside the server**. `APP_KEY` encrypts the EVE tokens. If you lose the
+   key, every user has to log in again with every character.
 
 4. Fill in `APP_URL`, `EVE_CLIENT_ID` and `EVE_CLIENT_SECRET` in `.env`, and choose a [reverse proxy](#reverse-proxy).
 
@@ -48,7 +48,7 @@ You need:
 
    Enter your `user_id` from the list and confirm.
 
-If a step fails, run `./seatplus.sh doctor`. The command lists the problems found and how to solve them.
+If a step fails, run `./seatplus.sh doctor` to see the problems and their solutions.
 
 After a later change in `.env`, run `docker compose up -d --wait`.
 
@@ -79,15 +79,17 @@ Your proxy must send the `X-Forwarded-*` headers. Block port 8080 from the inter
 ```
 
 `update` creates a backup, waits up to 15 minutes for running jobs, and installs the new version. If the database upgrade
-fails, the old version keeps running. If the new version does not start, `update` prints the commands that bring the old
-version back.
+fails, the old version keeps running. In that case, or if the new version does not start, follow the steps that `update`
+prints.
 
 `SEATPLUS_IMAGE` in `.env` selects the version: `:5` follows every 5.x release, and `:5.2.0` stays on 5.2.0.
 
-You can also update the whole stack with Dockhand or with `docker compose pull && docker compose up -d`. If the database
-upgrade fails then, Seatplus stays down until you set the old version in `SEATPLUS_IMAGE` and run `docker compose up -d`.
+You can also update the whole stack with Dockhand or with `docker compose pull && docker compose up -d`. Neither
+creates a backup. If the database upgrade fails, Seatplus stays down until you set the old version in `SEATPLUS_IMAGE` and
+run `docker compose up -d`.
 
-If the release notes mention `compose.yaml`, `Caddyfile` or `seatplus.sh`, download the files again as in step 1.
+If the release notes mention `compose.yaml`, `Caddyfile` or `seatplus.sh`, first repeat step 1 in the same directory,
+without the `mkdir` line.
 
 ## Backup and restore
 
@@ -99,13 +101,13 @@ If the release notes mention `compose.yaml`, `Caddyfile` or `seatplus.sh`, downl
 `backup` writes the database to `backups/`. Copy the backups to another server. A backup does not contain `APP_KEY`, and
 the EVE tokens in the backup are useless without the key.
 
-`restore` replaces the whole database after you confirm. If the backup is newer than the installed version, `restore`
-stops and keeps the current database.
+`restore` replaces the whole database after you confirm. On a new server, first do steps 1 to 4 with your copy of
+`APP_KEY`.
 
 ## Nightlies
 
-A nightly cannot use the database of a release. Install the nightly in a second directory, with its own domain and EVE
-application. Download the files as in step 1, and replace step 2 with:
+A nightly cannot use the database of a release, and needs its own directory, domain and EVE application. In step 1, use
+`mkdir seatplus-nightly && cd seatplus-nightly`. Replace step 2 with:
 
 ```bash
 COMPOSE_PROJECT_NAME=seatplus-nightly ./seatplus.sh install
@@ -118,11 +120,13 @@ SEATPLUS_IMAGE=ghcr.io/seatplus/seatplus:nightly
 HTTP_PORT=8081
 ```
 
+Only one installation per server can use the included Caddy.
+
 ## Reset a stuck installation
 
 ```bash
 docker compose exec web php artisan seatplus:cache:clear
 ```
 
-The command removes all caches, sessions, waiting jobs and Horizon statistics. Users have to log in again. The database
-with characters, roles and tokens stays.
+The command removes all caches, sessions, waiting jobs and Horizon statistics. The database with
+characters, roles and tokens stays.
