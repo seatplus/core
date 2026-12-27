@@ -10,7 +10,7 @@ it('finds Director Token', function () {
     Event::fake();
 
     // arrange
-    $scope = 'esi-corporations.track_members.v1';
+    $scope = 'esi-universe.read_structures.v1';
     $role = 'Director';
 
     $refreshToken = testCharacter()->refreshToken;
