@@ -33,12 +33,15 @@ return new class extends Migration
 
         Schema::create('batch_updates', function (Blueprint $table) {
             $table->id();
-            $table->morphs('batchable');
+            $table->string('batchable_type');
+            $table->unsignedBigInteger('batchable_id');
             $table->string('batch_id')->nullable()->index();
             $table->timestamp('started_at')->nullable();
             $table->timestamp('finished_at')->nullable();
             $table->timestamps();
             $table->string('queue')->default('default');
+
+            $table->unique(['batchable_type', 'batchable_id']);
         });
 
         Schema::create('batch_statistics', function (Blueprint $table) {
