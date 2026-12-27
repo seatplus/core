@@ -15,6 +15,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Pull requests to main run every job, so whatever is skipped here is tested before it gets there.
+  changes:
+    name: Affected jobs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      image: ${{ steps.changed.outputs.image }}
+      split: ${{ steps.changed.outputs.split }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      # HEAD is the merge commit of the pull request, and its first parent is the base.
+      - id: changed
+        run: |
+          changed() {
+            case "$GITHUB_BASE_REF" in '' | main) echo true; return ;; esac
+            if git diff --quiet HEAD^1 HEAD -- .github/workflows/ci.yml composer.json composer.lock "$@"; then echo false; else echo true; fi
+          }
+          {
+            echo "image=$(changed docker deploy .dockerignore package.json package-lock.json ':(glob)**/migrations/**' app/Upgrade config/upgrade.php .github/actions scripts/ci)"
+            echo "split=$(changed modules scripts/split.sh scripts/split.test.sh)"
+          } | tee -a "$GITHUB_OUTPUT"
+
   lint:
     name: Lint
     runs-on: ubuntu-latest
@@ -190,6 +215,8 @@ jobs:
 
   split:
     name: Split packages
+    needs: changes
+    if: needs.changes.outputs.split == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env: *test-env
@@ -210,6 +237,8 @@ jobs:
 
   image:
     name: Image (${{ matrix.arch }})
+    needs: changes
+    if: needs.changes.outputs.image == 'true'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     strategy:
@@ -303,14 +332,15 @@ jobs:
 
   # The single required check; the screenshot comment is a convenience and does not gate.
   ci:
-    name: ci
-    needs: [lint, types, scripts, tests, split, browser, image, image-tags, audit]
+    # Another name, because a pull request keeps this check when its base changes to main.
+    name: ${{ github.base_ref && github.base_ref != 'main' && 'ci (affected jobs)' || 'ci' }}
+    needs: [changes, lint, types, scripts, tests, split, browser, image, image-tags, audit]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
-      - run: jq --exit-status 'all(.[]; .result == "success")' <<< "$NEEDS"
+      - run: jq --exit-status 'all(.[]; .result == "success" or .result == "skipped")' <<< "$NEEDS"
         env:
           NEEDS: ${{ toJSON(needs) }}
 

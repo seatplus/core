@@ -44,7 +44,7 @@ constraint in both places (`vendor/bin/monorepo-builder validate` compares them)
 ## Workflow
 
 - Follow [CONTRIBUTING.md](CONTRIBUTING.md) for commits, PRs, migrations and post-upgrade tasks. Never commit to `main` directly.
-- CI (`.github/workflows/ci.yml`) calls the composer scripts and `scripts/test.sh`, so a check that passes locally is the check CI runs. The job `ci` fails unless every other check passed.
+- CI (`.github/workflows/ci.yml`) calls the composer scripts and `scripts/test.sh`, so a check that passes locally is the check CI runs. The job `ci` fails unless every other check passed. Pull requests that do not target `main` skip the image and split jobs if they change nothing that affects them.
 - Activate the matching skill in `.claude/skills/` and use Boost `search-docs` before changing code.
 
 ## Code
