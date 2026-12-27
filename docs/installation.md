@@ -54,7 +54,7 @@ After a later change in `.env`, run `docker compose up -d --wait`.
 
 ## Reverse proxy
 
-Seatplus needs a reverse proxy for HTTPS. Choose one of two options and add the lines to `.env`.
+Seatplus needs a reverse proxy for HTTPS. Choose one of two options and change these lines in `.env`.
 
 **Option 1: You have no proxy.** The included Caddy handles HTTPS and the certificate. Ports 80 and 443 must be reachable from the internet.
 
