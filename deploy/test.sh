@@ -236,6 +236,8 @@ hang_up_while_stopping() {
   before="$(docker inspect --format '{{.State.StartedAt}}' "$(container horizon)")"
   app web dispatch-long
   sleep 3
+  # The background shell replaces them only once it runs, so the checks below could read those of the previous call.
+  rm -f output pid
   # shellcheck disable=SC2016 # The inner shell expands $$.
   setsid bash -c 'echo $$ >pid; exec "$@"' _ ./seatplus.sh "$@" <<<restore >output 2>&1 &
   disown
