@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2ac3c0cff773146be3ad26022492fac0",
+    "content-hash": "1047de09689aa6d963ac8c5337a25f4d",
     "packages": [
         {
             "name": "brick/math",
@@ -4176,16 +4176,16 @@
         },
         {
             "name": "seatplus/esi-client",
-            "version": "5.0.0",
+            "version": "5.0.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/seatplus/esi-client.git",
-                "reference": "6a6eba1842e7941db2bb0166f6e8f4a52ed9e45a"
+                "reference": "74a59940f7ea19da29d30bb7a2a304cd8244d5fa"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/seatplus/esi-client/zipball/6a6eba1842e7941db2bb0166f6e8f4a52ed9e45a",
-                "reference": "6a6eba1842e7941db2bb0166f6e8f4a52ed9e45a",
+                "url": "https://api.github.com/repos/seatplus/esi-client/zipball/74a59940f7ea19da29d30bb7a2a304cd8244d5fa",
+                "reference": "74a59940f7ea19da29d30bb7a2a304cd8244d5fa",
                 "shasum": ""
             },
             "require": {
@@ -4247,7 +4247,7 @@
             ],
             "support": {
                 "issues": "https://github.com/seatplus/esi-client/issues",
-                "source": "https://github.com/seatplus/esi-client/tree/5.0.0"
+                "source": "https://github.com/seatplus/esi-client/tree/5.0.1"
             },
             "funding": [
                 {
@@ -4255,8 +4255,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-08-18T04:32:12+00:00",
-            "published-time": "2026-08-18T04:42:52+00:00"
+            "time": "2026-12-27T20:54:31+00:00",
+            "published-time": "2026-12-27T20:55:02+00:00"
         },
         {
             "name": "seatplus/esi-schema",

@@ -23,7 +23,7 @@
         "laravel/socialite": "^5.0",
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.16",
-        "seatplus/esi-client": "^5.0",
+        "seatplus/esi-client": "^5.0.1",
         "seatplus/esi-schema": "^5.0",
         "socialiteproviders/eveonline": "^4.0",
         "spatie/laravel-permission": "^6.10",

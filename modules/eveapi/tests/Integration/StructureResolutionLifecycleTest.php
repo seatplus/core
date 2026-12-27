@@ -5,6 +5,7 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
 use Seatplus\EsiClient\DataTransferObjects\EsiResponse;
 use Seatplus\EsiClient\EsiClient;
@@ -82,6 +83,15 @@ function structureLookupRecord(CharacterInfo $character): ?LocationRefreshToken
         ->where('location_id', LOOKED_UP_STRUCTURE_ID)
         ->firstWhere('character_id', $character->character_id);
 }
+
+it('logs a failed lookup', function () {
+    Exceptions::fake();
+    answerStructureLookups(failedStructureLookup(500));
+
+    resolveLookedUpStructure();
+
+    Exceptions::assertReported(RequestFailedException::class);
+});
 
 it('asks another pilot after ESI refused the first one', function (int $status) {
     $pilotB = CharacterInfo::factory()->create();
