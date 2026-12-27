@@ -84,14 +84,12 @@ class FindOrCreateUserAction
 
     private function getUser(): User
     {
-        if ($this->user === null) {
-            $this->user = auth()->user()
-                ? User::findOrFail(auth()->user()->getAuthIdentifier())
-                : User::create([
-                    'main_character_id' => $this->eve_user->character_id,
-                    'active' => true,
-                ]);
-        }
+        $this->user ??= auth()->user()
+            ? User::findOrFail(auth()->user()->getAuthIdentifier())
+            : User::create([
+                'main_character_id' => $this->eve_user->character_id,
+                'active' => true,
+            ]);
 
         return $this->user;
     }
