@@ -11,6 +11,7 @@ use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\Models\Assets\Asset;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
+use Seatplus\Eveapi\Models\RefreshToken;
 use Seatplus\Eveapi\Models\Wallet\WalletJournal;
 
 function affiliatedEntities(array $input): mixed
@@ -27,11 +28,14 @@ function affiliatedEntities(array $input): mixed
 
 it('lists no characters for a name that is not a character permission', function (string $permission) {
     $count = CharacterInfo::query()->count();
+    $tokens = RefreshToken::query()->count();
 
     expect(affiliatedEntities(['permission' => $permission]))->toBe([])
         ->and($count)->toBeGreaterThan(0)
-        ->and(CharacterInfo::query()->count())->toBe($count);
-})->with(['truncate', 'delete', 'forceDelete', 'unknown', 'queue.manager', 'refreshToken']);
+        ->and(CharacterInfo::query()->count())->toBe($count)
+        ->and($tokens)->toBeGreaterThan(0)
+        ->and(RefreshToken::query()->count())->toBe($tokens);
+})->with(['truncate', 'delete', 'forceDelete', 'unknown', 'queue.manager', 'refreshToken', 'refreshToken.truncate', 'assets.truncate']);
 
 it('lists the characters that have data for the permission', function (string $permission, string $model, string $morph) {
     $model::factory()->create([
