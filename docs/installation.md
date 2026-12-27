@@ -53,23 +53,45 @@ If something does not work, `./seatplus.sh doctor` names the problem and what to
 
 ## Reverse proxy
 
-Seatplus itself listens on `127.0.0.1:8080` without TLS. Choose one:
+A reverse proxy receives the visitors from the internet over HTTPS and passes their requests on to Seatplus. Seatplus
+needs one because it has no HTTPS itself and listens only on the server it runs on, at `127.0.0.1:8080`.
 
-**Caddy, included.** It gets a TLS certificate for `APP_URL` by itself. Ports 80 and 443 must be free
-and reachable from the internet. Set in `.env`:
+Find your situation and change these lines in `.env`:
+
+| Your situation | Lines in `.env` | What else to do |
+|---|---|---|
+| [No proxy yet](#no-proxy-yet) | `APP_URL=https://seatplus.example.com`<br>`TRUSTED_PROXIES=private_ranges`<br>`COMPOSE_PROFILES=proxy` | Keep ports 80 and 443 free and reachable from the internet. |
+| [Proxy installed on this server](#proxy-installed-on-this-server): nginx, Apache, Caddy | `APP_URL=https://seatplus.example.com`<br>`TRUSTED_PROXIES=private_ranges` | Forward your domain to `127.0.0.1:8080`. |
+| [Proxy in Docker on this server](#proxy-in-docker-on-this-server): Traefik | `APP_URL=https://seatplus.example.com`<br>`TRUSTED_PROXIES=private_ranges`<br>`HTTP_PORT=8081` if 8080 is taken | Create `compose.override.yaml`. |
+| [Proxy on another machine](#proxy-on-another-machine) or LXC: Traefik, nginx | `APP_URL=https://seatplus.example.com`<br>`HTTP_BIND=10.0.0.5` (this machine)<br>`HTTP_PORT=8080`<br>`TRUSTED_PROXIES=10.0.0.2` (the proxy) | Add a file to Traefik, or forward to `10.0.0.5:8080`. |
+| [Trying it out without HTTPS](#trying-it-out-without-https) | `APP_URL=http://localhost:8080` | Use a callback URL with `http://localhost:8080`. |
+
+Leave the other lines as they are. `TRUSTED_PROXIES` names the proxies that Seatplus believes when they report the
+visitor's address and that the visitor uses HTTPS; without it, Seatplus creates `http` links, and browsers block the
+styles and scripts of the page.
+
+If Seatplus already runs, apply a change with `docker compose up -d --wait`. `./seatplus.sh doctor` finds common mistakes.
+
+### No proxy yet
+
+Seatplus brings Caddy, which gets a certificate for the domain in `APP_URL` by itself:
 
 ```bash
+APP_URL=https://seatplus.example.com
 TRUSTED_PROXIES=private_ranges
 COMPOSE_PROFILES=proxy
 ```
 
-**Your own proxy on this server.** Forward to `127.0.0.1:8080` and set in `.env`:
+### Proxy installed on this server
 
 ```bash
+APP_URL=https://seatplus.example.com
 TRUSTED_PROXIES=private_ranges
 ```
 
-The proxy must set the forwarded headers itself, for example in nginx:
+The proxy needs a certificate for the domain and has to forward to `127.0.0.1:8080`.
+
+nginx, inside the `server` block with your certificate:
 
 ```nginx
 location / {
@@ -81,12 +103,136 @@ location / {
 }
 ```
 
-**Your own proxy on another server.** Set `HTTP_BIND` to the address the proxy connects to, and
-`TRUSTED_PROXIES` to the IP address of the proxy. Use an address of a private network: Docker opens
-published ports past firewalls such as `ufw`, so a `ufw deny` rule does not protect the port.
+Apache with the modules `proxy`, `proxy_http` and `headers`, inside the `VirtualHost` with your certificate:
 
-Without `TRUSTED_PROXIES`, Seatplus ignores the forwarded headers and creates `http` links. After a
-change in `.env`, run `docker compose up -d --wait`.
+```apache
+ProxyPreserveHost On
+RequestHeader unset X-Forwarded-For
+RequestHeader unset X-Forwarded-Host
+RequestHeader set X-Forwarded-Proto https
+ProxyPass / http://127.0.0.1:8080/
+ProxyPassReverse / http://127.0.0.1:8080/
+```
+
+Caddy, which sets the headers and gets the certificate itself:
+
+```caddyfile
+seatplus.example.com {
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
+### Proxy in Docker on this server
+
+A proxy in a container cannot reach `127.0.0.1:8080`. It has to share a Docker network with Seatplus instead. This example
+is for Traefik and uses the names of the old Seatplus `base-app`.
+
+1. If the old Seatplus still runs, stop it before you start the new one: run `docker compose down` in its directory. Both
+   use the same domain and project name.
+
+2. Set in `.env`:
+
+   ```bash
+   APP_URL=https://seatplus.example.com
+   TRUSTED_PROXIES=private_ranges
+   HTTP_PORT=8081
+   ```
+
+   The Traefik of the `base-app` uses port 8080 for its dashboard. If 8080 is free on your server, leave `HTTP_PORT` as it is.
+
+3. Create `compose.override.yaml` next to `compose.yaml`, with your domain:
+
+   ```yaml
+   # compose.override.yaml
+   services:
+     web:
+       networks: [traefik]
+       labels:
+         - traefik.enable=true
+         - traefik.docker.network=traefik
+         - traefik.http.routers.seatplus.rule=Host(`seatplus.example.com`)
+         - traefik.http.routers.seatplus.entrypoints=websecure
+         - traefik.http.routers.seatplus.tls.certresolver=myresolver
+         - traefik.http.services.seatplus.loadbalancer.server.port=8080
+   networks:
+     traefik:
+       external: true
+   ```
+
+   If your Traefik was set up differently, replace the names of its Docker network (`traefik`, three times), its HTTPS entry
+   point (`websecure`) and its certificate resolver (`myresolver`). The port in the last label stays 8080, whatever
+   `HTTP_PORT` says.
+
+4. Use Traefik v2.11 or newer with Docker Engine 29. The `base-app` has v2.9, which reports `client version 1.24 is too old`
+   there. Set `image: "traefik:v2.11"` in its `traefik/docker-compose.yml` and run in that directory:
+
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+   ```
+
+Docker Compose and every command of `seatplus.sh` read `compose.override.yaml` automatically. It is not one of the release
+files, so it stays when you update them.
+
+### Proxy on another machine
+
+This is the setup for a proxy on another server, virtual machine or LXC container. In the example, Seatplus runs on
+`10.0.0.5` and the proxy on `10.0.0.2`. Set in `.env` on the Seatplus machine:
+
+```bash
+APP_URL=https://seatplus.example.com
+HTTP_BIND=10.0.0.5
+HTTP_PORT=8080
+TRUSTED_PROXIES=10.0.0.2
+```
+
+Docker passes on the address of the proxy unchanged, so its IP address is enough and `private_ranges` is not needed.
+
+Traefik cannot see the containers of another machine, so labels and `compose.override.yaml` have no effect here. Create a
+file such as `seatplus.yaml` in the directory of its file provider (`--providers.file.directory`) instead:
+
+```yaml
+# seatplus.yaml
+http:
+  routers:
+    seatplus:
+      rule: Host(`seatplus.example.com`)
+      entryPoints: [websecure]
+      service: seatplus
+      tls:
+        certResolver: myresolver
+  services:
+    seatplus:
+      loadBalancer:
+        servers:
+          - url: http://10.0.0.5:8080
+        healthCheck:
+          path: /up
+          interval: 10s
+          timeout: 5s
+```
+
+Replace `websecure` and `myresolver` with the names of your HTTPS entry point and certificate resolver. The health check
+makes Traefik answer 503 while Seatplus is not ready, for example when its database does not match its version.
+
+nginx, Apache and Caddy are configured as in [Proxy installed on this server](#proxy-installed-on-this-server), with
+`10.0.0.5:8080` instead of `127.0.0.1:8080`.
+
+Use private addresses, because the connection between the machines is not encrypted, and let a firewall admit only the
+proxy to port 8080. It has to be a firewall outside the Seatplus machine, such as that of your router, hypervisor or
+hosting provider: Docker opens published ports past `ufw`, so a `ufw deny` rule does not protect the port.
+
+### Trying it out without HTTPS
+
+```bash
+APP_URL=http://localhost:8080
+```
+
+Enter `http://localhost:8080/auth/eve/callback` as the callback URL of your EVE application. Seatplus then works only in a
+browser on the same computer. If it runs on a server, forward the port first and keep the connection open:
+
+```bash
+ssh -L 8080:127.0.0.1:8080 you@your-server
+```
 
 ## Update
 
