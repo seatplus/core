@@ -39,7 +39,8 @@ final class ResolveUniverseStructureByIdJob extends EsiJob
             new EsiProactiveRateLimitMiddleware,
             new ThrottlesExceptionsWithRedis(40 / 2, 5 * 60)
                 ->by('esiratelimit')
-                ->backoff(5),
+                ->backoff(5)
+                ->report(),
             new RecordStructureAccess(app(StructureAccess::class)),
         ];
     }

@@ -185,14 +185,20 @@ Two middleware layers run on every `EsiJob`:
 Because a `release()` is flow control (not a thrown exception) and `$maxExceptions` only counts rethrown errors, a proactively-throttled job **releases and retries freely until the bucket refills** (bounded by `retryUntil()`), never dying with `MaxAttemptsExceeded` — which previously cancelled the web Update batch.
 
 **Tier 2 — `ThrottlesExceptionsWithRedis(80, 5*60)`** (runs after, reactive):
-- On a thrown exception, backs off and retries. Keyed by `'esiratelimit'` globally.
+- Handles **ESI outages only**: a 5xx answer or no answer at all. It logs the exception, releases the job for 5 minutes and lets `retryUntil()` end the waiting, so the daily downtime does not produce failed jobs. Keyed by `'esiratelimit'` globally.
+- Every other exception goes to the worker: three attempts (`$maxExceptions`, waits from `backoff()`), then the job fails **with its real message** in Horizon.
+- Jobs run with `dispatchSync()` have no worker, so their errors are logged and not thrown at the caller.
 
 ```php
 public function middleware(): array
 {
     return [
         new EsiProactiveRateLimitMiddleware,
-        (new ThrottlesExceptionsWithRedis(80, 5 * 60))->by('esiratelimit')->backoff(5),
+        new ThrottlesExceptionsWithRedis(80, 5 * 60)
+            ->by('esiratelimit')
+            ->backoff(5)
+            ->when(fn (Throwable $throwable): bool => $this->runsSynchronously() || $this->isOutage($throwable))
+            ->report(),
     ];
 }
 ```

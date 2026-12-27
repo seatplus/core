@@ -2,13 +2,10 @@
 
 use Illuminate\Bus\Batchable;
 use Illuminate\Console\Scheduling\Schedule;
-use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Contracts\Queue\Job;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Queue\Console\WorkCommand;
 use Illuminate\Redis\Events\CommandExecuted;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
@@ -41,13 +38,7 @@ class BatchedTestJob implements ShouldQueue
 
 beforeEach(function () {
     clearTestRedis();
-    // The test case fakes the queue, but these tests need the jobs in Redis.
-    foreach (['queue', 'queue.worker', WorkCommand::class] as $abstract) {
-        app()->forgetInstance($abstract);
-    }
-    app(Kernel::class)->setArtisan(null);
-    Queue::clearResolvedInstance('queue');
-    config(['queue.default' => 'redis']);
+    useRedisQueue();
     BatchedTestJob::$handled = 0;
     BatchedTestJob::$fails = false;
 });
@@ -62,11 +53,6 @@ function dispatchCharacterBatch(string $queue = 'default', array $jobs = [new Ba
 function popBatchedJob(): Job
 {
     return Queue::connection('redis')->pop('default');
-}
-
-function workOnce(): void
-{
-    Artisan::call('queue:work', ['connection' => 'redis', '--once' => true, '--queue' => 'default', '--sleep' => 0]);
 }
 
 function batchExists(string $batchId): bool
