@@ -14,7 +14,7 @@ is a new migration in the lowest module that needs it. Create it with
    working.
 2. **Write `up()`, never `down()`.** Recovery is a new migration or a backup.
 3. **Never edit, rename or delete a released migration.** Pre-releases count: 5.2.0-rc.1 has to be able to upgrade to
-   5.2.0. Until the first 5.2 tag, the baseline may still change.
+   5.2.0. Every change to an existing table is a new migration, also before a release.
 4. **Expand first, contract in the next minor.** During an upgrade the old containers still use the new schema.
 5. **Move heavy work to a post-upgrade task**, because a migration blocks the upgrade.
 
