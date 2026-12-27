@@ -20,10 +20,12 @@ return new class extends Migration
         });
 
         Schema::create('character_users', function (Blueprint $table) {
-            $table->foreignId('user_id')->index()->constrained('users')->cascadeOnDelete();
-            $table->unsignedBigInteger('character_id')->primary();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->unsignedBigInteger('character_id');
             $table->string('character_owner_hash');
             $table->timestamps();
+
+            $table->unique(['user_id', 'character_id']);
         });
     }
 };
