@@ -31,16 +31,6 @@ beforeEach(function () {
     UniqueTestJob::$handled = 0;
 });
 
-// The test case fakes the queue, but these tests need the jobs and their locks in Redis.
-function useRedisQueue(): void
-{
-    config(['queue.default' => 'redis', 'cache.default' => 'redis']);
-    foreach (['queue', 'cache.store'] as $abstract) {
-        app()->forgetInstance($abstract);
-    }
-    Queue::clearResolvedInstance('queue');
-}
-
 function createPendingBatchUpdate(?string $batchId): BatchUpdate
 {
     return BatchUpdate::create([

@@ -14,6 +14,10 @@
 /** @link https://pestphp.com/docs/underlying-test-case */
 
 use Faker\Factory;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Queue\Console\WorkCommand;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Queue;
 use Mockery\MockInterface;
 use Seatplus\EsiSchema\Contracts\EsiRawResponse;
 use Seatplus\EsiSchema\EsiResult;
@@ -141,4 +145,22 @@ function updateCharacterRoles(array $roles)
 
     $characterRoles->roles = $roles;
     $characterRoles->save();
+}
+
+/** The test case fakes the queue; tests with a real worker need the jobs and locks in Redis. */
+function useRedisQueue(): void
+{
+    config(['queue.default' => 'redis', 'cache.default' => 'redis']);
+
+    foreach (['queue', 'queue.worker', 'cache.store', WorkCommand::class] as $abstract) {
+        app()->forgetInstance($abstract);
+    }
+
+    app(Kernel::class)->setArtisan(null);
+    Queue::clearResolvedInstance('queue');
+}
+
+function workOnce(): void
+{
+    Artisan::call('queue:work', ['connection' => 'redis', '--once' => true, '--queue' => 'default', '--sleep' => 0]);
 }

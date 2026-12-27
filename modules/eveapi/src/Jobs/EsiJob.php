@@ -28,17 +28,19 @@ declare(strict_types=1);
 
 namespace Seatplus\Eveapi\Jobs;
 
-use Exception;
 use Illuminate\Bus\Batchable;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Queue\Middleware\ThrottlesExceptionsWithRedis;
 use Illuminate\Support\Facades\DB;
 use Seatplus\EsiClient\EsiClient;
 use Seatplus\EsiClient\Exceptions\EsiErrorLimitedException;
 use Seatplus\EsiClient\Exceptions\EsiRateLimitedException;
+use Seatplus\EsiClient\Exceptions\EsiTransportException;
+use Seatplus\EsiClient\Exceptions\RequestFailedException;
 use Seatplus\Eveapi\Exceptions\InvalidRefreshTokenException;
 use Seatplus\Eveapi\Exceptions\UndecryptableRefreshTokenException;
 use Seatplus\Eveapi\Jobs\Middleware\EsiProactiveRateLimitMiddleware;
@@ -46,6 +48,7 @@ use Seatplus\Eveapi\Models\RefreshToken;
 use Seatplus\Eveapi\Services\Esi\AccessTokenProvider;
 use Seatplus\Eveapi\Services\Esi\InvalidTokenThrottleService;
 use Seatplus\Eveapi\Services\Esi\RecordingEsiClient;
+use Throwable;
 
 abstract class EsiJob implements ShouldBeUnique, ShouldQueue
 {
@@ -60,27 +63,16 @@ abstract class EsiJob implements ShouldBeUnique, ShouldQueue
 
     private const int LOCK_RETRY_SECONDS = 10;
 
-    /**
-     * No fixed attempt cap. Rate-limit releases — from EsiProactiveRateLimitMiddleware, the
-     * ThrottlesExceptions circuit breaker, and the EsiRateLimited/ErrorLimited catch in
-     * handle() — are flow control, not failures; bounding them by a fixed $tries turned
-     * "waiting for tokens" into MaxAttemptsExceeded (and cancelled batches). Retries are
-     * instead bounded by retryUntil() (time) and $maxExceptions (genuine errors).
-     */
+    /** Waiting for ESI is not a failure: retryUntil() limits the time, $maxExceptions the real errors. */
     public int $tries = 0;
 
-    /**
-     * Genuine, uncaught exceptions tolerated before the job is failed. Only the rethrowing
-     * `catch (Exception)` in handle() decrements this — caught paths (rate-limit release,
-     * InvalidRefreshToken fail) and middleware releases do not — so throttling can never
-     * fail a job, while a real ESI error still stops it after three attempts.
-     */
+    /** Counts only what reaches the worker, so rate limits and outages never use it up. */
     public int $maxExceptions = 3;
 
     /**
-     * Seconds to wait between retries of a *genuine* (rethrown) exception. Rate-limit
-     * releases pass their own explicit delay and never use this, so only maxExceptions
-     * worth of entries are ever consumed.
+     * Seconds between attempts after a real error; releases bring their own delay.
+     *
+     * @return list<int>
      */
     public function backoff(): array
     {
@@ -114,8 +106,22 @@ abstract class EsiJob implements ShouldBeUnique, ShouldQueue
             new EsiProactiveRateLimitMiddleware,
             new ThrottlesExceptionsWithRedis(80, 5 * 60)
                 ->by('esiratelimit')
-                ->backoff(5),
+                ->backoff(5)
+                ->when(fn (Throwable $throwable): bool => $this->runsSynchronously() || $this->isOutage($throwable))
+                ->report(),
         ];
+    }
+
+    private function isOutage(Throwable $throwable): bool
+    {
+        return $throwable instanceof EsiTransportException
+            || ($throwable instanceof RequestFailedException && $throwable->getCode() >= 500);
+    }
+
+    /** Without a worker nobody retries, and the error would reach the caller's request. */
+    private function runsSynchronously(): bool
+    {
+        return $this->job instanceof SyncJob;
     }
 
     /**
@@ -175,10 +181,6 @@ abstract class EsiJob implements ShouldBeUnique, ShouldQueue
         } catch (UndecryptableRefreshTokenException $e) {
             // Retrying cannot help, but restoring APP_KEY can, so the token stays.
             $this->fail($e);
-        } catch (Exception $e) {
-            report($e);
-
-            throw $e;
         }
     }
 
