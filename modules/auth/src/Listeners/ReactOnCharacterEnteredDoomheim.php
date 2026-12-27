@@ -25,16 +25,19 @@ class ReactOnCharacterEnteredDoomheim implements ShouldQueue
     public function handle(CharacterEnteredDoomheim $event): void
     {
         DB::transaction(function () use ($event): void {
-            // Two affiliation jobs can report the same character at the same time.
-            $character_user = CharacterUser::query()->lockForUpdate()->find($event->characterId);
+            $user = CharacterUser::find($event->characterId)?->user;
+            // The whole account, because listeners for two of its characters can run at the same time.
+            $character_users = $user?->characterUsers()->orderBy('character_id')->lockForUpdate()->get();
+            $character_user = $character_users?->find($event->characterId);
 
-            if ($character_user === null) {
+            if ($user === null || $character_user === null) {
                 return;
             }
 
-            $user = $character_user->user;
+            // A parallel listener may have changed the main character before the lock.
+            $user->refresh();
 
-            if ($user->characterUsers()->count() === 1) {
+            if ($character_users->count() === 1) {
                 $user->update(['active' => false]);
 
                 return;
