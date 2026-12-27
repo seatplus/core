@@ -28,6 +28,8 @@ declare(strict_types=1);
 
 namespace Seatplus\Auth\Http\Actions\Sso;
 
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Seatplus\Auth\Containers\EveUser;
 use Seatplus\Auth\Models\CharacterUser;
 use Seatplus\Auth\Models\User;
@@ -38,11 +40,22 @@ class FindOrCreateUserAction
 
     private ?CharacterUser $character_user = null;
 
-    private User $user;
+    private ?User $user = null;
 
     public function __invoke(EveUser $eve_user): User
     {
+        try {
+            return DB::transaction(fn (): User => $this->findOrCreateUser($eve_user));
+        } catch (UniqueConstraintViolationException) {
+            // A parallel login created this character first, so the second attempt finds its owner.
+            return DB::transaction(fn (): User => $this->findOrCreateUser($eve_user));
+        }
+    }
+
+    private function findOrCreateUser(EveUser $eve_user): User
+    {
         $this->eve_user = $eve_user;
+        $this->user = null;
         $this->character_user = CharacterUser::firstWhere('character_id', $eve_user->character_id);
 
         $this->setUserFromUnchangedOwnerHash();
@@ -62,24 +75,21 @@ class FindOrCreateUserAction
             return;
         }
 
-        CharacterUser::firstOrCreate([
+        CharacterUser::create([
             'user_id' => $user->id,
             'character_id' => $eve_user->character_id,
-        ], [
             'character_owner_hash' => $eve_user->character_owner_hash,
         ]);
     }
 
     private function getUser(): User
     {
-        if (! isset($this->user)) {
-            $this->user = auth()->user()
-                ? User::findOrFail(auth()->user()->getAuthIdentifier())
-                : User::create([
-                    'main_character_id' => $this->eve_user->character_id,
-                    'active' => true,
-                ]);
-        }
+        $this->user ??= auth()->user()
+            ? User::findOrFail(auth()->user()->getAuthIdentifier())
+            : User::create([
+                'main_character_id' => $this->eve_user->character_id,
+                'active' => true,
+            ]);
 
         return $this->user;
     }
@@ -104,8 +114,10 @@ class FindOrCreateUserAction
             $this->character_user->user->save();
         }
 
-        // Delete character_user model
-        CharacterUser::where('character_id', $this->eve_user->character_id)->delete();
+        // Only the row found above, because a parallel login may already have replaced it with its own.
+        CharacterUser::where('character_id', $this->eve_user->character_id)
+            ->where('character_owner_hash', $this->character_user->character_owner_hash)
+            ->delete();
         // reset found character_user
         $this->character_user = null;
     }

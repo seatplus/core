@@ -99,7 +99,7 @@ Read `modules/eveapi/ARCHITECTURE.md` before changing jobs, rate limits or sched
 
 All security and permission logic lives here. When behaviour is unclear, `modules/auth/tests/` decides.
 
-- **Characters:** a `User` owns many characters. Permission and compliance checks use all of them, not just the main character.
+- **Characters:** a `User` owns many characters, and a character belongs to exactly one user. Permission and compliance checks use all of them, not just the main character.
 - **Roles** extend Spatie's `Role` with a `RoleType`. Use the concrete service (`AutomaticRoleService`, …). `handleMembers()` syncs members, then revokes and grants the Spatie role.
 
 | Type | Membership |
