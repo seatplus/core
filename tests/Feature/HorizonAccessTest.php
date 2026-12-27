@@ -7,6 +7,9 @@ use Seatplus\Auth\Models\User;
 
 uses(LazilyRefreshDatabase::class);
 
+// The error page is rendered by the frontend, which this suite does not build.
+beforeEach(fn () => $this->withoutVite());
+
 function horizonUser(?string $permission = null): User
 {
     $user = Event::fakeFor(fn () => User::factory()->create());
