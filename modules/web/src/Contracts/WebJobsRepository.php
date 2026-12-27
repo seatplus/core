@@ -75,10 +75,12 @@ class WebJobsRepository
         }
 
         // if refresh token has scope for reading corporation contacts add the job to the jobs array
-        if ($refresh_token->hasScope('esi-corporations.read_contacts.v1')) {
+        $corporation_id = $refresh_token->character?->corporation_id;
+
+        if ($corporation_id && $refresh_token->hasScope('esi-corporations.read_contacts.v1')) {
             $jobs[] = [
-                new CorporationContactJob($refresh_token->corporation_id, $refresh_token->character_id),
-                new CorporationContactLabelJob($refresh_token->corporation_id, $refresh_token->character_id),
+                new CorporationContactJob($corporation_id, $refresh_token->character_id),
+                new CorporationContactLabelJob($corporation_id, $refresh_token->character_id),
             ];
         }
 

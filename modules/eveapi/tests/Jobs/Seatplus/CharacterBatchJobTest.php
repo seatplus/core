@@ -2,6 +2,7 @@
 
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Seatplus\Eveapi\Jobs\Assets\CharacterAssetJob;
 use Seatplus\Eveapi\Jobs\Assets\CharacterAssetsNameJob;
@@ -82,6 +83,17 @@ it('contains jobs if refresh_token has scope', function (string $scope, array $c
     ['esi-skills.read_skillqueue.v1', [SkillQueueJob::class]],
     ['esi-mail.read_mail.v1', [MailHeaderJob::class]],
 ]);
+
+it('loads the corporation contacts only once the corporation is known', function () {
+    $refreshToken = Event::fakeFor(fn () => RefreshToken::factory()->scopes(['esi-corporations.read_contacts.v1'])->create());
+
+    $jobs = new CharacterBatchJob($refreshToken->character_id)->getBatchJobs();
+
+    expect(isInstanceOfClassInArray($jobs, CharacterInfoJob::class))->toBeTrue()
+        ->and(isInstanceOfClassInArray($jobs, CharacterAffiliationJob::class))->toBeTrue()
+        ->and(isInstanceOfClassInArray($jobs, CorporationContactJob::class))->toBeFalse()
+        ->and(isInstanceOfClassInArray($jobs, CorporationContactLabelJob::class))->toBeFalse();
+});
 
 it('Batch Statistics entry has been made', function () {
     Bus::fake();

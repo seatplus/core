@@ -44,7 +44,7 @@ constraint in both places (`vendor/bin/monorepo-builder validate` compares them)
 ## Workflow
 
 - Follow [CONTRIBUTING.md](CONTRIBUTING.md) for commits, PRs, migrations and post-upgrade tasks. Never commit to `main` directly.
-- CI (`.github/workflows/ci.yml`) calls the composer scripts and `scripts/test.sh`, so a check that passes locally is the check CI runs. The job `ci` fails unless every other check passed.
+- CI (`.github/workflows/ci.yml`) calls the composer scripts and `scripts/test.sh`, so a check that passes locally is the check CI runs. The job `ci` fails unless every other check passed. Pull requests that do not target `main` skip the image and split jobs if they change nothing that affects them.
 - Activate the matching skill in `.claude/skills/` and use Boost `search-docs` before changing code.
 
 ## Code
@@ -52,6 +52,7 @@ constraint in both places (`vendor/bin/monorepo-builder validate` compares them)
 - Follow the Spatie guidelines (skill `spatie-laravel-php`). New PHP files have no license header.
 - Comments are at most one line and explain *why*, never *what*. This also holds for YAML, Dockerfiles and Bash. Use PHPDoc only for types PHPStan needs.
 - Much code uses snake_case local variables. Follow the file you are in; do not mass-reformat.
+- Vue props and payload keys stay snake_case, because they mirror the database columns.
 - Declare the type arguments of generic return types, e.g. `@return MorphMany<Contact, $this>`. Without them other modules only see `Model`.
 - Before you write a migration, read the [rules](CONTRIBUTING.md#migrations): database only, no `down()`, never edit a released one. Until the first 5.2 tag, schema changes go into the baseline file of the table; from then on, pre-releases included, each is a new migration (enforced by `scripts/check-released-migrations.sh`).
 - Never put tokens or secrets in logs, plaintext cache or test output.

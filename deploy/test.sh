@@ -371,7 +371,7 @@ scenario_restore() {
   local backup
   start "$repository:$new"
   must ./seatplus.sh backup
-  says 'It does not contain APP_KEY'
+  says 'On a new server, you also need the APP_KEY from this .env.'
   backup="$(sed -n 's/^Backup of .*: //p' output)"
   [ "$(cat "$backup/VERSION")" = "$new" ] || fail 'the backup has the wrong version'
   [ -z "$(find backups -perm /077)" ] || fail 'the backup is readable for others'

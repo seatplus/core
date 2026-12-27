@@ -20,7 +20,7 @@ You need:
    chmod 644 Caddyfile
    ```
 
-   Until 5.2.0 is released, use `release=https://github.com/seatplus/core/releases/download/5.2.0-rc.1`. After the
+   Until 5.2.0 is released, use `release=https://github.com/seatplus/core/releases/download/5.2.0-rc.3`. After the
    release, set `SEATPLUS_IMAGE=ghcr.io/seatplus/seatplus:5` in `.env` to get updates.
 
 2. Create `.env` with new secrets:
