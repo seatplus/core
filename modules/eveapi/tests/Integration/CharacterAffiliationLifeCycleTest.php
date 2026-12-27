@@ -1,10 +1,13 @@
 <?php
 
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Seatplus\EsiClient\DataTransferObjects\EsiResponse;
 use Seatplus\EsiClient\EsiClient;
 use Seatplus\EsiClient\Exceptions\RequestFailedException;
+use Seatplus\Eveapi\Events\CharacterEnteredDoomheim;
 use Seatplus\Eveapi\Jobs\Alliances\AllianceInfoJob;
 use Seatplus\Eveapi\Jobs\Character\CharacterAffiliationJob;
 use Seatplus\Eveapi\Jobs\Corporation\CorporationInfoJob;
@@ -108,3 +111,43 @@ it('skips db write when character affiliation response is a cached load', functi
 
     expect(CharacterAffiliation::count())->toBe(0);
 });
+
+it('reports only the characters that are newly in Doomheim', function () {
+    Queue::fake();
+    Event::fake([CharacterEnteredDoomheim::class]);
+    foreach ([1 => 98000001, 2 => 1000001, 3 => 98000001] as $characterId => $corporationId) {
+        CharacterAffiliation::factory()->create(['character_id' => $characterId, 'corporation_id' => $corporationId]);
+    }
+    $esi = Mockery::mock(EsiClient::class);
+    mockEsiTransport($esi, makeEsiResult([
+        (object) ['character_id' => 1, 'corporation_id' => 1000001],
+        (object) ['character_id' => 2, 'corporation_id' => 1000001],
+        (object) ['character_id' => 3, 'corporation_id' => 98000002],
+        (object) ['character_id' => 4, 'corporation_id' => 1000001],
+    ]));
+
+    new CharacterAffiliationJob([1, 2, 3, 4])->executeJob($esi);
+
+    expect(Event::dispatched(CharacterEnteredDoomheim::class)->flatten()->pluck('characterId')->all())->toEqualCanonicalizing([1, 4]);
+
+    new CharacterAffiliationJob([1, 2, 3, 4])->executeJob($esi);
+
+    Event::assertDispatchedTimes(CharacterEnteredDoomheim::class, 2);
+});
+
+it('reports a character in Doomheim only after the commit', function (bool $commits) {
+    Queue::fake();
+    $handled = 0;
+    Event::listen(CharacterEnteredDoomheim::class, function () use (&$handled): void {
+        $handled++;
+    });
+    $esi = Mockery::mock(EsiClient::class);
+    mockEsiTransport($esi, makeEsiResult([(object) ['character_id' => 1, 'corporation_id' => 1000001]]));
+
+    DB::beginTransaction();
+    new CharacterAffiliationJob(1)->executeJob($esi);
+    expect($handled)->toBe(0);
+    $commits ? DB::commit() : DB::rollBack();
+
+    expect($handled)->toBe($commits ? 1 : 0);
+})->with(['commit' => true, 'rollback' => false]);

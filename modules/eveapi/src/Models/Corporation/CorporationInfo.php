@@ -52,6 +52,8 @@ class CorporationInfo extends Model
 {
     use HasFactory;
 
+    public const int DOOMHEIM_ID = 1_000_001;
+
     /**
      * @var string
      */
