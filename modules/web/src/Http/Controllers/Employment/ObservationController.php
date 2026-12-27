@@ -104,6 +104,8 @@ class ObservationController extends Controller
 
         $characterIds = $user->characters->pluck('character_id')->map(fn (mixed $id): int => (int) $id)->all();
 
+        abort_if($characterIds === [] && ! auth()->user()?->can('superuser'), 404);
+
         $watchlistArray = $watchlist->execute($corporation_id);
 
         return Inertia::render('Employment/Inspect', array_merge([

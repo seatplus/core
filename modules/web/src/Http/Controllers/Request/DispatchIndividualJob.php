@@ -51,7 +51,7 @@ class DispatchIndividualJob extends FormRequest
     {
         return [
             ...$this->getDispatchObjectRules(),
-            ...$this->getIdentificationRules($this->get('dispatch_transfer_object')),
+            ...$this->getIdentificationRules($this->input('dispatch_transfer_object')),
         ];
     }
 
@@ -82,7 +82,8 @@ class DispatchIndividualJob extends FormRequest
 
         return [
             'character_id' => [
-                Rule::requiredIf(fn () => ! $this->get('corporation_id')),
+                Rule::requiredIf(fn () => ! $this->input('corporation_id')),
+                'integer',
                 function (string $attribute, mixed $value, Closure $fail) use ($permission): void {
                     if (! (new GetAffiliatedIds)->coversCharacter((int) $value, $permission)) {
                         $fail('The selected character is not among your affiliated characters.');
@@ -90,7 +91,8 @@ class DispatchIndividualJob extends FormRequest
                 },
             ],
             'corporation_id' => [
-                Rule::requiredIf(fn () => ! $this->get('character_id')),
+                Rule::requiredIf(fn () => ! $this->input('character_id')),
+                'integer',
                 function (string $attribute, mixed $value, Closure $fail) use ($permission, $corporationRole): void {
                     if (! (new GetAffiliatedIds)->coversCorporation((int) $value, $permission, $corporationRole)) {
                         $fail('The selected corporation is not among your affiliated corporations.');

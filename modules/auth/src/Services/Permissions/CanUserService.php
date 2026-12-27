@@ -26,13 +26,19 @@ class CanUserService
     {
         $ids_to_validate = $idsDTO->get();
 
-        // match whether ids are provided or not
-        $is_validated = match (empty($ids_to_validate)) {
-            true => $this->validateSimplePermissions($user, $permissions, $corporation_roles),
-            false => $this->validateIds($user, $ids_to_validate, $permissions, $corporation_roles)
-        };
+        // middleware passes a missing role as an empty string
+        $corporation_roles = array_values(array_filter($corporation_roles));
 
-        return $is_validated || $user->can('superuser');
+        if ($user->can('superuser')) {
+            return true;
+        }
+
+        // ids only narrow the access, so they are never checked instead of the permission
+        if (! $this->validateSimplePermissions($user, $permissions, $corporation_roles)) {
+            return false;
+        }
+
+        return empty($ids_to_validate) || $this->validateIds($user, $ids_to_validate, $permissions, $corporation_roles);
     }
 
     private function validateOwnedCharacterIds(array $data, Closure $next): array
@@ -146,6 +152,10 @@ class CanUserService
     {
         if ($user->hasAnyPermission($permissions)) {
             return true;
+        }
+
+        if ($corporation_role === []) {
+            return false;
         }
 
         $user_permission_object = $this->getUserPermissionObject($user);
