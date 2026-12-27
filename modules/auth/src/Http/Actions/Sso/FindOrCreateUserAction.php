@@ -45,10 +45,11 @@ class FindOrCreateUserAction
     public function __invoke(EveUser $eve_user): User
     {
         try {
-            return DB::transaction(fn (): User => $this->findOrCreateUser($eve_user));
+            // The second attempt is for a deadlock, when two users take over each other's characters.
+            return DB::transaction(fn (): User => $this->findOrCreateUser($eve_user), attempts: 2);
         } catch (UniqueConstraintViolationException) {
             // A parallel login created this character first, so the second attempt finds its owner.
-            return DB::transaction(fn (): User => $this->findOrCreateUser($eve_user));
+            return DB::transaction(fn (): User => $this->findOrCreateUser($eve_user), attempts: 2);
         }
     }
 
@@ -121,7 +122,7 @@ class FindOrCreateUserAction
             ->where('character_owner_hash', $this->character_user->character_owner_hash)
             ->delete();
 
-        // A user who adds an own character again keeps it.
+        // An own character that is added again stays in the account.
         if ($previous_owner->id !== auth()->id()) {
             // Read again after the delete, which waits for a parallel transfer from the same account.
             $previous_owner->refresh()->releaseCharacter($this->eve_user->character_id);

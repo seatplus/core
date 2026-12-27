@@ -84,3 +84,48 @@ it('logs in the new owner when a parallel login takes over a transferred charact
         ->and(CharacterUser::where('character_id', $this->character_id)->sole()->user_id)->toBe($this->owner_id)
         ->and($this->test_user->characterUsers()->count())->toBe(1);
 });
+
+it('keeps the next main character from being transferred in parallel', function () {
+    $this->previous_owner_id = DB::connection('parallel')->table('users')->insertGetId(['main_character_id' => $this->character_id]);
+    DB::connection('parallel')->table('character_users')->insert([
+        ['user_id' => $this->previous_owner_id, 'character_id' => $this->character_id, 'character_owner_hash' => 'previous owner'],
+        ['user_id' => $this->previous_owner_id, 'character_id' => 1, 'character_owner_hash' => 'previous owner'],
+    ]);
+    DB::connection('parallel')->statement("set lock_timeout = '100ms'");
+    $error = null;
+    User::updating(function () use (&$error): void {
+        $error ??= rescue(
+            fn () => DB::connection('parallel')->table('character_users')->where('character_id', 1)->delete(),
+            fn (Throwable $exception) => $exception->getMessage(),
+            report: false,
+        );
+    });
+
+    $this->get(route('auth.eve.callback'))->assertRedirect()->assertSessionHas('success');
+
+    expect($error)->toContain('lock timeout')
+        ->and(User::find($this->previous_owner_id)->main_character_id)->toBe(1);
+});
+
+it('replaces a main character that a parallel transfer has just set', function () {
+    $this->previous_owner_id = DB::connection('parallel')->table('users')->insertGetId(['main_character_id' => 1]);
+    DB::connection('parallel')->table('character_users')->insert(array_map(fn (int $character_id): array => [
+        'user_id' => $this->previous_owner_id, 'character_id' => $character_id, 'character_owner_hash' => 'previous owner',
+    ], [1, 2, $this->character_id]));
+    $transferred = false;
+    User::retrieved(function (User $user) use (&$transferred): void {
+        if ($transferred || $user->id !== $this->previous_owner_id) {
+            return;
+        }
+        $transferred = true;
+        DB::connection('parallel')->table('users')->where('id', $user->id)->update(['main_character_id' => $this->character_id]);
+        DB::connection('parallel')->table('character_users')->where('character_id', 1)->delete();
+    });
+
+    session(['sso_scopes' => config('eveapi.scopes.minimum')]);
+    // Not a guest, because the retry after a second account with this main character would hide the error.
+    $this->actingAs($this->test_user)->get(route('auth.eve.callback'))->assertRedirect('/')->assertSessionHas('success');
+
+    expect($transferred)->toBeTrue()
+        ->and(User::find($this->previous_owner_id)->main_character_id)->toBe(2);
+});
