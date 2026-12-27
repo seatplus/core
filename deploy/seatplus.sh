@@ -196,7 +196,7 @@ backup() {
   say "$version" >"$backup_path/VERSION"
 
   say "Backup of $version: $backup_path"
-  say 'It does not contain APP_KEY. Without that key, the EVE tokens in it are useless.'
+  say 'You can restore it on this server as it is. On a new server, you also need the APP_KEY from this .env.'
 }
 
 restart_after_failed_restore() {
