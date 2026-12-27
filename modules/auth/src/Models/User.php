@@ -38,6 +38,9 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Seatplus\Auth\Services\Permissions\CanUserService;
 use Seatplus\Eveapi\Models\Application;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Spatie\Permission\Traits\HasRoles;
@@ -127,5 +130,24 @@ class User extends Authenticatable
         $this->main_character_id = $character_id;
 
         return $this->save();
+    }
+
+    public function releaseCharacter(int $character_id): void
+    {
+        // The cached permissions still name the character as owned.
+        DB::afterCommit(fn () => Cache::forget(CanUserService::userPermissionCacheKey($this->id)));
+
+        if ($this->main_character_id !== $character_id) {
+            return;
+        }
+
+        $this->main_character_id = $this->characterUsers()
+            ->whereKeyNot($character_id)
+            ->oldest()
+            ->orderBy('character_id')
+            // A parallel login may be transferring this character as well.
+            ->lockForUpdate()
+            ->value('character_id');
+        $this->save();
     }
 }

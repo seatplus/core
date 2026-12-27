@@ -52,14 +52,7 @@ class CharacterAffiliationObserver
             return;
         }
 
-        $is_mainCharacter = $character_user->user->main_character_id === $affiliation->character_id;
-
-        if ($is_mainCharacter) {
-            $new_main_character_id = $character_user->user->characters->pluck('character_id')->reject(fn (int $id) => $id === $affiliation->character_id)->first();
-
-            // update user
-            User::where('main_character_id', $affiliation->character_id)->update(['main_character_id' => $new_main_character_id]);
-        }
+        $character_user->user->releaseCharacter($affiliation->character_id);
 
         // create a new user
         $new_user = User::create([

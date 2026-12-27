@@ -1,8 +1,11 @@
 <?php
 
+use Illuminate\Support\Facades\Cache;
 use Seatplus\Auth\Models\CharacterUser;
 use Seatplus\Auth\Models\User;
+use Seatplus\Auth\Services\Permissions\CanUserService;
 use Seatplus\Eveapi\Models\Character\CharacterAffiliation;
+use Seatplus\Eveapi\Models\Character\CharacterInfo;
 
 it('deactivates user if character is doomsheimed', function () {
     expect($this->test_user)
@@ -80,4 +83,22 @@ it('splits primary user to a new user if doomsheimed', function () {
         ->main_character_id->toBeInt()->toBe($this->test_character->character_id)
         ->main_character_id->toBeInt()->not()->toBe($character_user->character_id)
         ->characters->toHaveCount(1);
+});
+
+it('makes the character that has belonged to the account longest the main one', function () {
+    $this->test_user->changeMainCharacter($this->test_character->character_id);
+    foreach ([90000001 => 1, 90000003 => 9, 90000002 => 9] as $character_id => $days_ago) {
+        CharacterUser::factory()->create([
+            'user_id' => $this->test_user->id,
+            'character_id' => CharacterInfo::factory()->create(['character_id' => $character_id])->character_id,
+            'created_at' => now()->startOfDay()->subDays($days_ago),
+        ]);
+    }
+    Cache::put(CanUserService::userPermissionCacheKey($this->test_user->id), ['owned_character_ids' => [$this->test_character->character_id]]);
+
+    CharacterAffiliation::firstWhere('character_id', $this->test_character->character_id)->update(['corporation_id' => 1000001]);
+
+    expect($this->test_user->refresh()->main_character_id)->toBe(90000002)
+        ->and($this->test_user->characterUsers()->count())->toBe(3)
+        ->and(Cache::has(CanUserService::userPermissionCacheKey($this->test_user->id)))->toBeFalse();
 });
