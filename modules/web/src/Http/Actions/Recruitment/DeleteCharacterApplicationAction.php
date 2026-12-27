@@ -11,18 +11,18 @@ class DeleteCharacterApplicationAction
 
     private int $character_id;
 
-    public function __construct()
+    public function __construct(private readonly WithdrawApplicationsAction $withdrawApplications)
     {
         $this->user = auth()->user();
     }
 
-    public function execute(int $character_id): void
+    public function execute(int $character_id): bool
     {
         $this->character_id = $character_id;
 
         abort_unless($this->characterIdBelongsToUser(), 403, 'submitted character_id does not belong to user');
 
-        $this->removeApplication();
+        return $this->removeApplication();
     }
 
     private function characterIdBelongsToUser(): bool
@@ -35,8 +35,8 @@ class DeleteCharacterApplicationAction
         return $this->user->characters->pluck('character_id')->toArray();
     }
 
-    public function removeApplication(): void
+    public function removeApplication(): bool
     {
-        CharacterInfo::find($this->character_id)->application()->delete();
+        return $this->withdrawApplications->execute(CharacterInfo::find($this->character_id)->application()->get());
     }
 }

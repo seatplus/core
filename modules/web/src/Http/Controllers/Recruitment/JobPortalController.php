@@ -20,6 +20,7 @@ use Seatplus\Web\Models\Recruitment\ApplicationRoundReview;
 use Seatplus\Web\Models\Recruitment\Enlistment;
 use Seatplus\Web\Models\Recruitment\EnlistmentReviewRound;
 use Seatplus\Web\Support\CorporationShape;
+use Seatplus\Web\Support\Translations;
 
 /**
  * The central job portal: a cross-corporation view over every open posting (enlistment), decoupled
@@ -67,6 +68,7 @@ class JobPortalController extends Controller
             'myApplications' => $this->myApplications($user),
             // Server-provided endpoint so the page needs neither Ziggy nor a generated Wayfinder import.
             'postApplicationUrl' => route('recruitment.apply'),
+            'pageTranslations' => Translations::gather(['web::recruitment']),
         ]);
     }
 
@@ -134,7 +136,11 @@ class JobPortalController extends Controller
                 ->values()
                 ->all());
 
-        return $applications->unique($groupKey)->map(function (Application $application) use ($roundsByCorporation, $reviewsByApplication, $groupKey, $coveredCharactersByGroup) {
+        $reviewedGroups = $applications
+            ->filter(fn (Application $application) => $application->logEntries->isNotEmpty())
+            ->map($groupKey);
+
+        return $applications->unique($groupKey)->map(function (Application $application) use ($roundsByCorporation, $reviewsByApplication, $groupKey, $coveredCharactersByGroup, $reviewedGroups) {
             /** @var Collection<int, EnlistmentReviewRound> $rounds */
             $rounds = $roundsByCorporation->get($application->corporation_id, collect());
             $position = $application->logEntries->where('type', 'decision')->count();
@@ -149,6 +155,7 @@ class JobPortalController extends Controller
                 'status' => $application->status,
                 // The character(s) this application covers (empty for a whole-account application).
                 'covered_characters' => $coveredCharactersByGroup->get($groupKey($application), []),
+                'can_withdraw' => ! $reviewedGroups->contains($groupKey($application)),
                 'withdraw_url' => route('recruitment.withdraw', $application->id),
                 'current_position' => $position,
                 'current_stage' => $application->status === 'open'
