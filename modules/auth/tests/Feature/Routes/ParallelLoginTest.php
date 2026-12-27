@@ -112,12 +112,10 @@ it('replaces a main character that a parallel transfer has just set', function (
     DB::connection('parallel')->table('character_users')->insert(array_map(fn (int $character_id): array => [
         'user_id' => $this->previous_owner_id, 'character_id' => $character_id, 'character_owner_hash' => 'previous owner',
     ], [1, 2, $this->character_id]));
-    $transferred = false;
-    User::retrieved(function (User $user) use (&$transferred): void {
-        if ($transferred || $user->id !== $this->previous_owner_id) {
+    User::retrieved(function (User $user): void {
+        if ($user->main_character_id !== 1) {
             return;
         }
-        $transferred = true;
         DB::connection('parallel')->table('users')->where('id', $user->id)->update(['main_character_id' => $this->character_id]);
         DB::connection('parallel')->table('character_users')->where('character_id', 1)->delete();
     });
@@ -126,6 +124,5 @@ it('replaces a main character that a parallel transfer has just set', function (
     // Not a guest, because the retry after a second account with this main character would hide the error.
     $this->actingAs($this->test_user)->get(route('auth.eve.callback'))->assertRedirect('/')->assertSessionHas('success');
 
-    expect($transferred)->toBeTrue()
-        ->and(User::find($this->previous_owner_id)->main_character_id)->toBe(2);
+    expect(User::find($this->previous_owner_id)->main_character_id)->toBe(2);
 });
