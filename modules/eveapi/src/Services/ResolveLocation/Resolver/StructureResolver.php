@@ -34,6 +34,7 @@ use Seatplus\Eveapi\Models\RefreshToken;
 use Seatplus\Eveapi\Models\Universe\Location;
 use Seatplus\Eveapi\Models\Universe\Station;
 use Seatplus\Eveapi\Models\Universe\Structure;
+use Seatplus\Eveapi\Services\ResolveLocation\StructureAccess;
 
 class StructureResolver implements ResolverInterface
 {
@@ -88,9 +89,15 @@ class StructureResolver implements ResolverInterface
         return false;
     }
 
-    private function dispatchStructureResolutionJob(Location $location): void
+    private function dispatchStructureResolutionJob(Location $location): ?bool
     {
+        // dispatchSync() runs a copy of the job, so the result comes back through the container.
+        $access = new StructureAccess;
+        app()->instance(StructureAccess::class, $access);
+
         ResolveUniverseStructureByIdJob::dispatchSync($this->refreshToken->character_id, $location->location_id);
+
+        return $access->isGranted;
     }
 
     private function isStation(Location $location): bool
@@ -123,19 +130,33 @@ class StructureResolver implements ResolverInterface
 
         try {
             // dispatch job to resolve structure
-            $this->dispatchStructureResolutionJob($location);
+            $isGranted = $this->dispatchStructureResolutionJob($location);
+
+            if ($isGranted === null) {
+                logger()->warning("could not look up structure with id {$location->location_id}, the next run tries again");
+
+                return;
+            }
+
+            if (! $isGranted) {
+                $this->tokenService->markAsFailed();
+
+                logger()->error("failed to resolve structure with id {$location->location_id} using refresh_token of {$this->refreshToken->character?->name}");
+
+                return;
+            }
 
             // mark token as resolved
             $this->tokenService->markAsResolved();
 
             // log success
-            logger()->info("successfully resolved structure with id {$location->location_id} using refresh_token of {$this->refreshToken->character->name}");
+            logger()->info("successfully resolved structure with id {$location->location_id} using refresh_token of {$this->refreshToken->character?->name}");
         } catch (Exception $e) {
             // mark token as failed
             $this->tokenService->markAsFailed();
 
             // log error
-            logger()->error("failed to resolve structure with id {$location->location_id} using refresh_token of {$this->refreshToken->character->name}");
+            logger()->error("failed to resolve structure with id {$location->location_id} using refresh_token of {$this->refreshToken->character?->name}");
             // throw exception
             throw $e;
         }

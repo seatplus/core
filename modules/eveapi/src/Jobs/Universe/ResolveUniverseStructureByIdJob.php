@@ -10,9 +10,11 @@ use Seatplus\EsiClient\EsiClient;
 use Seatplus\EsiSchema\Resources\Universe\GetUniverseStructuresStructureId;
 use Seatplus\Eveapi\Jobs\EsiJob;
 use Seatplus\Eveapi\Jobs\Middleware\EsiProactiveRateLimitMiddleware;
+use Seatplus\Eveapi\Jobs\Middleware\RecordStructureAccess;
 use Seatplus\Eveapi\Models\RefreshToken;
 use Seatplus\Eveapi\Models\Universe\Location;
 use Seatplus\Eveapi\Models\Universe\Structure;
+use Seatplus\Eveapi\Services\ResolveLocation\StructureAccess;
 
 #[MaxExceptions(1)]
 final class ResolveUniverseStructureByIdJob extends EsiJob
@@ -38,6 +40,7 @@ final class ResolveUniverseStructureByIdJob extends EsiJob
             new ThrottlesExceptionsWithRedis(40 / 2, 5 * 60)
                 ->by('esiratelimit')
                 ->backoff(5),
+            new RecordStructureAccess(app(StructureAccess::class)),
         ];
     }
 
