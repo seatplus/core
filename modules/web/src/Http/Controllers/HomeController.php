@@ -34,10 +34,15 @@ class HomeController extends Controller
 {
     public function home(): Response
     {
+        $character_ids = auth()->user()->characterUsers()->pluck('character_id');
+
+        $characters = CharacterInfo::with('corporation', 'alliance', 'application', 'balance', 'batchUpdate')
+            ->whereIn('character_id', $character_ids)
+            ->get();
+
         return Inertia::render('Dashboard/Index', [
-            'characters' => CharacterInfo::with('corporation', 'alliance', 'application', 'balance', 'batchUpdate')
-                ->whereIn('character_id', auth()->user()->characters->pluck('character_id')->toArray())
-                ->get(),
+            'characters' => $characters,
+            'pending_character_ids' => $character_ids->diff($characters->modelKeys())->values(),
         ]);
     }
 }
