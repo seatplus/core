@@ -32,7 +32,7 @@ Every role has `Affiliation` records that define **permission scope** (which EVE
 
 ### Permission checking
 
-`CanUserService::check()` runs a Laravel Pipeline to validate a set of EVE entity IDs against a user's permissions. The pipeline strips IDs the user owns, IDs covered by in-game corporation roles (e.g. Director), and IDs covered by Spatie permissions. Any remaining IDs are denied. The `superuser` permission bypasses all checks.
+`CanUserService::check()` runs a Laravel Pipeline to validate a set of EVE entity IDs against a user's permissions. The user must hold the permission or an in-game corporation role that the caller names; Director counts only if a role is named. The pipeline then strips IDs the user owns, IDs covered by those corporation roles, and IDs covered by Spatie permissions. Any remaining IDs are denied. The `superuser` permission bypasses all checks.
 
 ## Installation
 
