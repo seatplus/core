@@ -99,6 +99,7 @@ class StructureRefreshTokenFinder
     private function getLocationRefreshTokens(): Collection
     {
         return LocationRefreshToken::query()
+            ->with('refreshToken')
             ->where('location_id', $this->locationId)
             ->inRandomOrder()
             ->get();

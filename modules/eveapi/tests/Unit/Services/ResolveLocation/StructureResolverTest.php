@@ -3,6 +3,8 @@
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
+use Seatplus\EsiClient\EsiClient;
+use Seatplus\Eveapi\Jobs\Universe\ResolveUniverseStructureByIdJob;
 use Seatplus\Eveapi\Models\RefreshToken;
 use Seatplus\Eveapi\Models\Universe\Location;
 use Seatplus\Eveapi\Models\Universe\Station;
@@ -83,6 +85,14 @@ describe('is potential structure', function () {
     beforeEach(function () {
         Location::truncate();
         Structure::truncate();
+
+        // The resolver reports a success only if the job really ran.
+        clearTestRedis();
+        Queue::fake()->except(ResolveUniverseStructureByIdJob::class);
+        mockTokenService();
+        $esi = Mockery::mock(EsiClient::class);
+        mockEsiTransport($esi, (object) ['name' => 'Structure', 'owner_id' => 1, 'solar_system_id' => 2, 'type_id' => 3]);
+        app()->instance(EsiClient::class, $esi);
     });
 
     it('checks structure if location has not recently been updated', function () {

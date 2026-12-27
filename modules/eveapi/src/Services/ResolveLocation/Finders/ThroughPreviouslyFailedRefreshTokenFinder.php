@@ -16,7 +16,7 @@ class ThroughPreviouslyFailedRefreshTokenFinder implements FinderInterface
 
         $record = $tracings
             ->sortBy('updated_at')
-            ->first(fn (LocationRefreshToken $tracking) => $tracking->attempts < 5);
+            ->first(fn (LocationRefreshToken $tracking) => $tracking->attempts < 5 && $tracking->refreshToken !== null);
 
         // check if record is LocationRefreshToken
         if ($record instanceof LocationRefreshToken) {
