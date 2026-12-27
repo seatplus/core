@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Seatplus\Eveapi\Jobs\Seatplus\Batch\CharacterBatchJob;
 use Seatplus\Eveapi\Jobs\Seatplus\UpdateCharacter;
@@ -81,4 +82,18 @@ it('dispatches with reschedule flag set', function () {
     (new UpdateCharacter)->handle();
 
     Queue::assertPushed(CharacterBatchJob::class, fn ($job) => $job->reschedule === true);
+});
+
+it('dispatches a new character without any data and every character after it', function () {
+    Queue::fake();
+
+    $newCharacters = Event::fakeFor(fn () => RefreshToken::factory()
+        ->count(2)
+        ->scopes(config('eveapi.scopes.character.contacts'))
+        ->create());
+
+    (new UpdateCharacter)->handle();
+
+    expect(CharacterInfo::query()->whereKey($newCharacters->modelKeys())->exists())->toBeFalse();
+    Queue::assertPushed(CharacterBatchJob::class, 3);
 });
