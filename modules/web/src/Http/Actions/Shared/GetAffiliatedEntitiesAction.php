@@ -4,8 +4,14 @@ namespace Seatplus\Web\Http\Actions\Shared;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Seatplus\Eveapi\Models\Assets\Asset;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
+use Seatplus\Eveapi\Models\Contacts\Contact;
+use Seatplus\Eveapi\Models\Contracts\Contract;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
+use Seatplus\Eveapi\Models\Mail\Mail;
+use Seatplus\Eveapi\Models\Skills\Skill;
+use Seatplus\Eveapi\Models\Wallet\WalletJournal;
 use Seatplus\Web\Http\Resources\CharacterInfoRessource;
 use Seatplus\Web\Http\Resources\CorporationInfoRessource;
 use Seatplus\Web\Services\GetAffiliatedIds;
@@ -20,12 +26,27 @@ use Seatplus\Web\Services\GetRecruitIdsService;
  */
 class GetAffiliatedEntitiesAction
 {
+    private const array RELATIONS = [
+        Asset::class => 'assets',
+        Contact::class => 'contacts',
+        Contract::class => 'contracts',
+        Mail::class => 'mails',
+        Skill::class => 'skills',
+        WalletJournal::class => 'walletJournals',
+    ];
+
     public function __construct(
         private readonly GetAffiliatedIds $getAffiliatedIds,
     ) {}
 
     public function characters(string $permission, ?string $search = null): AnonymousResourceCollection
     {
+        $relation = $this->relationOf($permission);
+
+        if ($relation === null) {
+            return CharacterInfoRessource::collection([]);
+        }
+
         $ownedCharacterIds = auth()->user()->characters->pluck('character_id')->toArray();
         $recruitIds = GetRecruitIdsService::get();
 
@@ -41,7 +62,7 @@ class GetAffiliatedEntitiesAction
             ->union($this->characterInfoQuery($ownedCharacterIds, $search))
             ->distinct()
             ->with(['corporation', 'alliance'])
-            ->has($permission)
+            ->has($relation)
             ->get();
 
         return CharacterInfoRessource::collection($query);
@@ -59,6 +80,14 @@ class GetAffiliatedEntitiesAction
         $this->getAffiliatedIds->constrainToAffiliated($query, 'corporation_id', $permission, $corporationRoles);
 
         return CorporationInfoRessource::collection($query->get());
+    }
+
+    private function relationOf(string $permission): ?string
+    {
+        return array_find(
+            self::RELATIONS,
+            fn (string $relation, string $model): bool => config("eveapi.permissions.{$model}") === $permission,
+        );
     }
 
     private function characterInfoQuery(array $ids, ?string $search = null): Builder
