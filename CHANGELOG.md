@@ -13,6 +13,14 @@ Seatplus 5.2 is the first supported 5.x release.
 - **Update with `./seatplus.sh update`.** If the database upgrade fails, the old version keeps running. After a plain
   `docker compose up -d`, Seatplus would be down in that case.
 
+## [5.2.0-rc.4](https://github.com/seatplus/core/compare/5.2.0-rc.3...5.2.0-rc.4) (2026-12-27)
+
+
+### Bug Fixes
+
+* **eveapi:** show the real error of a failed ESI job ([831b718](https://github.com/seatplus/core/commit/831b718c5eb712b0b607f2e4ec76e5d2373e3929))
+* **eveapi:** store the wallet balance of characters ([831b718](https://github.com/seatplus/core/commit/831b718c5eb712b0b607f2e4ec76e5d2373e3929))
+
 ## [5.2.0-rc.3](https://github.com/seatplus/core/compare/5.2.0-rc.2...5.2.0-rc.3) (2026-12-27)
 
 
