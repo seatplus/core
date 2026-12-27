@@ -114,8 +114,10 @@ class FindOrCreateUserAction
             $this->character_user->user->save();
         }
 
-        // Delete character_user model
-        CharacterUser::where('character_id', $this->eve_user->character_id)->delete();
+        // Only the row found above, because a parallel login may already have replaced it with its own.
+        CharacterUser::where('character_id', $this->eve_user->character_id)
+            ->where('character_owner_hash', $this->character_user->character_owner_hash)
+            ->delete();
         // reset found character_user
         $this->character_user = null;
     }
