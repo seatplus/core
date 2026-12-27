@@ -7,6 +7,7 @@ use Seatplus\Eveapi\Models\Character\CharacterAffiliation;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Character\CharacterRole;
 use Seatplus\Eveapi\Models\Contracts\Contract;
+use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 use Seatplus\Eveapi\Models\Corporation\CorporationMemberTracking;
 use Seatplus\Eveapi\Models\LocationRefreshToken;
 use Seatplus\Eveapi\Models\RefreshToken;
@@ -15,6 +16,7 @@ use Seatplus\Eveapi\Services\ResolveLocation\Finders\ThroughCharacterAssetsFinde
 use Seatplus\Eveapi\Services\ResolveLocation\Finders\ThroughContractsFinder;
 use Seatplus\Eveapi\Services\ResolveLocation\Finders\ThroughCorporationMemberTrackingFinder;
 use Seatplus\Eveapi\Services\ResolveLocation\Finders\ThroughWalletTransactionsFinder;
+use Seatplus\Eveapi\Services\ResolveLocation\Resolver\StructureRefreshTokenFinder;
 
 const STRUCTURE_ID = 1_000_000_000_001;
 
@@ -31,6 +33,12 @@ function setStructureTestScopes(array $characterIds, string ...$scopes): void
 function ignoredTracings(int ...$characterIds): Collection
 {
     return Collection::make(array_map(fn (int $characterId) => new LocationRefreshToken(['character_id' => $characterId]), $characterIds));
+}
+
+function makeStructureTestDirector(int $characterId, int $corporationId): void
+{
+    CharacterAffiliation::query()->whereKey($characterId)->update(['corporation_id' => $corporationId]);
+    CharacterRole::query()->updateOrCreate(['character_id' => $characterId], ['roles' => ['Director']]);
 }
 
 dataset('sources', [
@@ -96,30 +104,87 @@ it('never returns the ignored party of a contract', function (string $ignored, s
     'assignee' => ['assignee_id', 'issuer_id'],
 ]);
 
-describe('director search through member tracking', function () {
+dataset('corporation sources', [
+    'member tracking' => [new ThroughCorporationMemberTrackingFinder, fn (int $memberId, int $corporationId) => CorporationMemberTracking::factory()->create([
+        'location_id' => STRUCTURE_ID, 'character_id' => $memberId, 'corporation_id' => $corporationId,
+    ])],
+    'corporation wallet' => [new ThroughWalletTransactionsFinder, fn (int $memberId, int $corporationId) => WalletTransaction::factory()->create([
+        'location_id' => STRUCTURE_ID, 'wallet_transactionable_id' => $corporationId, 'wallet_transactionable_type' => CorporationInfo::class,
+    ])],
+]);
+
+describe('director search', function () {
     beforeEach(function () {
+        // The first character is a member without the scope, the second one is the director.
         setStructureTestScopes([$this->first], 'other');
-        setStructureTestScopes([$this->second], 'esi-corporations.track_members.v1');
-        $corporationId = CharacterAffiliation::query()->findOrFail($this->first)->corporation_id;
-        CharacterAffiliation::query()->whereKey($this->second)->update(['corporation_id' => $corporationId]);
-        CharacterRole::query()->updateOrCreate(['character_id' => $this->second], ['roles' => ['Director']]);
-        CorporationMemberTracking::factory()->create([
-            'location_id' => STRUCTURE_ID, 'character_id' => $this->first, 'corporation_id' => $corporationId,
-        ]);
-        $this->finder = new ThroughCorporationMemberTrackingFinder;
+        $this->corporation_id = CharacterAffiliation::query()->findOrFail($this->first)->corporation_id;
+        makeStructureTestDirector($this->second, $this->corporation_id);
     });
 
-    it('is not narrowed by the structure scope of the member', function () {
-        expect($this->finder->handle(STRUCTURE_ID, ignoredTracings())->character_id)->toBe($this->second);
-    });
+    it('finds the director without the structure scope of the member', function (object $finder, Closure $create) {
+        $create($this->first, $this->corporation_id);
 
-    it('skips corporations whose members at the location are all ignored', function () {
-        expect($this->finder->handle(STRUCTURE_ID, ignoredTracings($this->first)))->toBeNull();
-    });
+        expect($finder->handle(STRUCTURE_ID, ignoredTracings())->character_id)->toBe($this->second);
+    })->with('corporation sources');
 
-    it('skips corporations whose members at the location have no token', function () {
+    it('finds the director if all members at the location are ignored', function (object $finder, Closure $create) {
+        $create($this->first, $this->corporation_id);
+
+        expect($finder->handle(STRUCTURE_ID, ignoredTracings($this->first))->character_id)->toBe($this->second);
+    })->with('corporation sources');
+
+    it('finds the director if the members at the location have no token', function (object $finder, Closure $create) {
+        $create($this->first, $this->corporation_id);
         RefreshToken::query()->whereKey($this->first)->delete();
 
-        expect($this->finder->handle(STRUCTURE_ID, ignoredTracings()))->toBeNull();
+        expect($finder->handle(STRUCTURE_ID, ignoredTracings())->character_id)->toBe($this->second);
+    })->with('corporation sources');
+
+    it('needs the structure scope of the director', function (object $finder, Closure $create) {
+        $create($this->first, $this->corporation_id);
+        setStructureTestScopes([$this->second], 'esi-corporations.track_members.v1');
+
+        expect($finder->handle(STRUCTURE_ID, ignoredTracings()))->toBeNull();
+    })->with('corporation sources');
+
+    it('needs the director role in a corporation at the location', function (object $finder, Closure $create) {
+        $create($this->first, $this->corporation_id);
+        CharacterRole::query()->whereKey($this->second)->update(['roles' => json_encode(['Accountant'])]);
+
+        expect($finder->handle(STRUCTURE_ID, ignoredTracings()))->toBeNull();
+
+        $otherCorporationId = Event::fakeFor(fn () => CorporationInfo::factory()->create()->corporation_id);
+        makeStructureTestDirector($this->second, $otherCorporationId);
+
+        expect($finder->handle(STRUCTURE_ID, ignoredTracings()))->toBeNull();
+    })->with('corporation sources');
+
+    it('skips an ignored director for the one of another corporation', function (object $finder, Closure $create) {
+        $create($this->first, $this->corporation_id);
+
+        expect($finder->handle(STRUCTURE_ID, ignoredTracings($this->second)))->toBeNull();
+
+        $otherDirector = Event::fakeFor(fn () => CharacterInfo::factory()->create())->character_id;
+        setStructureTestScopes([$otherDirector], 'esi-universe.read_structures.v1');
+        $otherCorporationId = CharacterAffiliation::query()->findOrFail($otherDirector)->corporation_id;
+        makeStructureTestDirector($otherDirector, $otherCorporationId);
+        $create($this->first + 1, $otherCorporationId);
+
+        expect($finder->handle(STRUCTURE_ID, ignoredTracings($this->second))->character_id)->toBe($otherDirector);
+    })->with('corporation sources');
+
+    it('asks a pilot known through a contract after the director was refused', function () {
+        CorporationMemberTracking::factory()->create([
+            'location_id' => STRUCTURE_ID, 'character_id' => $this->first, 'corporation_id' => $this->corporation_id,
+        ]);
+        $pilotB = Event::fakeFor(fn () => CharacterInfo::factory()->create())->character_id;
+        setStructureTestScopes([$pilotB], 'esi-universe.read_structures.v1');
+        Contract::factory()->create(['start_location_id' => STRUCTURE_ID, 'issuer_id' => $pilotB]);
+
+        $firstRun = new StructureRefreshTokenFinder;
+        expect($firstRun->findValidToken(STRUCTURE_ID)->character_id)->toBe($this->second);
+        $firstRun->markAsFailed();
+
+        expect((new StructureRefreshTokenFinder)->findValidToken(STRUCTURE_ID)->character_id)->toBe($pilotB);
     });
 });
