@@ -1,8 +1,11 @@
 <?php
 
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia as Assert;
 use Seatplus\Auth\Models\User;
+use Seatplus\Eveapi\Models\Character\CharacterAffiliation;
+use Seatplus\Eveapi\Models\Character\CharacterRole;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 use Seatplus\Eveapi\Models\Corporation\CorporationMemberTracking;
 use Seatplus\Eveapi\Models\SsoScopes;
@@ -81,4 +84,47 @@ it('inspects a member with the shared review tabs', function () {
             ->has('watchlist')
             ->has('targetCorporation')
         );
+});
+
+describe('a director who observes a corporation', function () {
+    beforeEach(function () {
+        $this->test_user->permissions()->detach();
+        $this->test_user->forgetCachedPermissions();
+
+        CharacterRole::query()
+            ->where('character_id', $this->test_character->character_id)
+            ->update(['roles' => ['Director']]);
+
+        $this->corporation_id = $this->test_character->corporation->corporation_id;
+        $this->other_user = Event::fakeFor(fn () => User::factory()->create());
+    });
+
+    it('inspects a member of the corporation', function () {
+        CharacterAffiliation::query()
+            ->where('character_id', $this->other_user->characters->first()->character_id)
+            ->update(['corporation_id' => $this->corporation_id]);
+
+        $this->actingAs($this->test_user)
+            ->get(route('employment.observe.member', [$this->corporation_id, $this->other_user->getKey()]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('recruit.id', $this->other_user->getKey())
+                ->has('recruit.characters', 1)
+            );
+    });
+
+    it('does not find a user without a character in the corporation', function () {
+        $this->actingAs($this->test_user)
+            ->get(route('employment.observe.member', [$this->corporation_id, $this->other_user->getKey()]))
+            ->assertNotFound();
+    });
+});
+
+it('lets a superuser inspect a user without a character in the corporation', function () {
+    $other_user = Event::fakeFor(fn () => User::factory()->create());
+
+    $this->actingAs($this->test_user)
+        ->get(route('employment.observe.member', [$this->test_character->corporation->corporation_id, $other_user->getKey()]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('recruit.id', $other_user->getKey()));
 });
