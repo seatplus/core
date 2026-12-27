@@ -23,7 +23,6 @@ bootstrap/cache/*
 **/auth.json
 modules/*/.github
 modules/*/build
-modules/*/docs
 modules/*/tests
 modules/*/phpstan*
 modules/*/phpunit.xml
