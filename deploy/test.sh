@@ -402,7 +402,7 @@ scenario_restore() {
 }
 
 scenario_proxy() {
-  local port
+  local port address
   configure "$repository:$old"
   cat >compose.override.yaml <<'YAML'
 services: { proxy: { ports: !override ["127.0.0.1::443"] } }
@@ -413,6 +413,7 @@ YAML
   run ./seatplus.sh doctor && fail 'doctor finds nothing'
   says 'TRUSTED_PROXIES is empty'
   set_env TRUSTED_PROXIES private_ranges
+  set_env HTTP_BIND 0.0.0.0
   must docker compose up --detach --wait
   port="$(docker compose port proxy 443)"
   proxy_status() { curl --silent --insecure --output output --write-out '%{http_code}' "https://localhost:${port##*:}$1"; }
@@ -421,6 +422,12 @@ YAML
   says 'https://localhost'
   if grep -q 'http://localhost' output; then fail 'the login page has http links'; fi
   pass 'Caddy serves the login page with TLS and https links'
+
+  address="$(docker network inspect --format '{{(index .IPAM.Config 0).Gateway}}' "${COMPOSE_PROJECT_NAME}_default"):$(docker compose port web 8080 | sed 's/.*://')"
+  must curl --fail --silent --noproxy '*' --header 'X-Forwarded-Proto: https' "http://$address/login"
+  says "https://$address"
+  if grep -qF "http://$address" output; then fail 'the login page has http links for another proxy'; fi
+  pass 'with HTTP_BIND=0.0.0.0, another proxy reaches web and gets https links'
 
   sql "update seatplus_installation set current_version = '$new'"
   wait_until 'Caddy serves a version that does not match the database' 30 proxied 503

@@ -1,15 +1,15 @@
 # Installation
 
-Seatplus runs as a set of containers. You need:
+You need:
 
 - a Linux server with [Docker Engine](https://docs.docker.com/engine/install/) 25 and Docker Compose v2.29, or newer,
-- a domain name that points to the server,
+- a domain that points to the server,
 - an application from <https://developers.eveonline.com> with the callback URL
-  `https://seatplus.example.com/auth/eve/callback`. Use your own domain.
+  `https://seatplus.example.com/auth/eve/callback`. Replace `seatplus.example.com` with your domain.
 
 ## Install
 
-1. Download the files into a directory of their own:
+1. Download the files into a new directory:
 
    ```bash
    mkdir seatplus && cd seatplus
@@ -20,8 +20,8 @@ Seatplus runs as a set of containers. You need:
    chmod 644 Caddyfile
    ```
 
-   Until 5.2.0 is released there are only pre-releases, and the address above does not work. Use the address of the
-   pre-release instead: `release=https://github.com/seatplus/core/releases/download/5.2.0-rc.1`.
+   Until 5.2.0 is released, use `release=https://github.com/seatplus/core/releases/download/5.2.0-rc.1`. After the
+   release, set `SEATPLUS_IMAGE=ghcr.io/seatplus/seatplus:5` in `.env` to get updates.
 
 2. Create `.env` with new secrets:
 
@@ -29,11 +29,10 @@ Seatplus runs as a set of containers. You need:
    ./seatplus.sh install
    ```
 
-3. Copy the `APP_KEY` line from `.env` to a safe place **outside this server**, such as a password
-   manager. See [APP_KEY](#app_key).
+3. Copy `APP_KEY` from `.env` to a safe place **outside the server**. `APP_KEY` encrypts the EVE tokens. If you lose the
+   key, every user has to log in again with every character.
 
-4. Fill in `APP_URL`, `EVE_CLIENT_ID` and `EVE_CLIENT_SECRET` in `.env`, and choose a
-   [reverse proxy](#reverse-proxy).
+4. Fill in `APP_URL`, `EVE_CLIENT_ID` and `EVE_CLIENT_SECRET` in `.env`, and choose a [reverse proxy](#reverse-proxy).
 
 5. Start Seatplus:
 
@@ -47,142 +46,81 @@ Seatplus runs as a set of containers. You need:
    docker compose exec web php artisan seatplus:assign:superuser "Your Character Name"
    ```
 
-   The command lists the matching users. Enter your `user_id` and confirm.
+   Enter your `user_id` from the list and confirm.
 
-If something does not work, `./seatplus.sh doctor` names the problem and what to do.
+If a step fails, run `./seatplus.sh doctor` to see the problems and their solutions.
+
+After a later change in `.env`, run `docker compose up -d --wait`.
 
 ## Reverse proxy
 
-Seatplus itself listens on `127.0.0.1:8080` without TLS. Choose one:
+Seatplus needs a reverse proxy for HTTPS. Choose one of two options and change these lines in `.env`.
 
-**Caddy, included.** It gets a TLS certificate for `APP_URL` by itself. Ports 80 and 443 must be free
-and reachable from the internet. Set in `.env`:
+**Option 1: You have no proxy.** The included Caddy handles HTTPS and the certificate. Ports 80 and 443 must be reachable from the internet.
 
 ```bash
-TRUSTED_PROXIES=private_ranges
 COMPOSE_PROFILES=proxy
-```
-
-**Your own proxy on this server.** Forward to `127.0.0.1:8080` and set in `.env`:
-
-```bash
 TRUSTED_PROXIES=private_ranges
 ```
 
-The proxy must set the forwarded headers itself, for example in nginx:
+**Option 2: You have your own proxy.** Forward your domain to port 8080 of this server.
 
-```nginx
-location / {
-    proxy_pass http://127.0.0.1:8080;
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-Host $host;
-    proxy_set_header X-Forwarded-For $remote_addr;
-    proxy_set_header X-Forwarded-Proto $scheme;
-}
+```bash
+HTTP_BIND=0.0.0.0
+TRUSTED_PROXIES=private_ranges
 ```
 
-**Your own proxy on another server.** Set `HTTP_BIND` to the address the proxy connects to, and
-`TRUSTED_PROXIES` to the IP address of the proxy. Use an address of a private network: Docker opens
-published ports past firewalls such as `ufw`, so a `ufw deny` rule does not protect the port.
-
-Without `TRUSTED_PROXIES`, Seatplus ignores the forwarded headers and creates `http` links. After a
-change in `.env`, run `docker compose up -d --wait`.
+Your proxy must send the `X-Forwarded-*` headers. Block port 8080 from the internet in a firewall outside this server, because Docker bypasses `ufw`.
 
 ## Update
 
 ```bash
-./seatplus.sh update --check   # is there a newer version?
 ./seatplus.sh update
 ```
 
-`update` saves the database, downloads the image, waits for running jobs, upgrades the database and
-then replaces the containers. Jobs can take up to 15 minutes; the web interface stays up meanwhile and
-is interrupted only for a few seconds at the end. If the database upgrade fails, the old version keeps
-running. If the new version does not become healthy, `update` prints the exact commands that bring the
-old one back.
+`update` creates a backup, waits up to 15 minutes for running jobs, and installs the new version. If the database upgrade
+fails, the old version keeps running. In that case, or if the new version does not start, follow the steps that `update`
+prints.
 
-`SEATPLUS_IMAGE` in `.env` decides which versions you get: `…:5` follows every 5.x release, and
-`…:5.2.0` stays on that release.
+`SEATPLUS_IMAGE` in `.env` selects the version: `:5` follows every 5.x release, and `:5.2.0` stays on 5.2.0.
 
-Without the script, stop the jobs and upgrade the database first:
+You can also update the whole stack with Dockhand or with `docker compose pull && docker compose up -d`. Neither
+creates a backup. If the database upgrade fails, Seatplus stays down until you set the old version in `SEATPLUS_IMAGE` and
+run `docker compose up -d`.
 
-```bash
-docker compose pull && docker compose stop horizon scheduler \
-  && docker compose run --rm migrate && docker compose up -d --wait
-```
-
-If `migrate` fails, `docker compose start horizon scheduler` starts the old jobs again.
-
-A plain `docker compose pull && docker compose up -d` also works, but Compose removes the old
-containers first. Seatplus is then down until running jobs have finished. If the database upgrade fails,
-it stays down until you set the previous version in `SEATPLUS_IMAGE` and run
-`docker compose up -d --wait`.
-
-Tools that update single containers, such as Dockhand, must update the whole stack. If only `web` is
-replaced, it becomes unhealthy: the included Caddy then answers 503, but other proxies keep forwarding
-to it. `docker compose up -d --wait` repairs that.
-
-`compose.yaml`, `Caddyfile` and `seatplus.sh` are not part of the image. If the release notes mention
-them, download them again as in step 1 of the installation. Your `.env` stays as it is.
+If the release notes mention `compose.yaml`, `Caddyfile` or `seatplus.sh`, first repeat step 1 in the same directory,
+without the `mkdir` line.
 
 ## Backup and restore
 
 ```bash
 ./seatplus.sh backup
-```
-
-This writes the database and its version to `backups/`. `update` does the same before it changes
-anything. Copy the backups to another server and delete old ones yourself. Sessions, caches and
-waiting jobs are not included; Seatplus creates them again.
-
-A backup does not contain `APP_KEY`. Keep the key separately, because the EVE tokens in the backup are
-useless without it.
-
-```bash
 ./seatplus.sh restore backups/20270101T120000Z-5.2.0
 ```
 
-`restore` asks before it replaces the database. It refuses a backup that is newer than the image, and
-then leaves the current database as it is. A backup from an older version is upgraded.
+`backup` writes the database to `backups/`. Copy the backups to another server. A backup does not contain `APP_KEY`, and
+the EVE tokens in the backup are useless without the key.
 
-To move to a new server, download the files as above, copy your `.env` and the backup there, and run
-`restore`.
-
-## APP_KEY
-
-`APP_KEY` encrypts the EVE refresh tokens in the database. **If you lose it, the tokens are lost**, and
-every user has to log in again with every character.
-
-To replace the key, move the old one to `APP_PREVIOUS_KEYS` in `.env`:
-
-```bash
-APP_PREVIOUS_KEYS=base64:the-old-key
-APP_KEY=base64:the-new-key
-```
-
-Create the new key with `docker compose exec web php artisan key:generate --show`, store it outside
-the server too, and run `docker compose up -d --wait`. Backups from before the change need the old
-key. Keep the old key in the list, because tokens stay encrypted with it until they are renewed.
-Separate several old keys with commas.
+`restore` replaces the whole database after you confirm. On a new server, first do steps 1 to 4 with your copy of
+`APP_KEY`.
 
 ## Nightlies
 
-Nightlies and releases cannot share a database, and Seatplus refuses to switch between them. Install a
-nightly in a second directory, with a project name of its own:
+A nightly cannot use the database of a release, and needs its own directory, domain and EVE application. In step 1, use
+`mkdir seatplus-nightly && cd seatplus-nightly`. Replace step 2 with:
 
 ```bash
 COMPOSE_PROJECT_NAME=seatplus-nightly ./seatplus.sh install
 ```
 
-This writes the name to the new `.env`. Set there as well:
+Then set in the new `.env`:
 
 ```bash
 SEATPLUS_IMAGE=ghcr.io/seatplus/seatplus:nightly
 HTTP_PORT=8081
 ```
 
-It also needs its own `APP_URL` and EVE application. Only one installation per server can use the
-included Caddy. Then continue with step 3 of the installation.
+Only one installation per server can use the included Caddy.
 
 ## Reset a stuck installation
 
@@ -190,6 +128,5 @@ included Caddy. Then continue with step 3 of the installation.
 docker compose exec web php artisan seatplus:cache:clear
 ```
 
-This is a full reset: it removes all caches, sessions, waiting jobs, locks, batches and the Horizon
-statistics. Users have to log in again, and jobs that were waiting run with their next schedule. The
-database with characters, roles and tokens is not affected.
+The command removes all caches, sessions, waiting jobs and Horizon statistics. The database with
+characters, roles and tokens stays.
