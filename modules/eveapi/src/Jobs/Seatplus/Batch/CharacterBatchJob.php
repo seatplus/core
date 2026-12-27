@@ -202,6 +202,11 @@ class CharacterBatchJob implements ShouldBeUnique, ShouldQueue
         // Get corporation_id from character
         $corporationId = $this->refreshToken->character?->corporation_id;
 
+        // A new character has no corporation yet, so its contacts follow with the next update
+        if (! $corporationId) {
+            return [];
+        }
+
         return [
             [
                 new CorporationContactJob($corporationId, $this->characterId),

@@ -9,6 +9,8 @@ use Seatplus\Auth\Models\Permissions\Permission;
 use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\Jobs\Contacts\AllianceContactJob;
 use Seatplus\Eveapi\Jobs\Contacts\AllianceContactLabelJob;
+use Seatplus\Eveapi\Jobs\Contacts\CharacterContactJob;
+use Seatplus\Eveapi\Jobs\Contacts\CharacterContactLabelJob;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Character\CharacterRole;
 use Seatplus\Eveapi\Models\Contacts\Contact;
@@ -356,6 +358,25 @@ test('does not dispatch the alliance contact jobs for a character in no alliance
     Bus::assertBatched(fn (PendingBatch $batch): bool => collect($batch->jobs)
         ->flatten()
         ->every(fn (object $job): bool => ! $job instanceof AllianceContactJob && ! $job instanceof AllianceContactLabelJob));
+});
+
+test('dispatches the contacts of a new character without its unknown corporation', function () {
+    Bus::fake();
+
+    $this->test_character->characterAffiliation->delete();
+    updateRefreshTokenWithScopes($this->test_character->refreshToken, config('eveapi.scopes.character.contacts'));
+
+    $this->actingAs($this->test_user)
+        ->post(route('dispatch.job'), [
+            'character_id' => $this->test_character->character_id,
+            'dispatch_transfer_object' => $this->dispatch_transfer_object,
+        ])
+        ->assertOk();
+
+    Bus::assertBatched(fn (PendingBatch $batch): bool => collect($batch->jobs)
+        ->flatten()
+        ->map(fn (object $job): string => $job::class)
+        ->all() === [CharacterContactJob::class, CharacterContactLabelJob::class]);
 });
 
 test('rejects a dispatch for an affiliated character that has no usable token', function () {
