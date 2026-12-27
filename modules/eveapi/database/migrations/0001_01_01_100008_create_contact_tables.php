@@ -23,7 +23,7 @@ return new class extends Migration
 
         Schema::create('contact_labels', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('contact_id')->constrained('contacts')->cascadeOnDelete();
+            $table->foreignId('contact_id')->index()->constrained('contacts')->cascadeOnDelete();
             $table->unsignedBigInteger('label_id');
             $table->timestamps();
         });
