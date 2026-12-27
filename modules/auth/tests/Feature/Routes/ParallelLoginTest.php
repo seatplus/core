@@ -1,0 +1,64 @@
+<?php
+
+use Illuminate\Support\Facades\DB;
+use Laravel\Socialite\Contracts\Provider;
+use Laravel\Socialite\Facades\Socialite;
+use Seatplus\Auth\Models\CharacterUser;
+use Seatplus\Auth\Models\User;
+
+beforeEach(function () {
+    // A second connection, because the parallel login has to commit while the tested one is still running.
+    config()->set('database.connections.parallel', config('database.connections.'.config('database.default')));
+
+    $this->socialite_user = createSocialiteUser(scopes: config('eveapi.scopes.minimum'));
+    $this->character_id = $this->socialite_user->attributes['character_id'];
+
+    $provider = Mockery::mock(Provider::class);
+    $provider->shouldReceive('user')->andReturn($this->socialite_user);
+    Socialite::shouldReceive('driver')->with('eveonline')->andReturn($provider);
+
+    $this->owner_id = null;
+    $this->commit_parallel_login = function (): void {
+        $this->owner_id ??= DB::connection('parallel')->transaction(function ($connection): int {
+            $user_id = $connection->table('users')->insertGetId(['main_character_id' => $this->character_id]);
+            $connection->table('character_users')->insert([
+                'user_id' => $user_id,
+                'character_id' => $this->character_id,
+                'character_owner_hash' => $this->socialite_user->attributes['character_owner_hash'],
+            ]);
+
+            return $user_id;
+        });
+    };
+});
+
+afterEach(function () {
+    // The tested login has locked the row of the owner until its transaction ends.
+    DB::rollBack(0);
+    DB::connection('parallel')->statement("set lock_timeout = '5s'");
+    DB::connection('parallel')->table('users')->where('id', $this->owner_id)->delete();
+    DB::purge('parallel');
+});
+
+it('logs in the owner when a parallel login creates the same character first', function () {
+    User::creating($this->commit_parallel_login);
+
+    $this->get(route('auth.eve.callback'))->assertRedirect()->assertSessionHas('success');
+
+    expect($this->owner_id)->not->toBeNull()
+        ->and(auth()->id())->toBe($this->owner_id)
+        ->and(User::pluck('id')->all())->toEqualCanonicalizing([$this->test_user->id, $this->owner_id])
+        ->and(CharacterUser::where('character_id', $this->character_id)->sole()->user_id)->toBe($this->owner_id);
+});
+
+it('logs in the owner when a user adds a character that a parallel login creates first', function () {
+    CharacterUser::creating($this->commit_parallel_login);
+    session(['sso_scopes' => config('eveapi.scopes.minimum')]);
+
+    $this->actingAs($this->test_user)->get(route('auth.eve.callback'))->assertRedirect('/')->assertSessionHas('success');
+
+    expect($this->owner_id)->not->toBeNull()
+        ->and(auth()->id())->toBe($this->owner_id)
+        ->and(CharacterUser::where('character_id', $this->character_id)->sole()->user_id)->toBe($this->owner_id)
+        ->and($this->test_user->characterUsers()->count())->toBe(1);
+});

@@ -28,6 +28,8 @@ declare(strict_types=1);
 
 namespace Seatplus\Auth\Http\Actions\Sso;
 
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Seatplus\Auth\Containers\EveUser;
 use Seatplus\Auth\Models\CharacterUser;
 use Seatplus\Auth\Models\User;
@@ -38,11 +40,22 @@ class FindOrCreateUserAction
 
     private ?CharacterUser $character_user = null;
 
-    private User $user;
+    private ?User $user = null;
 
     public function __invoke(EveUser $eve_user): User
     {
+        try {
+            return DB::transaction(fn (): User => $this->findOrCreateUser($eve_user));
+        } catch (UniqueConstraintViolationException) {
+            // A parallel login created this character first, so the second attempt finds its owner.
+            return DB::transaction(fn (): User => $this->findOrCreateUser($eve_user));
+        }
+    }
+
+    private function findOrCreateUser(EveUser $eve_user): User
+    {
         $this->eve_user = $eve_user;
+        $this->user = null;
         $this->character_user = CharacterUser::firstWhere('character_id', $eve_user->character_id);
 
         $this->setUserFromUnchangedOwnerHash();
@@ -62,17 +75,16 @@ class FindOrCreateUserAction
             return;
         }
 
-        CharacterUser::firstOrCreate([
+        CharacterUser::create([
             'user_id' => $user->id,
             'character_id' => $eve_user->character_id,
-        ], [
             'character_owner_hash' => $eve_user->character_owner_hash,
         ]);
     }
 
     private function getUser(): User
     {
-        if (! isset($this->user)) {
+        if ($this->user === null) {
             $this->user = auth()->user()
                 ? User::findOrFail(auth()->user()->getAuthIdentifier())
                 : User::create([

@@ -44,7 +44,7 @@ class CharacterUser extends Model
     use HasFactory;
 
     #[\Override]
-    protected $primaryKey = null;
+    protected $primaryKey = 'character_id';
 
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
