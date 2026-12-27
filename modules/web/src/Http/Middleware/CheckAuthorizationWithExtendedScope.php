@@ -47,17 +47,23 @@ class CheckAuthorizationWithExtendedScope
         /** @var User $user */
         $user = auth()->user();
 
+        $routeCharacterId = $request->route('character_id');
+
+        // Everyone may open their own characters, but only the one named in the route counts.
+        if (is_numeric($routeCharacterId) && $this->ownsCharacter($user, (int) $routeCharacterId)) {
+            return $next($request);
+        }
+
         $idsDTO = ValidateIdsDTO::fromRequest($request);
         $permissionsArray = explode('|', $permissions);
         $corporationRoles = explode('|', $corporation_role ?? '');
 
-        // Primary check — covers own characters, Spatie permissions, and corporation roles.
+        // Primary check — covers Spatie permissions and corporation roles.
         if ($this->canUserService->check($user, $idsDTO, $permissionsArray, $corporationRoles)) {
             return $next($request);
         }
 
         // Extended scope only applies when a single character_id is present in the route.
-        $routeCharacterId = $request->route('character_id');
         if (! is_numeric($routeCharacterId)) {
             abort(403);
         }
@@ -87,5 +93,12 @@ class CheckAuthorizationWithExtendedScope
         }
 
         abort(403);
+    }
+
+    private function ownsCharacter(User $user, int $character_id): bool
+    {
+        $owned_character_ids = $this->canUserService->getUserPermissionObject($user)['owned_character_ids'];
+
+        return in_array($character_id, $owned_character_ids, true);
     }
 }

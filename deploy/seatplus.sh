@@ -73,7 +73,11 @@ install() {
 
   require_config
   compose up --detach --wait || die 'Seatplus did not start. Run ./seatplus.sh doctor.'
-  say "Seatplus listens on $(compose port web 8080)."
+  say "Seatplus is running. Open $(setting APP_URL)"
+  case " $(compose config --services | tr '\n' ' ')" in
+    *' proxy '*) ;;
+    *) say "Your own proxy has to forward to it on $(compose port web 8080)." ;;
+  esac
 }
 
 web_container() { compose ps --all --quiet web; }
@@ -262,15 +266,34 @@ finding() {
   printf -- '- %s\n' "$*"
 }
 
+# Prints the port that another program or container kept from this service.
+taken_port() {
+  local container error address='(port|for|tcp[46]?|udp[46]?) (\[[^]]*\]|[0-9.]*|::):([0-9]+)'
+  container="$(compose ps --all --quiet "$1")"
+  error="$(docker inspect --format '{{.State.Error}}' "$container" 2>/dev/null)" || return 0
+  case "$error" in
+    *'address already in use'* | *'port is already allocated'*) ;;
+    *) return 0 ;;
+  esac
+  if [[ "$error" =~ $address ]]; then say "${BASH_REMATCH[3]}"; fi
+}
+
 check_services() {
-  local service status
+  local service status port
   for service in $(compose config --services); do
     status="$(compose ps --all --format '{{.State}} {{.Health}} {{.ExitCode}}' "$service")"
     case "$service: $status" in
       'migrate: exited  0' | *': running healthy '*) ;;
       *': ') finding "$service has no container. Run: docker compose up -d --wait" ;;
       *': running starting '*) finding "$service is still starting. Run doctor again in a minute." ;;
-      *) finding "$service is not healthy ($status). Read: docker compose logs --tail 50 $service" ;;
+      *)
+        port="$(taken_port "$service")"
+        case "$service:$port" in
+          *:) finding "$service is not healthy ($status). Read: docker compose logs --tail 50 $service" ;;
+          proxy:*) finding "Port $port is already in use, but the included Caddy needs ports 80 and 443. Another proxy is probably running. Stop it, or use it instead of Caddy: https://github.com/seatplus/core/blob/main/docs/installation.md#reverse-proxy" ;;
+          *) finding "Port $port is already in use. Set HTTP_PORT in .env to a free port and run: ./seatplus.sh install" ;;
+        esac
+        ;;
     esac
   done
 }

@@ -336,6 +336,56 @@ describe('middleware checks permission or corporation role test', function () {
     });
 });
 
+describe('ids and corporation roles do not replace the permission', function () {
+    beforeEach(function () {
+        Permission::findOrCreate('manage something');
+        CharacterRole::query()->delete();
+
+        Route::middleware([CheckAuthorization::class.':manage something'])->any('/manage', fn () => 'ok')->name('manage');
+
+        $this->actingAs($this->test_user);
+    });
+
+    it('denies a user without the permission', function (array $input) {
+        get(route('manage', $input))->assertForbidden();
+        post(route('manage'), $input)->assertForbidden();
+    })->with([
+        'no ids' => fn () => [],
+        'own character' => fn () => ['character_id' => test()->test_character->character_id],
+        'own characters' => fn () => ['character_ids' => [test()->test_character->character_id]],
+    ]);
+
+    it('denies a director when the route names no corporation role', function (array $input) {
+        CharacterRole::factory()->create([
+            'character_id' => $this->test_character->character_id,
+            'roles' => ['Director'],
+        ]);
+
+        get(route('manage', $input))->assertForbidden();
+    })->with([
+        'no ids' => fn () => [],
+        'own character' => fn () => ['character_id' => test()->test_character->character_id],
+        'own corporation' => fn () => ['corporation_id' => test()->test_character->corporation->corporation_id],
+    ]);
+
+    it('allows a user with the permission', function () {
+        assignPermissionToTestUser('manage something');
+
+        get(route('manage'))->assertOk();
+        get(route('manage', ['character_id' => $this->test_character->character_id]))->assertOk();
+    });
+
+    it('does not let a director use the permission for the own corporation without affiliation', function () {
+        assignPermissionToTestUser('manage something');
+        CharacterRole::factory()->create([
+            'character_id' => $this->test_character->character_id,
+            'roles' => ['Director'],
+        ]);
+
+        get(route('manage', ['corporation_id' => $this->test_character->corporation->corporation_id]))->assertForbidden();
+    });
+});
+
 function createAffiliation(Role $role, int|string $affiliatable_id, string $affiliatable_type, AffiliationType $type): Affiliation
 {
     /** @var Affiliation $affiliation */

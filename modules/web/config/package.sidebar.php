@@ -24,6 +24,8 @@
  * SOFTWARE.
  */
 
+use Seatplus\Eveapi\Models\Wallet\WalletJournal;
+
 return [
     'home' => [
         [
@@ -67,7 +69,7 @@ return [
     'corporation' => [
         [
             'name' => 'Wallets',
-            'permission' => 'wallets',
+            'permission' => config('eveapi.permissions.'.WalletJournal::class),
             'character_role' => 'Accountant|Junior_Accountant',
             'route' => 'corporation.wallet',
             'icon' => 'BanknotesIcon',

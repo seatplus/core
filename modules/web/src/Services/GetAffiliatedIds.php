@@ -389,7 +389,7 @@ class GetAffiliatedIds
     private function permissionRoleIds(array $permissions, array $userPermission): array
     {
         return collect($permissions)
-            ->flatMap(fn (string $permission) => data_get($userPermission, "permission_roles.$permission", []))
+            ->flatMap(fn (string $permission) => $userPermission['permission_roles'][$permission] ?? [])
             ->map(fn (mixed $id): int => (int) $id)
             ->unique()
             ->values()
@@ -406,7 +406,7 @@ class GetAffiliatedIds
     private function corporationRoleIds(array $corporationRoles, array $userPermission): array
     {
         return collect($corporationRoles)
-            ->flatMap(fn (string $role) => data_get($userPermission, "corporation_roles.$role", []))
+            ->flatMap(fn (string $role) => $userPermission['corporation_roles'][$role] ?? [])
             ->map(fn (mixed $id): int => (int) $id)
             ->unique()
             ->values()

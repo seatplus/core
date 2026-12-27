@@ -65,7 +65,7 @@ it('tests horizon auth with user', function () {
     $requestWithUser = new Request;
     $requestWithUser->setUserResolver(function () {
         $user = mock(User::class, function ($mock) {
-            $mock->shouldReceive('can')->with('queue_manager')->andReturn(true);
+            $mock->shouldReceive('can')->with('queue.manager')->andReturn(true);
         });
 
         return $user;
