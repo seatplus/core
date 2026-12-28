@@ -254,9 +254,19 @@ it('seeds the SDE import schedule without importing on migration', function () {
 
 it('seeds only schedules whose job exists', function () {
     expect(Schedules::pluck('expression', 'job')->all())->toEqual([
-        UpdateCharacter::class => '*/30 * * * *',
+        UpdateCharacter::class => '* * * * *',
         UpdateCorporation::class => '* * * * *',
         MaintenanceJob::class => '0 0 * * *',
         SdeImportJob::class => '0 0 * * 0',
     ])->and(Schedules::pluck('job')->every(fn (string $job): bool => class_exists($job)))->toBeTrue();
 });
+
+it('sets the schedule of the character updates to every minute', function (string $expression) {
+    Schedules::where('job', UpdateCharacter::class)->update(['expression' => $expression]);
+    $others = Schedules::where('job', '!=', UpdateCharacter::class)->pluck('expression', 'job')->all();
+
+    (require __DIR__.'/../../../database/migrations/2026_12_28_000000_update_characters_every_minute.php')->up();
+
+    expect(Schedules::where('job', UpdateCharacter::class)->sole()->expression)->toBe('* * * * *')
+        ->and(Schedules::where('job', '!=', UpdateCharacter::class)->pluck('expression', 'job')->all())->toBe($others);
+})->with(['seeded' => '*/30 * * * *', 'own expression' => '0 */3 * * *']);
