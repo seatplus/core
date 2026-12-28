@@ -1,6 +1,8 @@
 <?php
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Seatplus\Eveapi\Jobs\Hydrate\Maintenance\EnrichAssetTypeGroupCategoryJob;
 use Seatplus\Eveapi\Models\Assets\Asset;
 use Seatplus\Eveapi\Models\Universe\Category;
@@ -106,4 +108,19 @@ it('heals a partially enriched asset whose group_id is set but name columns are 
         ->type_name_normalized->not()->toBeNull()
         ->group_name_normalized->not()->toBeNull()
         ->category_name_normalized->not()->toBeNull();
+});
+
+it('waits for the commit before it enriches waiting assets', function () {
+    clearTestRedis();
+    useRedisQueue();
+    $group = Event::fakeFor(fn () => Group::factory()->create(['category_id' => Category::factory()->create()->category_id]));
+    Event::fakeFor(fn () => Asset::factory()->create(['type_id' => 587]));
+
+    DB::transaction(function () use ($group): void {
+        Type::factory()->create(['type_id' => 587, 'group_id' => $group->group_id]);
+
+        expect(Queue::connection('redis')->size('high'))->toBe(0);
+    });
+
+    expect(Queue::connection('redis')->size('high'))->toBe(1);
 });

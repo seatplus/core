@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Queue;
+use Seatplus\Eveapi\Jobs\Hydrate\Maintenance\EnrichAssetTypeGroupCategoryJob;
 use Seatplus\Eveapi\Jobs\Universe\ResolveUniverseGroupByIdJob;
 use Seatplus\Eveapi\Models\Assets\Asset;
 use Seatplus\Eveapi\Models\Universe\Category;
@@ -47,6 +48,8 @@ it('self-heals asset enrichment when a type arrives into an existing group and c
         'type_id' => 313131,
         'group_id' => $group->group_id,
     ]);
+
+    Queue::pushed(EnrichAssetTypeGroupCategoryJob::class)->sole()->handle();
 
     expect($asset->fresh())
         ->group_id->toBe($group->group_id)

@@ -34,7 +34,7 @@ class EnrichAssetTypeGroupCategoryJob extends HydrateMaintenanceBase
             return;
         }
 
-        self::dispatch()->onQueue('high');
+        self::dispatch()->onQueue('high')->afterCommit();
     }
 
     #[\Override]
