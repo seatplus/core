@@ -13,6 +13,28 @@ Seatplus 5.2 is the first supported 5.x release.
 - **Update with `./seatplus.sh update`.** If the database upgrade fails, the old version keeps running. After a plain
   `docker compose up -d`, Seatplus would be down in that case.
 
+## [5.2.0-rc.6](https://github.com/seatplus/core/compare/5.2.0-rc.5...5.2.0-rc.6) (2026-12-28)
+
+
+### Features
+
+* **auth:** sync only the roles of the user who logs in ([#350](https://github.com/seatplus/core/issues/350)) ([392d70e](https://github.com/seatplus/core/commit/392d70e945d47caeb32b614885b92cbb98a655f7))
+* **eveapi:** cache ESI responses once their job is done ([#351](https://github.com/seatplus/core/issues/351)) ([392d70e](https://github.com/seatplus/core/commit/392d70e945d47caeb32b614885b92cbb98a655f7))
+
+
+### Bug Fixes
+
+* **eveapi:** finish batches whose jobs are also queued elsewhere ([#352](https://github.com/seatplus/core/issues/352)) ([392d70e](https://github.com/seatplus/core/commit/392d70e945d47caeb32b614885b92cbb98a655f7))
+* **eveapi:** import new wallet transactions and write large responses in blocks ([#347](https://github.com/seatplus/core/issues/347)) ([392d70e](https://github.com/seatplus/core/commit/392d70e945d47caeb32b614885b92cbb98a655f7))
+* **eveapi:** spread character updates evenly and keep a worker free for urgent jobs ([#349](https://github.com/seatplus/core/issues/349)) ([392d70e](https://github.com/seatplus/core/commit/392d70e945d47caeb32b614885b92cbb98a655f7))
+* **eveapi:** start the deadline of a job when it first runs ([#353](https://github.com/seatplus/core/issues/353)) ([392d70e](https://github.com/seatplus/core/commit/392d70e945d47caeb32b614885b92cbb98a655f7))
+* **web:** keep the asset search within its filters and match any entry of a watchlist ([#348](https://github.com/seatplus/core/issues/348)) ([392d70e](https://github.com/seatplus/core/commit/392d70e945d47caeb32b614885b92cbb98a655f7))
+
+
+### Performance Improvements
+
+* **eveapi:** index assets by character and root location ([#348](https://github.com/seatplus/core/issues/348)) ([392d70e](https://github.com/seatplus/core/commit/392d70e945d47caeb32b614885b92cbb98a655f7))
+
 ## [5.2.0-rc.5](https://github.com/seatplus/core/compare/5.2.0-rc.4...5.2.0-rc.5) (2026-12-28)
 
 
