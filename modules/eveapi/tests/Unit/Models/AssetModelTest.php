@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schema;
 use Seatplus\Eveapi\Models\Assets\Asset;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Universe\Category;
@@ -159,4 +160,11 @@ it('includes assets not in asset safety', function () {
     expect($result)->toHaveCount(2)
         ->and($result->contains($assetNotInSafety1))->toBeTrue()
         ->and($result->contains($assetNotInSafety2))->toBeTrue();
+});
+
+it('indexes the locations of a character without duplicate indexes', function () {
+    $indexes = Schema::getIndexListing('assets');
+
+    expect($indexes)->toContain('assets_assetable_id_root_location_id_index')
+        ->not->toContain('assets_item_id_index', 'assets_assetable_id_index');
 });
