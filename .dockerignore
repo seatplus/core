@@ -6,6 +6,9 @@
 !/composer.lock
 !/config
 !/database
+!/deploy/compose.yaml
+!/deploy/known.sha256
+!/deploy/seatplus.sh
 !/docker/rootfs
 !/modules
 !/package.json

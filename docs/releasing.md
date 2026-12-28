@@ -42,6 +42,16 @@ Every further `fix` or `feat` on `main` proposes the next candidate. A pull requ
 
 A candidate never moves the image tags `5`, `5.2` and `latest`. Its `env.example` names the exact version.
 
+## Change the files of operators
+
+The image contains `deploy/compose.yaml` and `deploy/seatplus.sh`, and `./seatplus.sh update` replaces the files on the
+server with them. The `seatplus.sh` that is already on the server does this, and it can be several releases old:
+
+- Add the checksum of every changed file to `deploy/known.sha256` and never remove a line. CI prints the missing line.
+- Keep the services `migrate`, `web`, `horizon` and `scheduler` in `compose.yaml`.
+- Never raise the major version of PostgreSQL there without a way to move the data. The new version cannot read the old
+  files.
+
 ## Make a stable release
 
 1. Open a pull request that sets `"prerelease": false` in `release-please-config.json`. Its commit message must end with

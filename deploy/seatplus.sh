@@ -109,8 +109,51 @@ check_for_update() {
   esac
 }
 
+operator_files=(compose.yaml seatplus.sh)
+
+# Renames, because bash still reads the running script.
+place() {
+  local mode=644
+  [[ "$2" != seatplus.sh* ]] || mode=755
+  cp "$1" "$2.tmp"
+  chmod "$mode" "$2.tmp"
+  mv "$2.tmp" "$2"
+}
+
+# The image brings the files of its version. Own changes are kept: only a file that Seatplus once released is replaced.
+refresh_files() {
+  local new file
+  new="$(mktemp -d)"
+  if ! run_once --no-deps migrate tar -c -C deploy . 2>/dev/null | tar -x -C "$new"; then
+    say 'This image does not contain compose.yaml and seatplus.sh, so they stay as they are.'
+    rm -rf "${new:?}"
+    return
+  fi
+  for file in "${operator_files[@]}"; do
+    if cmp --silent "$new/$file" "$file"; then continue; fi
+    if grep -qxF "$(sha256sum "$file")" "$new/known.sha256"; then
+      place "$new/$file" "$file"
+      say "Updated $file."
+    else
+      place "$new/$file" "$file.new"
+      say "You changed $file, so it stays as it is. The new version is $file.new. Add what is new there to your file."
+    fi
+  done
+  rm -rf "${new:?}"
+}
+
+undo_update() {
+  local file
+  trap '' HUP
+  for file in "${operator_files[@]}"; do
+    cmp --silent "$backup_path/$file" "$file" || place "$backup_path/$file" "$file"
+  done
+  restart_stopped
+}
+
 restart_stopped() {
   local id
+  [ -n "$stopped_containers" ] || return 0
   # The terminal may be gone, for example after a lost SSH session.
   trap '' HUP
   say 'Starting the old containers again. Horizon follows when its running jobs have finished.' || true
@@ -145,16 +188,22 @@ update() {
 
   compose pull || die 'The download failed. Nothing was changed.'
 
+  stopped_containers=''
+  trap undo_update EXIT
+  refresh_files
+  # The new compose.yaml can need another setting or image.
+  require_config
+  compose pull || die 'The download failed. Nothing was changed.'
+
   # Before migrate, because "up" would keep web down until the last job has finished.
   stopped_containers="$(compose ps --quiet horizon scheduler)"
-  trap restart_stopped EXIT
   say 'Stopping Horizon. Running jobs can take up to 15 minutes to finish; the web interface stays up.'
   compose stop horizon scheduler
 
   # On its own first, because "up" removes the old containers before it knows whether migrate succeeds.
   if ! run_once migrate; then
     say
-    say "The upgrade failed. The database is still on $version, and no container was replaced."
+    say "The upgrade failed. The database is still on $version, and the web interface was not replaced."
     say 'To stay on it:'
     say "  1. Set SEATPLUS_IMAGE=$image in .env."
     say '  2. Run: docker compose up -d --wait'
@@ -170,7 +219,8 @@ update() {
     say 'The new version does not become healthy. ./seatplus.sh doctor shows why.'
     say "To go back to $version:"
     say "  1. Set SEATPLUS_IMAGE=$image in .env."
-    say "  2. Run: ./seatplus.sh restore $backup_path"
+    say "  2. Run: cp $backup_path/compose.yaml $backup_path/seatplus.sh ."
+    say "  3. Run: ./seatplus.sh restore $backup_path"
     say "To get updates again later, set SEATPLUS_IMAGE back to ${configured:-its old value}."
     exit 1
   fi
@@ -193,6 +243,7 @@ backup() {
     rmdir "$backup_path"
     die 'The backup failed.'
   }
+  cp "${operator_files[@]}" "$backup_path/"
   say "$version" >"$backup_path/VERSION"
 
   say "Backup of $version: $backup_path"
