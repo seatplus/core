@@ -1,7 +1,6 @@
 <?php
 
 use Illuminate\Contracts\Cache\LockTimeoutException;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Mockery\MockInterface;
 use Seatplus\EsiClient\DataTransferObjects\EsiResponse;
@@ -315,16 +314,6 @@ it('bounds retries by time and genuine errors, not a fixed attempt count', funct
     // MaxAttemptsExceeded. Failure is bounded by genuine errors + a time deadline instead.
     expect($job->tries)->toBe(0)
         ->and($job->maxExceptions)->toBe(3);
-});
-
-it('retryUntil returns a deadline 30 minutes out', function () {
-    Carbon::setTestNow('2026-07-11 12:00:00');
-
-    $job = new TestableEsiJob;
-
-    expect($job->retryUntil())->toEqual(now()->addMinutes(30));
-
-    Carbon::setTestNow();
 });
 
 it('degrades to null quota and the global group for endpoints without rate-limit metadata', function () {

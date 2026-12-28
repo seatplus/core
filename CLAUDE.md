@@ -94,7 +94,7 @@ Read `modules/eveapi/ARCHITECTURE.md` before changing jobs, rate limits or sched
 - Skip the write on `$response->isCachedLoad`, with several pages only if all of them were cached. See Decision 13 in `ARCHITECTURE.md` for follow-up jobs.
 - Get access tokens from `AccessTokenProvider::get()`, never inside a transaction: a rollback would lose a rotated refresh token. Read scopes with `hasScope()` or `withScope()`, never from a JWT.
 - `EsiJob` wraps `executeJob()` in a transaction. Jobs that load many pages opt out with `wrapExecuteJobInTransaction()` and wrap only the final write.
-- Jobs have no attempt limit (`$tries = 0`), but stop after 3 real exceptions or 30 minutes. A rate-limit `release()` is flow control, not a failure.
+- Jobs have no attempt limit (`$tries = 0`), but stop after 3 real exceptions or 30 minutes after their first start. A rate-limit `release()` is flow control, not a failure.
 
 ## auth
 

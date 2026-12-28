@@ -64,7 +64,7 @@ public function getRefreshToken(): RefreshToken
 ### Consequences
 - `BaseJobInterface::executeJob(): void` still exists but is superseded by `EsiJob::executeJob(EsiClient $esi): void`. The interface is kept for backward compatibility but all current jobs extend `EsiJob`.
 - The `EsiJob::handle()` signature is injected by the container: `handle(EsiClient $esi, AccessTokenProvider $accessTokenProvider, InvalidTokenThrottleService $throttle)`.
-- Retries are bounded on **two independent axes** (see Decision 4), not a single `$tries` cap: `$tries = 0` (no fixed attempt limit) + `$maxExceptions = 3` (only genuine, rethrown errors count) + `retryUntil() = now()->addMinutes(30)` (absolute deadline). Genuine errors back off `[1m, 5m, 10m]`; rate-limit `release()`s never consume the failure budget.
+- Retries are bounded on **two independent axes** (see Decision 4), not a single `$tries` cap: `$tries = 0` (no fixed attempt limit) + `$maxExceptions = 3` (only genuine, rethrown errors count) + `FailAfterDeadline` (30 minutes from the first start). Genuine errors back off `[1m, 5m, 10m]`; rate-limit `release()`s never consume the failure budget.
 
 ---
 
@@ -174,7 +174,12 @@ ESI uses a floating token bucket **per rate-limit group**, and the quota differs
 > **Denominator must be the real quota.** An earlier version hardcoded `1800` as the limit for every group, so a `char-wallet` bucket at `147/150` (98% full — plenty) looked like `147/1800` (8% — under the 10% cutoff) and got throttled forever. Tier 1 now reads the **real static quota** from the endpoint's esi-schema class (`RATE_LIMIT_MAX_TOKENS` / `RATE_LIMIT_WINDOW`, threaded through `EsiJob::rateLimitMaxTokens()` / `rateLimitWindowSeconds()` → `RecordingEsiClient::setContext()`), falling back to the live `X-Ratelimit-Limit` header when the response carries one.
 
 ### Decision
-Two middleware layers run on every `EsiJob`:
+Two middleware layers run on every `EsiJob`, after `FailAfterDeadline`:
+
+**Deadline — `FailAfterDeadline`** fails a job more than 30 minutes after its **first start**:
+- Time spent waiting for a free worker does not count, so a long queue fails no jobs. A `release()` does not restart the deadline.
+- `RecordFirstJobStart` listens to `JobProcessing` and caches the first start per job UUID for one day. The first attempt overwrites it, because `queue:retry` keeps the UUID. Without an entry the job runs and the deadline starts again.
+- A worker timeout does not count towards `$maxExceptions`, so the deadline is what ends a job that always times out.
 
 **Tier 1 — `EsiProactiveRateLimitMiddleware`** (runs before the job executes):
 - Reads `esi_ratelimit:{group}:{characterId}` from Redis, storing the real `limit`, `windowSeconds`, and a `recorded_at` timestamp alongside `remaining`.
@@ -182,10 +187,10 @@ Two middleware layers run on every `EsiJob`:
 - If the aged `remaining / limit < 10%`, releases the job for a *targeted* delay — just long enough to refill back above the cutoff — rather than a flat wait.
 - Also reads `esi_errorlimit:global`; if `errorLimitRemaining < 10`, releases for `resetIn` seconds.
 
-Because a `release()` is flow control (not a thrown exception) and `$maxExceptions` only counts rethrown errors, a proactively-throttled job **releases and retries freely until the bucket refills** (bounded by `retryUntil()`), never dying with `MaxAttemptsExceeded` — which previously cancelled the web Update batch.
+Because a `release()` is flow control (not a thrown exception) and `$maxExceptions` only counts rethrown errors, a proactively-throttled job **releases and retries freely until the bucket refills** (bounded by `FailAfterDeadline`), never dying with `MaxAttemptsExceeded` — which previously cancelled the web Update batch.
 
 **Tier 2 — `ThrottlesExceptionsWithRedis(80, 5*60)`** (runs after, reactive):
-- Handles **ESI outages only**: a 5xx answer or no answer at all. It logs the exception, releases the job for 5 minutes and lets `retryUntil()` end the waiting, so the daily downtime does not produce failed jobs. Keyed by `'esiratelimit'` globally.
+- Handles **ESI outages only**: a 5xx answer or no answer at all. It logs the exception, releases the job for 5 minutes and lets `FailAfterDeadline` end the waiting, so the daily downtime does not produce failed jobs. Keyed by `'esiratelimit'` globally.
 - Every other exception goes to the worker: three attempts (`$maxExceptions`, waits from `backoff()`), then the job fails **with its real message** in Horizon.
 - Jobs run with `dispatchSync()` have no worker, so their errors are logged and not thrown at the caller.
 
@@ -193,6 +198,7 @@ Because a `release()` is flow control (not a thrown exception) and `$maxExceptio
 public function middleware(): array
 {
     return [
+        new FailAfterDeadline,
         new EsiProactiveRateLimitMiddleware,
         new ThrottlesExceptionsWithRedis(80, 5 * 60)
             ->by('esiratelimit')
