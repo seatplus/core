@@ -128,7 +128,7 @@ it('keeps running when the cache was cleared', function () {
         ->and($this->failures)->toHaveCount(1);
 });
 
-it('ends a job that always runs into the worker timeout', function () {
+it('ends a job whose worker is killed every time', function () {
     WaitingJob::dispatch();
 
     // A killed worker leaves the job reserved, so it comes back after retry_after.

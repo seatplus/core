@@ -174,12 +174,12 @@ ESI uses a floating token bucket **per rate-limit group**, and the quota differs
 > **Denominator must be the real quota.** An earlier version hardcoded `1800` as the limit for every group, so a `char-wallet` bucket at `147/150` (98% full — plenty) looked like `147/1800` (8% — under the 10% cutoff) and got throttled forever. Tier 1 now reads the **real static quota** from the endpoint's esi-schema class (`RATE_LIMIT_MAX_TOKENS` / `RATE_LIMIT_WINDOW`, threaded through `EsiJob::rateLimitMaxTokens()` / `rateLimitWindowSeconds()` → `RecordingEsiClient::setContext()`), falling back to the live `X-Ratelimit-Limit` header when the response carries one.
 
 ### Decision
-Two middleware layers run on every `EsiJob`, after `FailAfterDeadline`:
+Two middleware layers run on every `EsiJob`, after `FailAfterDeadline` (`ResolveUniverseStructureByIdJob` has no deadline, because it only runs with `dispatchSync()`):
 
 **Deadline — `FailAfterDeadline`** fails a job more than 30 minutes after its **first start**:
-- Time spent waiting for a free worker does not count, so a long queue fails no jobs. A `release()` does not restart the deadline.
+- Waiting for a worker before the first start does not count. A `release()` does not restart the deadline, so waiting after it counts.
 - `RecordFirstJobStart` listens to `JobProcessing` and caches the first start per job UUID for one day. The first attempt overwrites it, because `queue:retry` keeps the UUID. Without an entry the job runs and the deadline starts again.
-- A worker timeout does not count towards `$maxExceptions`, so the deadline is what ends a job that always times out.
+- A job that always runs into the worker timeout (15 minutes) ends here at its third start. Laravel counts timeouts towards `$maxExceptions`, but not a worker that was killed, e.g. for lack of memory.
 
 **Tier 1 — `EsiProactiveRateLimitMiddleware`** (runs before the job executes):
 - Reads `esi_ratelimit:{group}:{characterId}` from Redis, storing the real `limit`, `windowSeconds`, and a `recorded_at` timestamp alongside `remaining`.
