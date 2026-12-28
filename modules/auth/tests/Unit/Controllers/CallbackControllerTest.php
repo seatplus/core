@@ -122,7 +122,7 @@ it('sets the stored return url as the intended url on a fresh login', function (
     });
 
     $find_or_create_user_action = mock(FindOrCreateUserAction::class, function (MockInterface $mock) {
-        $mock->shouldReceive('__invoke')->andReturn(mock(User::class));
+        $mock->shouldReceive('__invoke')->andReturn($this->test_user);
     });
 
     $update_refresh_token_action = mock(UpdateRefreshTokenAction::class, function (MockInterface $mock) {

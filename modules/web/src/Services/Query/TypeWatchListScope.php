@@ -41,13 +41,9 @@ class TypeWatchListScope
         }
 
         $query->where(function (Builder $query) {
-            $query->where(function (Builder $query) {
-
-                $query->when($this->type_ids, fn (Builder $query) => $query->filterByTypeIds($this->type_ids));
-                $query->when($this->group_ids, fn (Builder $query) => $query->filterByGroupIds($this->group_ids));
-                $query->when($this->category_ids, fn (Builder $query) => $query->filterByCategoryIds($this->category_ids));
-            });
-
+            $query->when($this->type_ids, fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query->filterByTypeIds($this->type_ids)));
+            $query->when($this->group_ids, fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query->filterByGroupIds($this->group_ids)));
+            $query->when($this->category_ids, fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query->filterByCategoryIds($this->category_ids)));
         });
 
         return true;

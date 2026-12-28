@@ -6,10 +6,14 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\Models\Character\CharacterAffiliation;
 use Seatplus\Eveapi\Models\Character\CharacterRole;
+use Seatplus\Eveapi\Models\Contracts\Contract;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 use Seatplus\Eveapi\Models\Corporation\CorporationMemberTracking;
 use Seatplus\Eveapi\Models\SsoScopes;
+use Seatplus\Eveapi\Models\Universe\Location;
+use Seatplus\Eveapi\Models\Universe\Station;
 use Seatplus\Web\Models\Employment\Employment;
+use Seatplus\Web\Models\Recruitment\Enlistment;
 
 beforeEach(function () {
     assignPermission($this->test_user, 'superuser');
@@ -83,6 +87,26 @@ it('inspects a member with the shared review tabs', function () {
             ->has('recruit')
             ->has('watchlist')
             ->has('targetCorporation')
+        );
+});
+
+it('inspects a member against the watchlist of the corporation', function () {
+    $corporation_id = $this->test_character->corporation->corporation_id;
+    $character_id = $this->test_character->character_id;
+    $enlistment = Enlistment::create(['corporation_id' => $corporation_id, 'type' => 'user']);
+
+    $location = Location::factory()->for(Station::factory(), 'locatable')->create();
+    $watched = Contract::factory()->create(['start_location_id' => $location->location_id]);
+    $this->test_character->contracts()->attach([$watched->contract_id, Contract::factory()->create()->contract_id]);
+    $enlistment->systems()->attach($location->locatable->system_id);
+
+    $this->actingAs($this->test_user)
+        ->get(route('employment.observe.member', [$corporation_id, $this->test_user->getKey()]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('watchlist.systems', [$location->locatable->system_id])
+            ->has("watchlist_contracts_{$character_id}.data", 1)
+            ->where("watchlist_contracts_{$character_id}.data.0.contract_id", $watched->contract_id)
         );
 });
 

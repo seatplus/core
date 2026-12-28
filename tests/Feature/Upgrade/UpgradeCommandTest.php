@@ -79,6 +79,25 @@ it('upgrades and remembers the previous version', function (string $installed, s
     'a developer leaving a release' => ['5.2.0', 'dev-main'],
 ]);
 
+it('schedules the role sync exactly once', function (?string $expression, string $expected) {
+    $entries = fn (): array => DB::table('schedules')->where('job', 'Seatplus\Auth\Jobs\RoleMemberSync')->pluck('expression')->all();
+    $this->artisan('seatplus:upgrade', ['--force' => true])->assertExitCode(0);
+    expect($entries())->toBe(['0 * * * *']);
+
+    DB::table('migrations')->where('migration', 'like', '%_schedule_role_member_sync')->delete();
+    DB::table('schedules')->where('job', 'Seatplus\Auth\Jobs\RoleMemberSync')->delete();
+    if ($expression !== null) {
+        DB::table('schedules')->insert(['job' => 'Seatplus\Auth\Jobs\RoleMemberSync', 'expression' => $expression]);
+    }
+    useImage('5.2.1');
+    $this->artisan('seatplus:upgrade', ['--force' => true])->assertExitCode(0);
+
+    expect($entries())->toBe([$expected]);
+})->with([
+    'upgrade without an entry' => [null, '0 * * * *'],
+    'upgrade with an entry of the admin' => ['*/15 * * * *', '*/15 * * * *'],
+]);
+
 it('refuses a missing or invalid APP_KEY', function (?string $key) {
     config()->set('app.key', $key);
 

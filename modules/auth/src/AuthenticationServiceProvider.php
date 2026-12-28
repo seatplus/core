@@ -34,6 +34,7 @@ use Illuminate\Support\ServiceProvider;
 use Laravel\Socialite\Contracts\Factory;
 use Laravel\Socialite\SocialiteManager;
 use Seatplus\Auth\Listeners\ReactOnCharacterEnteredDoomheim;
+use Seatplus\Auth\Listeners\ReactOnCharacterFirstAffiliated;
 use Seatplus\Auth\Listeners\ReactOnEsiScopesChanged;
 use Seatplus\Auth\Listeners\ReactOnFreshRefreshToken;
 use Seatplus\Auth\Models\Permissions\Permission;
@@ -42,6 +43,7 @@ use Seatplus\Auth\Models\User;
 use Seatplus\Auth\Observers\ApplicationObserver;
 use Seatplus\Auth\Observers\SsoScopeObserver;
 use Seatplus\Eveapi\Events\CharacterEnteredDoomheim;
+use Seatplus\Eveapi\Events\CharacterFirstAffiliated;
 use Seatplus\Eveapi\Events\EsiScopesChanged;
 use Seatplus\Eveapi\Events\RefreshTokenCreated;
 use Seatplus\Eveapi\Models\Application;
@@ -119,6 +121,7 @@ class AuthenticationServiceProvider extends ServiceProvider
         app('events')->listen(RefreshTokenCreated::class, ReactOnFreshRefreshToken::class);
         app('events')->listen(EsiScopesChanged::class, ReactOnEsiScopesChanged::class);
         app('events')->listen(CharacterEnteredDoomheim::class, ReactOnCharacterEnteredDoomheim::class);
+        app('events')->listen(CharacterFirstAffiliated::class, ReactOnCharacterFirstAffiliated::class);
     }
 
     private function setUserModel(): void
