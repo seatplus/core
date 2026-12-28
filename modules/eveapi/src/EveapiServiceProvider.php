@@ -36,6 +36,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -58,6 +59,7 @@ use Seatplus\Eveapi\Listeners\DispatchGetRegionById;
 use Seatplus\Eveapi\Listeners\DispatchGetSystemJobSubscriber;
 use Seatplus\Eveapi\Listeners\ReactOnEsiScopesChanged;
 use Seatplus\Eveapi\Listeners\ReactOnFreshRefreshToken;
+use Seatplus\Eveapi\Listeners\RecordFirstJobStart;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\RefreshToken;
 use Seatplus\Eveapi\Models\Schedules;
@@ -265,6 +267,7 @@ class EveapiServiceProvider extends ServiceProvider
         app('events')->listen(UniverseConstellationCreated::class, DispatchGetRegionById::class);
         app('events')->listen(RefreshTokenCreated::class, ReactOnFreshRefreshToken::class);
         app('events')->listen(EsiScopesChanged::class, ReactOnEsiScopesChanged::class);
+        app('events')->listen(JobProcessing::class, RecordFirstJobStart::class);
 
         Type::observe(TypeObserver::class);
         Group::observe(GroupObserver::class);

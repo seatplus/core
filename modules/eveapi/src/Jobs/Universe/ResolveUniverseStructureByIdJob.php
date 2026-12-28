@@ -10,6 +10,7 @@ use Seatplus\EsiClient\EsiClient;
 use Seatplus\EsiSchema\Resources\Universe\GetUniverseStructuresStructureId;
 use Seatplus\Eveapi\Jobs\EsiJob;
 use Seatplus\Eveapi\Jobs\Middleware\EsiProactiveRateLimitMiddleware;
+use Seatplus\Eveapi\Jobs\Middleware\FailAfterDeadline;
 use Seatplus\Eveapi\Jobs\Middleware\RecordStructureAccess;
 use Seatplus\Eveapi\Models\RefreshToken;
 use Seatplus\Eveapi\Models\Universe\Location;
@@ -36,6 +37,7 @@ final class ResolveUniverseStructureByIdJob extends EsiJob
     public function middleware(): array
     {
         return [
+            new FailAfterDeadline,
             new EsiProactiveRateLimitMiddleware,
             new ThrottlesExceptionsWithRedis(40 / 2, 5 * 60)
                 ->by('esiratelimit')
