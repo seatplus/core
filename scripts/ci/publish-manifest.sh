@@ -32,4 +32,7 @@ while read -r tag; do
 done <<<"$TAGS"
 
 docker buildx imagetools create "${arguments[@]}" "$@" >&2
-echo "digest=$(docker buildx imagetools inspect "${TAGS%%$'\n'*}" --format '{{.Manifest.Digest}}')"
+# On its own line, because "echo" would hide a failed lookup.
+digest="$(docker buildx imagetools inspect "${TAGS%%$'\n'*}" --format '{{.Manifest.Digest}}')"
+[ -n "$digest" ] || fail 'the registry returned no digest'
+echo "digest=$digest"
