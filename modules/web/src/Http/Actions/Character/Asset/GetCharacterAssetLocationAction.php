@@ -59,9 +59,9 @@ class GetCharacterAssetLocationAction
             ->whereHas('descendantAssets', $this->getAssetQuery())
             ->when(
                 data_get($this->validated, 'only_unknown_locations'),
-                fn (Builder $query) => $query
+                fn (Builder $query) => $query->where(fn (Builder $query) => $query
                     ->doesntHaveMorph('locatable', [Station::class, Structure::class])
-                    ->orWhereNull('locatable_type')
+                    ->orWhereNull('locatable_type'))
             )
             ->tap(new LocationWatchListScope($this->validated))
             ->orderBy('location_id')
