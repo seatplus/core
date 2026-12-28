@@ -199,6 +199,27 @@ test('only_unknown_locations respects the search and the characters', function (
         ->toBe([$matching]);
 });
 
+test('a location needs a watched place and a watched item', function () {
+    $characterId = $this->test_character->character_id;
+    [$system, $region, $elsewhere] = Location::factory()->count(3)->sequence(fn () => [
+        'locatable_id' => Station::factory(),
+        'locatable_type' => Station::class,
+    ])->create();
+    assetIn($characterId, 'Type', $system->location_id, ['type_id' => 1, 'category_id' => 20]);
+    assetIn($characterId, 'Category', $region->location_id, ['type_id' => 2, 'category_id' => 10]);
+    assetIn($characterId, 'Type', $elsewhere->location_id, ['type_id' => 1, 'category_id' => 20]);
+
+    $places = [
+        'systems' => [$system->locatable->system->system_id],
+        'regions' => [$region->locatable->system->region->region_id],
+    ];
+
+    expect(assetLocations($this->test_character, [...$places, 'types' => [1], 'categories' => [10]])->pluck('location_id')->all())
+        ->toBe([$system->location_id, $region->location_id])
+        ->and(assetLocations($this->test_character, [...$places, 'types' => [1]])->pluck('location_id')->all())
+        ->toBe([$system->location_id]);
+});
+
 test('item() returns the item plus one level of contents as JSON for the modal', function () {
     $container = Asset::factory()->create([
         'assetable_id' => $this->test_character->character_id,

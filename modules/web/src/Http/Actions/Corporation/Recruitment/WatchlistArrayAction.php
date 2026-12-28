@@ -39,11 +39,11 @@ class WatchlistArrayAction
         }
 
         return [
-            'systems' => $enlistment->systems->pluck('system_id'),
-            'regions' => $enlistment->regions->pluck('region_id'),
-            'types' => $enlistment->types->pluck('type_id'),
-            'groups' => $enlistment->groups->pluck('group_id'),
-            'categories' => $enlistment->categories->pluck('category_id'),
+            'systems' => $enlistment->systems->pluck('system_id')->all(),
+            'regions' => $enlistment->regions->pluck('region_id')->all(),
+            'types' => $enlistment->types->pluck('type_id')->all(),
+            'groups' => $enlistment->groups->pluck('group_id')->all(),
+            'categories' => $enlistment->categories->pluck('category_id')->all(),
         ];
     }
 }
