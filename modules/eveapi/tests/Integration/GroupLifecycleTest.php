@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Queue;
 use Seatplus\Eveapi\Jobs\Assets\CharacterAssetsNameJob;
+use Seatplus\Eveapi\Jobs\Hydrate\Maintenance\EnrichAssetTypeGroupCategoryJob;
 use Seatplus\Eveapi\Jobs\Universe\ResolveUniverseCategoryByIdJob;
 use Seatplus\Eveapi\Models\Assets\Asset;
 use Seatplus\Eveapi\Models\Universe\Category;
@@ -70,6 +71,8 @@ it('self-heals asset enrichment when a group with a resolvable category lands', 
         'group_id' => 99999,
         'category_id' => $category->category_id,
     ]);
+
+    Queue::pushed(EnrichAssetTypeGroupCategoryJob::class)->sole()->handle();
 
     // the denormalized columns are backfilled without waiting for the next batch
     expect($asset->fresh())
