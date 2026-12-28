@@ -86,7 +86,8 @@ abstract class EsiJob implements ShouldBeUnique, ShouldQueue
      */
     public function uniqueId(): string
     {
-        return implode(', ', $this->tags());
+        // Without its batch, a job of another caller would drop the next job of a chain, and the batch would never finish.
+        return implode(', ', array_filter([...$this->tags(), $this->batchId]));
     }
 
     /**

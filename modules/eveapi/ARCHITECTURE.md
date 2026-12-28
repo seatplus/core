@@ -55,7 +55,7 @@ public function getRefreshToken(): RefreshToken
 ### Rationale
 - **Single place to change cross-cutting concerns** — rate-limiting, retry policy, error-limit handling all live in one class.
 - **Leaf jobs stay small** — the only code in a leaf job is the domain logic: which ESI endpoint to call and how to persist the result.
-- **`ShouldBeUnique` via `tags()`** — `uniqueId()` is derived from `implode(', ', $this->tags())`, so uniqueness is declared once and reused.
+- **`ShouldBeUnique` via `tags()`** — `uniqueId()` is derived from the tags, so uniqueness is declared once and reused. A job of a batch adds the batch ID: Laravel drops the next job of a chain if its lock is taken, and the batch would then never finish.
 
 ### Alternatives considered
 - **Interface-based traits** (`HasPathValuesInterface`, `HasRequiredScopeInterface`, `HasQueryParametersInterface`, `HasRequestBodyInterface`) — this was the previous pattern. Each job mixed in traits that described its ESI call shape. Replaced because it spread concerns across traits, made PHPStan unhappy, and duplicated middleware setup in every job.
