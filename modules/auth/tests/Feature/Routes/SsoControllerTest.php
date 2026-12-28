@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
-use Seatplus\Auth\Jobs\RoleMemberSync;
+use Seatplus\Auth\Jobs\UserRoleSync;
 
 it('works for non authed users', function () {
     $abstractUser = createSocialiteUser();
@@ -105,7 +105,7 @@ test('one can add another character', function () {
     $result->assertRedirect('/');
 
     // assert no UserRolesSync job has been dispatched
-    Queue::assertPushedOn('high', RoleMemberSync::class);
+    Queue::assertPushedOn('high', UserRoleSync::class, fn (UserRoleSync $job): bool => $job->user->is($this->test_user));
 
     // assert that no error is present
     expect(session('error'))->toBeNull();
