@@ -38,6 +38,13 @@ final class CharacterAffiliationJob extends EsiJob
     }
 
     #[\Override]
+    public function uniqueId(): string
+    {
+        // A hash, because up to 1000 ids would make the lock key too long.
+        return parent::uniqueId().', '.hash('xxh128', collect($this->manualIds)->sort()->implode(','));
+    }
+
+    #[\Override]
     public function executeJob(EsiClient $esi): void
     {
         $this->updateOrCreateCharacterAffiliations($this->getManualIds(), $esi);
