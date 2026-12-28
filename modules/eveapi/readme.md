@@ -8,7 +8,7 @@
 [![License](https://img.shields.io/packagist/l/seatplus/eveapi.svg?style=flat-square)](https://packagist.org/packages/seatplus/eveapi)
 [![PHP](https://img.shields.io/packagist/dependency-v/seatplus/eveapi/php.svg?style=flat-square)](https://packagist.org/packages/seatplus/eveapi)
 
-The EVE Online data-fetching layer for the seatplus platform. Provides queued ESI jobs, Eloquent models for EVE entities, Laravel Horizon integration, SDE import, and reactive character scheduling.
+The EVE Online data-fetching layer for the seatplus platform. Provides queued ESI jobs, Eloquent models for EVE entities, Laravel Horizon integration, SDE import, and character scheduling.
 
 ---
 
@@ -125,12 +125,15 @@ public function getRefreshToken(): RefreshToken
 
 ```php
 $page = 1;
+$isCachedLoad = true;
 do {
     $response = self::OPERATION_CLASS::execute($esi, $this->character_id, $page);
-    if ($response->isCachedLoad) { return; }
+    $isCachedLoad = $isCachedLoad && $response->isCachedLoad;
     // ... collect $response->data ...
     $page++;
 } while ($page <= $response->pages);
+
+if ($isCachedLoad) { return; }
 ```
 
 ### Eloquent Models for EVE Data
@@ -145,9 +148,13 @@ do {
 | Skills | `Skill`, `SkillQueue` |
 | Other | `RefreshToken`, `SsoScopes`, `Schedules`, `BatchUpdate`, `BatchStatistic` |
 
-### Reactive Character Scheduling
+### Character Scheduling
 
-`CharacterBatchJob` self-reschedules character data refreshes based on ESI `Cache-Control` / `Expires` headers. When a character's refresh window opens, the job re-queues itself automatically — no cron polling required.
+`UpdateCharacter` runs every minute and starts the update of the characters that have waited longest, at most one sixtieth of all characters per run. Each character is updated about once per hour, and the load on ESI stays even.
+
+### Queue Workers
+
+In production, one worker serves only the queue `high`. The other `QUEUE_WORKERS - 1` workers, at least one, serve `high`, `default` and `low` in this order.
 
 ### ESI Rate-Limit Tracking
 

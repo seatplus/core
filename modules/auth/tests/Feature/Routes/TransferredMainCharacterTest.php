@@ -1,11 +1,17 @@
 <?php
 
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Queue;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
+use Seatplus\Auth\Enums\RoleType;
+use Seatplus\Auth\Jobs\UserRoleSync;
+use Seatplus\Auth\Models\AccessControl\RoleMembership;
 use Seatplus\Auth\Models\CharacterUser;
+use Seatplus\Auth\Models\Permissions\Role;
 use Seatplus\Auth\Models\User;
 use Seatplus\Auth\Services\Permissions\CanUserService;
+use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 
 beforeEach(function () {
     $this->test_user->changeMainCharacter($this->test_character->character_id);
@@ -99,3 +105,16 @@ it('ends the access of the old account to a transferred character at once', func
 
     expect(Cache::has(CanUserService::userPermissionCacheKey($this->test_user->id)))->toBeFalse();
 })->with(['main character' => true, 'other character' => false]);
+
+it('takes the roles of a transferred character from the old account', function () {
+    $role = Role::create(['name' => 'role', 'type' => RoleType::AUTOMATIC]);
+    RoleMembership::create(['role_id' => $role->id, 'entity_type' => CorporationInfo::class, 'entity_id' => $this->test_character->corporation_id]);
+    new UserRoleSync($this->test_user)->handle();
+    expect($this->test_user->fresh()->hasRole($role))->toBeTrue();
+
+    loginAsNewOwner($this->test_character->character_id);
+    Queue::pushed(UserRoleSync::class)->each(fn (UserRoleSync $job) => $job->handle());
+
+    expect($this->test_user->fresh()->hasRole($role))->toBeFalse()
+        ->and(auth()->user()->fresh()->hasRole($role))->toBeTrue();
+});

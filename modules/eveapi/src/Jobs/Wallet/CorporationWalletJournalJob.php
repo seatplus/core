@@ -58,7 +58,7 @@ class CorporationWalletJournalJob implements ShouldBeUnique, ShouldQueue
         return sprintf(
             'Corporation wallet journal dispatcher for corporation_id %s ',
             $this->corporationId
-        );
+        ).$this->batchId;
     }
 
     public function tags(): array

@@ -8,6 +8,7 @@ use Seatplus\EsiClient\DataTransferObjects\EsiResponse;
 use Seatplus\EsiClient\EsiClient;
 use Seatplus\EsiClient\Exceptions\RequestFailedException;
 use Seatplus\Eveapi\Events\CharacterEnteredDoomheim;
+use Seatplus\Eveapi\Events\CharacterFirstAffiliated;
 use Seatplus\Eveapi\Jobs\Alliances\AllianceInfoJob;
 use Seatplus\Eveapi\Jobs\Character\CharacterAffiliationJob;
 use Seatplus\Eveapi\Jobs\Corporation\CorporationInfoJob;
@@ -15,6 +16,7 @@ use Seatplus\Eveapi\Models\Alliance\AllianceInfo;
 use Seatplus\Eveapi\Models\Character\CharacterAffiliation;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
+use Seatplus\Eveapi\Models\RefreshToken;
 
 it('handles follow-up job', function (string $jobClass, array $configuration = [], bool $pushed = true) {
     Queue::fake();
@@ -146,6 +148,61 @@ it('reports a character in Doomheim only after the commit', function (bool $comm
 
     DB::beginTransaction();
     new CharacterAffiliationJob(1)->executeJob($esi);
+    expect($handled)->toBe(0);
+    $commits ? DB::commit() : DB::rollBack();
+
+    expect($handled)->toBe($commits ? 1 : 0);
+})->with(['commit' => true, 'rollback' => false]);
+
+it('reports only the first affiliation of a registered character', function () {
+    Queue::fake();
+    Event::fake([CharacterFirstAffiliated::class]);
+    [$new, $known, $withoutToken] = CharacterInfo::factory()->count(3)->create()->pluck('character_id')->all();
+    CharacterAffiliation::whereKey([$new, $withoutToken])->delete();
+    RefreshToken::find($withoutToken)->forceDelete();
+    $withoutInfo = RefreshToken::factory()->create()->character_id;
+    $ids = [$new, $known, $withoutToken, $withoutInfo];
+    $esi = Mockery::mock(EsiClient::class);
+    mockEsiTransport($esi, makeEsiResult(array_map(fn (int $id): object => (object) ['character_id' => $id, 'corporation_id' => 98000001], $ids)));
+
+    new CharacterAffiliationJob($ids)->executeJob($esi);
+    new CharacterAffiliationJob($ids)->executeJob($esi);
+
+    expect(Event::dispatched(CharacterFirstAffiliated::class)->flatten()->pluck('characterId')->all())->toBe([$new]);
+});
+
+it('reports a registered character whose affiliation was known before', function (bool $isAffiliated, bool $hasToken) {
+    Queue::fake();
+    Event::fake([CharacterFirstAffiliated::class]);
+    if ($isAffiliated) {
+        CharacterAffiliation::factory()->create(['character_id' => 1]);
+    }
+    if ($hasToken) {
+        RefreshToken::factory()->create(['character_id' => 1]);
+    }
+
+    CharacterInfo::create(CharacterInfo::factory()->raw(['character_id' => 1]));
+
+    Event::assertDispatchedTimes(CharacterFirstAffiliated::class, $isAffiliated && $hasToken ? 1 : 0);
+})->with([
+    'affiliated and registered' => [true, true],
+    'not affiliated yet' => [false, true],
+    'not registered' => [true, false],
+]);
+
+it('reports the first affiliation only after the commit', function (bool $commits) {
+    Queue::fake();
+    $handled = 0;
+    Event::listen(CharacterFirstAffiliated::class, function () use (&$handled): void {
+        $handled++;
+    });
+    $characterId = CharacterInfo::factory()->create()->character_id;
+    CharacterAffiliation::destroy($characterId);
+    $esi = Mockery::mock(EsiClient::class);
+    mockEsiTransport($esi, makeEsiResult([(object) ['character_id' => $characterId, 'corporation_id' => 98000001]]));
+
+    DB::beginTransaction();
+    new CharacterAffiliationJob($characterId)->executeJob($esi);
     expect($handled)->toBe(0);
     $commits ? DB::commit() : DB::rollBack();
 

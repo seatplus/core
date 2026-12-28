@@ -36,6 +36,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -58,6 +59,7 @@ use Seatplus\Eveapi\Listeners\DispatchGetRegionById;
 use Seatplus\Eveapi\Listeners\DispatchGetSystemJobSubscriber;
 use Seatplus\Eveapi\Listeners\ReactOnEsiScopesChanged;
 use Seatplus\Eveapi\Listeners\ReactOnFreshRefreshToken;
+use Seatplus\Eveapi\Listeners\RecordFirstJobStart;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\RefreshToken;
 use Seatplus\Eveapi\Models\Schedules;
@@ -72,13 +74,15 @@ use Seatplus\Eveapi\Observers\TypeObserver;
 use Seatplus\Eveapi\Services\Cache\PrefixedRedisStore;
 use Seatplus\Eveapi\Services\Character\RefreshCharacterAffiliationsService;
 use Seatplus\Eveapi\Services\Esi\AccessTokenProvider;
+use Seatplus\Eveapi\Services\Esi\Cache\EsiCacheMiddleware;
+use Seatplus\Eveapi\Services\Esi\Cache\ProcessedResponseStorage;
 use Seatplus\Eveapi\Services\Esi\RecordingEsiClient;
 use Seatplus\Eveapi\Services\Jobs\DeadBatchesService;
 use Seatplus\Eveapi\Services\SeatplusVersion;
 
 class EveapiServiceProvider extends ServiceProvider
 {
-    public const array QUEUES = ['high', 'medium', 'low', 'default'];
+    public const array QUEUES = ['high', 'default', 'low'];
 
     public function boot(): void
     {
@@ -97,6 +101,8 @@ class EveapiServiceProvider extends ServiceProvider
         $esiConfiguration->logger = config('eveapi.config.esi-client.logger');
         $esiConfiguration->logfileLocation = config('eveapi.config.esi-client.logfile_location');
         $esiConfiguration->loggerLevel = config('eveapi.config.esi-client.logger_level');
+
+        $esiConfiguration->cacheMiddleware = EsiCacheMiddleware::class;
 
         Model::preventLazyLoading(! app()->isProduction());
 
@@ -144,6 +150,8 @@ class EveapiServiceProvider extends ServiceProvider
         // RecordingEsiClient without touching any of the leaf job implementations.
         $this->app->bind(EsiClient::class, RecordingEsiClient::class);
 
+        $this->app->singleton(ProcessedResponseStorage::class);
+
         // A refresh sends two requests, and both must end before AccessTokenCache's lock expires.
         $this->app->when(AccessTokenProvider::class)
             ->needs(Client::class)
@@ -187,6 +195,20 @@ class EveapiServiceProvider extends ServiceProvider
             return $request->user()->can('queue.manager');
         });
 
+        $workers = config('eveapi.config.queue.workers');
+
+        $production = [
+            'connection' => 'redis',
+            // Only without balancing does Horizon work through the queues in the listed order.
+            'balance' => false,
+            'minProcesses' => 1,
+            'tries' => 1,
+            'nice' => 10, // Allowed values are between 0 and 19
+            'timeout' => 900, // 15 minutes
+            'maxTime' => 3600,
+            'maxJobs' => 1000,
+        ];
+
         // Configure the workers for SeAT plus.
         $horizonEnvironments = [
             'local' => [
@@ -194,7 +216,7 @@ class EveapiServiceProvider extends ServiceProvider
                     'connection' => 'redis',
                     'queue' => self::QUEUES,
                     'balance' => false,
-                    'processes' => config('eveapi.config.queue.workers'),
+                    'processes' => $workers,
                     'block_for' => 5,
                     'timeout' => 120, // 2 minutes
                     'tries' => 1, // a failing job lands in failed_jobs instead of retrying forever (Horizon defaults to unlimited)
@@ -204,17 +226,15 @@ class EveapiServiceProvider extends ServiceProvider
                 ],
             ],
             'production' => [
+                'seatplus-high' => [
+                    ...$production,
+                    'queue' => ['high'],
+                    'maxProcesses' => 1,
+                ],
                 'seatplus-workers' => [
-                    'connection' => 'redis',
+                    ...$production,
                     'queue' => self::QUEUES,
-                    'balance' => 'auto',
-                    'minProcesses' => 1,
-                    'maxProcesses' => config('eveapi.config.queue.workers'),
-                    'tries' => 1,
-                    'nice' => 10, // Allowed values are between 0 and 19
-                    'timeout' => 900, // 15 minutes
-                    'maxTime' => 3600,
-                    'maxJobs' => 1000,
+                    'maxProcesses' => max(1, $workers - 1),
                 ],
             ],
         ];
@@ -247,6 +267,7 @@ class EveapiServiceProvider extends ServiceProvider
         app('events')->listen(UniverseConstellationCreated::class, DispatchGetRegionById::class);
         app('events')->listen(RefreshTokenCreated::class, ReactOnFreshRefreshToken::class);
         app('events')->listen(EsiScopesChanged::class, ReactOnEsiScopesChanged::class);
+        app('events')->listen(JobProcessing::class, RecordFirstJobStart::class);
 
         Type::observe(TypeObserver::class);
         Group::observe(GroupObserver::class);
@@ -305,6 +326,12 @@ class EveapiServiceProvider extends ServiceProvider
             'corporation_batch',
             fn ($job) => Limit::perHour(1) // @pest-ignore-type
                 ->by($job->corporationId ?? 'corporation_batch')
+        );
+
+        RateLimiter::for(
+            'planned_character_updates',
+            // Per clock minute, because a window of 60 seconds would drop a run that starts slightly early.
+            fn () => Limit::perMinute(1)->by(now()->format('H:i'))
         );
 
         RateLimiter::for(

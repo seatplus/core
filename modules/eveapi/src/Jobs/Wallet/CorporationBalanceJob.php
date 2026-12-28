@@ -42,10 +42,6 @@ final class CorporationBalanceJob extends EsiJob
     public function executeJob(EsiClient $esi): void
     {
         $response = self::OPERATION_CLASS::execute($esi, $this->corporationId);
-        if ($response->isCachedLoad) {
-            return;
-        }
-
         $balances = collect($response->data)->map(fn (object $wallet) => [
             'balanceable_id' => $this->corporationId,
             'balanceable_type' => CorporationInfo::class,
@@ -53,8 +49,11 @@ final class CorporationBalanceJob extends EsiJob
             'balance' => $wallet->balance,
         ]);
 
-        Balance::upsert($balances->toArray(), ['balanceable_id', 'balanceable_type', 'division'], ['balance']);
+        if (! $response->isCachedLoad) {
+            Balance::upsert($balances->toArray(), ['balanceable_id', 'balanceable_type', 'division'], ['balance']);
+        }
 
+        // Not skipped, because nothing else repeats a failed import of the transactions.
         $this->dispatchDivisionJobs($balances);
     }
 

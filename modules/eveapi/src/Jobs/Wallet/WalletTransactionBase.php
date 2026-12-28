@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Seatplus\Eveapi\Jobs\Wallet;
 
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Seatplus\EsiClient\EsiClient;
 use Seatplus\EsiSchema\EsiResult;
@@ -39,16 +40,11 @@ abstract class WalletTransactionBase extends EsiJob
     #[\Override]
     public function executeJob(EsiClient $esi): void
     {
-        $latest = WalletTransaction::where('wallet_transactionable_id', $this->transactionableId())->latest()->first();
-        if ($latest) {
-            $this->fromId = $latest->transaction_id - 1;
-        }
-
         while (true) {
             $fromId = $this->fromId === PHP_INT_MAX ? null : $this->fromId;
             $response = $this->fetchTransactions($esi, $fromId);
 
-            if ($response->isCachedLoad) {
+            if ($response->isCachedLoad && $this->transactions === []) {
                 return;
             }
             if (empty($response->data)) {
@@ -57,7 +53,7 @@ abstract class WalletTransactionBase extends EsiJob
 
             $transactions = [];
             foreach ($response->data as $item) {
-                $transactions[] = [
+                $transactions[$item->transaction_id] = [
                     'transaction_id' => $item->transaction_id,
                     'wallet_transactionable_id' => $this->transactionableId(),
                     'wallet_transactionable_type' => $this->transactionableType(),
@@ -74,20 +70,44 @@ abstract class WalletTransactionBase extends EsiJob
                 ];
             }
 
-            $lastTransactionId = end($transactions)['transaction_id'] - 1;
-            if ($lastTransactionId === $this->fromId) {
+            $transactionIds = array_keys($transactions);
+            $knownIds = $this->knownTransactionIds($transactionIds);
+            if (array_diff($transactionIds, $knownIds, array_keys($this->transactions)) === []) {
                 break;
             }
-            $this->fromId = $lastTransactionId;
-            $this->transactions = array_merge($this->transactions, $transactions);
+
+            $this->transactions += $transactions;
+            $this->fromId = min($transactionIds);
+
+            // All pages are written at once, so a known id means everything older is stored too.
+            if ($knownIds !== []) {
+                break;
+            }
         }
 
         // Paging ran outside any transaction; wrap only the final write.
-        DB::transaction(fn () => WalletTransaction::upsert($this->transactions, ['transaction_id']));
+        DB::transaction(fn () => collect($this->transactions)
+            ->chunk(1000)
+            ->each(fn (Collection $chunk) => WalletTransaction::upsert($chunk->all(), ['transaction_id'])));
         $this->dispatchFollowUpJobs();
         if (app()->bound('queue.worker')) {
             app('queue.worker')->shouldQuit = true;
         }
+    }
+
+    /**
+     * @param  array<int, int>  $transactionIds
+     * @return array<int, int>
+     */
+    private function knownTransactionIds(array $transactionIds): array
+    {
+        return WalletTransaction::query()
+            ->where('wallet_transactionable_id', $this->transactionableId())
+            ->where('wallet_transactionable_type', $this->transactionableType())
+            ->where('division', $this->division())
+            ->whereIn('transaction_id', $transactionIds)
+            ->pluck('transaction_id')
+            ->all();
     }
 
     private function dispatchFollowUpJobs(): void

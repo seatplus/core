@@ -12,6 +12,7 @@ use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Database\Connection;
 use Illuminate\Encryption\Encrypter;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Sleep;
 use PDO;
@@ -74,6 +75,9 @@ class UpgradeCommand extends Command
 
     private function upgrade(Installation $installation, ReleaseVersion $image): int
     {
+        // Jobs skip cached ESI responses, so fields that only the new version imports would stay empty.
+        Cache::store('file')->flush();
+
         if ($this->isUpToDate($installation, $image)) {
             $this->components->info("Seatplus is already on {$image->name}.");
 

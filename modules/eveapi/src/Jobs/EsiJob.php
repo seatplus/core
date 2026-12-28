@@ -44,8 +44,10 @@ use Seatplus\EsiClient\Exceptions\RequestFailedException;
 use Seatplus\Eveapi\Exceptions\InvalidRefreshTokenException;
 use Seatplus\Eveapi\Exceptions\UndecryptableRefreshTokenException;
 use Seatplus\Eveapi\Jobs\Middleware\EsiProactiveRateLimitMiddleware;
+use Seatplus\Eveapi\Jobs\Middleware\FailAfterDeadline;
 use Seatplus\Eveapi\Models\RefreshToken;
 use Seatplus\Eveapi\Services\Esi\AccessTokenProvider;
+use Seatplus\Eveapi\Services\Esi\Cache\ProcessedResponseStorage;
 use Seatplus\Eveapi\Services\Esi\InvalidTokenThrottleService;
 use Seatplus\Eveapi\Services\Esi\RecordingEsiClient;
 use Throwable;
@@ -55,15 +57,9 @@ abstract class EsiJob implements ShouldBeUnique, ShouldQueue
     use Batchable;
     use Queueable;
 
-    /**
-     * Absolute deadline, in minutes from first dispatch, for retrying a job — including
-     * time spent waiting out rate-limit releases.
-     */
-    private const int RETRY_UNTIL_MINUTES = 30;
-
     private const int LOCK_RETRY_SECONDS = 10;
 
-    /** Waiting for ESI is not a failure: retryUntil() limits the time, $maxExceptions the real errors. */
+    /** Waiting for ESI is not a failure: FailAfterDeadline limits the time, $maxExceptions the real errors. */
     public int $tries = 0;
 
     /** Counts only what reaches the worker, so rate limits and outages never use it up. */
@@ -79,14 +75,10 @@ abstract class EsiJob implements ShouldBeUnique, ShouldQueue
         return [1 * 60, 5 * 60, 10 * 60];
     }
 
-    /**
-     * Retry deadline. Laravel computes this once on first dispatch and persists it across
-     * attempts, so a throttled job keeps retrying until its tokens refill without ever
-     * failing on attempt count.
-     */
-    public function retryUntil(): \DateTimeInterface
+    /** Lets queue:retry remove the expired deadline from jobs that failed in 5.2.0-rc.4 or earlier. */
+    public function retryUntil(): null
     {
-        return now()->addMinutes(self::RETRY_UNTIL_MINUTES);
+        return null;
     }
 
     /**
@@ -94,7 +86,8 @@ abstract class EsiJob implements ShouldBeUnique, ShouldQueue
      */
     public function uniqueId(): string
     {
-        return implode(', ', $this->tags());
+        // Without its batch, a job of another caller would drop the next job of a chain, and the batch would never finish.
+        return implode(', ', array_filter([...$this->tags(), $this->batchId]));
     }
 
     /**
@@ -103,6 +96,7 @@ abstract class EsiJob implements ShouldBeUnique, ShouldQueue
     public function middleware(): array
     {
         return [
+            new FailAfterDeadline,
             new EsiProactiveRateLimitMiddleware,
             new ThrottlesExceptionsWithRedis(80, 5 * 60)
                 ->by('esiratelimit')
@@ -122,6 +116,16 @@ abstract class EsiJob implements ShouldBeUnique, ShouldQueue
     private function runsSynchronously(): bool
     {
         return $this->job instanceof SyncJob;
+    }
+
+    private function hasProcessedItsResponses(): bool
+    {
+        // The web container of the previous version still runs such jobs while seatplus:upgrade empties the cache.
+        if ($this->runsSynchronously()) {
+            return false;
+        }
+
+        return ! $this->job?->isReleased() && ! $this->job?->hasFailed();
     }
 
     /**
@@ -163,11 +167,15 @@ abstract class EsiJob implements ShouldBeUnique, ShouldQueue
                 );
             }
 
-            if ($this->wrapExecuteJobInTransaction()) {
-                DB::transaction(fn () => $this->executeJob($esi));
-            } else {
-                $this->executeJob($esi);
-            }
+            app(ProcessedResponseStorage::class)->storeWhenProcessed(function () use ($esi): bool {
+                if ($this->wrapExecuteJobInTransaction()) {
+                    DB::transaction(fn () => $this->executeJob($esi));
+                } else {
+                    $this->executeJob($esi);
+                }
+
+                return $this->hasProcessedItsResponses();
+            });
         } catch (EsiRateLimitedException|EsiErrorLimitedException $e) {
             $this->release($e->retryAfter);
         } catch (LockTimeoutException) {

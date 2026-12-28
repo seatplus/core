@@ -88,6 +88,32 @@ it('returns the refresh token', function () {
     expect($job->getRefreshToken())->toBeInstanceOf(RefreshToken::class);
 });
 
+it('stores more contracts than one statement can bind', function () {
+    Queue::fake();
+
+    $contracts = array_map(fn (int $id) => (object) [
+        'contract_id' => $id,
+        'acceptor_id' => 0,
+        'assignee_id' => 0,
+        'availability' => 'personal',
+        'date_expired' => '2021-01-08T00:00:00Z',
+        'date_issued' => '2021-01-01T00:00:00Z',
+        'for_corporation' => false,
+        'issuer_corporation_id' => 1000001,
+        'issuer_id' => 123,
+        'status' => 'outstanding',
+        'type' => 'item_exchange',
+    ], range(1, 2731));
+
+    $esi = Mockery::mock(EsiClient::class);
+    mockEsiTransport($esi, makeEsiResult($contracts));
+
+    new CharacterContractsJob(testCharacter()->character_id)->executeJob($esi);
+
+    expect(Contract::count())->toBe(2731)
+        ->and(testCharacter()->contracts()->count())->toBe(2731);
+});
+
 it('runs its write outside the whole-job transaction', function () {
     $job = new CharacterContractsJob(12345);
 

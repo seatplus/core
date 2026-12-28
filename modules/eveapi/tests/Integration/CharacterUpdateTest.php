@@ -36,7 +36,7 @@ it('dispatches character batch job for stale character', function () {
         'batchable_id' => testCharacter()->character_id,
         'batchable_type' => CharacterInfo::class,
         'started_at' => now()->subHour(),
-        'finished_at' => now()->subMinutes(CharacterBatchJob::REFRESH_DELAY_MINUTES * 3),
+        'finished_at' => now()->subMinutes(15),
     ]);
 
     (new UpdateCharacter)->handle();
@@ -63,7 +63,6 @@ it('does not dispatch for currently pending character', function () {
 it('does not dispatch for recently finished character', function () {
     Queue::fake();
 
-    // Finished recently — within 2× REFRESH_DELAY_MINUTES
     BatchUpdate::create([
         'batchable_id' => testCharacter()->character_id,
         'batchable_type' => CharacterInfo::class,
@@ -76,12 +75,12 @@ it('does not dispatch for recently finished character', function () {
     Queue::assertNotPushed(CharacterBatchJob::class);
 });
 
-it('dispatches with reschedule flag set', function () {
+it('dispatches a planned update that does not reschedule itself', function () {
     Queue::fake();
 
     (new UpdateCharacter)->handle();
 
-    Queue::assertPushed(CharacterBatchJob::class, fn ($job) => $job->reschedule === true);
+    Queue::assertPushed(CharacterBatchJob::class, fn ($job) => $job->scheduled && ! $job->reschedule);
 });
 
 it('dispatches a new character without any data and every character after it', function () {
@@ -92,7 +91,9 @@ it('dispatches a new character without any data and every character after it', f
         ->scopes(config('eveapi.scopes.character.contacts'))
         ->create());
 
-    (new UpdateCharacter)->handle();
+    foreach (range(1, 3) as $run) {
+        (new UpdateCharacter)->handle();
+    }
 
     expect(CharacterInfo::query()->whereKey($newCharacters->modelKeys())->exists())->toBeFalse();
     Queue::assertPushed(CharacterBatchJob::class, 3);

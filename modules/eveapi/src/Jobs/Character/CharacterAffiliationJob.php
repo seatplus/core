@@ -10,11 +10,13 @@ use Seatplus\EsiClient\EsiClient;
 use Seatplus\EsiClient\Exceptions\RequestFailedException;
 use Seatplus\EsiSchema\Resources\Character\PostCharactersAffiliation;
 use Seatplus\Eveapi\Events\CharacterEnteredDoomheim;
+use Seatplus\Eveapi\Events\CharacterFirstAffiliated;
 use Seatplus\Eveapi\Jobs\Alliances\AllianceInfoJob;
 use Seatplus\Eveapi\Jobs\Corporation\CorporationInfoJob;
 use Seatplus\Eveapi\Jobs\EsiJob;
 use Seatplus\Eveapi\Models\Character\CharacterAffiliation;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
+use Seatplus\Eveapi\Models\RefreshToken;
 
 final class CharacterAffiliationJob extends EsiJob
 {
@@ -38,11 +40,19 @@ final class CharacterAffiliationJob extends EsiJob
     }
 
     #[\Override]
+    public function uniqueId(): string
+    {
+        // A hash, because up to 1000 ids would make the lock key too long.
+        return parent::uniqueId().', '.hash('xxh128', collect($this->manualIds)->sort()->implode(','));
+    }
+
+    #[\Override]
     public function executeJob(EsiClient $esi): void
     {
         $this->updateOrCreateCharacterAffiliations($this->getManualIds(), $esi);
 
         $newInDoomheim = $this->newInDoomheim();
+        $firstAffiliated = $this->firstAffiliated();
 
         CharacterAffiliation::query()->upsert(
             $this->characterAffiliations->toArray(),
@@ -51,6 +61,7 @@ final class CharacterAffiliationJob extends EsiJob
         );
 
         $newInDoomheim->each(fn (int $characterId) => event(new CharacterEnteredDoomheim($characterId)));
+        $firstAffiliated->each(fn (int $characterId) => event(new CharacterFirstAffiliated($characterId)));
 
         $this->followUp();
     }
@@ -104,6 +115,17 @@ final class CharacterAffiliationJob extends EsiJob
             ->whereIn('character_id', $inDoomheim)
             ->where('corporation_id', CorporationInfo::DOOMHEIM_ID)
             ->pluck('character_id'));
+    }
+
+    /** @return Collection<int, int> */
+    private function firstAffiliated(): Collection
+    {
+        // Most affiliations belong to strangers, and only registered characters have a token.
+        return RefreshToken::query()
+            ->has('character')
+            ->whereIn('character_id', $this->characterAffiliations->pluck('character_id'))
+            ->whereNotIn('character_id', CharacterAffiliation::query()->select('character_id'))
+            ->pluck('character_id');
     }
 
     private function followUp(): void

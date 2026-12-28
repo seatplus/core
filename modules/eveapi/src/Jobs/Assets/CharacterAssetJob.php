@@ -20,13 +20,6 @@ final class CharacterAssetJob extends EsiJob
 {
     protected const string OPERATION_CLASS = GetCharactersCharacterIdAssets::class;
 
-    /**
-     * PostgreSQL rejects a statement with more than 65,535 bind parameters. The upsert payload
-     * carries 12 columns per row, so a single call tops out at 65,535 / 12 ≈ 5,461 rows. We chunk
-     * well below that ceiling to stay safe across drivers and future column additions.
-     */
-    private const int UPSERT_CHUNK_SIZE = 5000;
-
     private readonly Collection $assets;
 
     public function __construct(public int $characterId)
@@ -56,11 +49,10 @@ final class CharacterAssetJob extends EsiJob
     public function executeJob(EsiClient $esi): void
     {
         $page = 1;
+        $isCachedLoad = true;
         do {
             $response = self::OPERATION_CLASS::execute($esi, $this->characterId, $page);
-            if ($response->isCachedLoad) {
-                return;
-            }
+            $isCachedLoad = $isCachedLoad && $response->isCachedLoad;
 
             foreach ($response->data as $asset) {
                 $this->assets->push([
@@ -79,6 +71,10 @@ final class CharacterAssetJob extends EsiJob
             $page++;
         } while ($page <= $response->pages);
 
+        if ($isCachedLoad && $this->hasStoredAllAssets()) {
+            return;
+        }
+
         // Resolve the top-level location/item each asset sits in from the in-memory set (no extra
         // query) and write them in the same upsert, so both roots land in one write.
         $roots = (new ResolveAssetRootLocations)->resolve($this->assets);
@@ -93,7 +89,7 @@ final class CharacterAssetJob extends EsiJob
         // chunked upsert and the stale-row delete stay atomic together as they were under the old
         // whole-job transaction.
         DB::transaction(function () use ($assetsWithRoots): void {
-            $assetsWithRoots->chunk(self::UPSERT_CHUNK_SIZE)->each(fn (Collection $chunk): int => Asset::upsert($chunk->values()->toArray(), ['item_id'], [
+            $assetsWithRoots->chunk(1000)->each(fn (Collection $chunk): int => Asset::upsert($chunk->values()->toArray(), ['item_id'], [
                 'assetable_id', 'assetable_type', 'is_blueprint_copy', 'is_singleton',
                 'location_flag', 'location_id', 'location_type', 'quantity', 'type_id',
                 'root_location_id', 'root_item_id',
@@ -111,6 +107,12 @@ final class CharacterAssetJob extends EsiJob
         if (app()->bound('queue.worker')) {
             app('queue.worker')->shouldQuit = true;
         }
+    }
+
+    // The import of a previous owner can take over an asset and delete it afterwards.
+    private function hasStoredAllAssets(): bool
+    {
+        return Asset::query()->where('assetable_id', $this->characterId)->count() === $this->assets->count();
     }
 
     private function resolveUnknownLocations(): void

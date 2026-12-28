@@ -55,7 +55,7 @@ public function getRefreshToken(): RefreshToken
 ### Rationale
 - **Single place to change cross-cutting concerns** — rate-limiting, retry policy, error-limit handling all live in one class.
 - **Leaf jobs stay small** — the only code in a leaf job is the domain logic: which ESI endpoint to call and how to persist the result.
-- **`ShouldBeUnique` via `tags()`** — `uniqueId()` is derived from `implode(', ', $this->tags())`, so uniqueness is declared once and reused.
+- **`ShouldBeUnique` via `tags()`** — `uniqueId()` is derived from the tags, so uniqueness is declared once and reused. A job of a batch adds the batch ID: Laravel drops the next job of a chain if its lock is taken, and the batch would then never finish.
 
 ### Alternatives considered
 - **Interface-based traits** (`HasPathValuesInterface`, `HasRequiredScopeInterface`, `HasQueryParametersInterface`, `HasRequestBodyInterface`) — this was the previous pattern. Each job mixed in traits that described its ESI call shape. Replaced because it spread concerns across traits, made PHPStan unhappy, and duplicated middleware setup in every job.
@@ -64,7 +64,7 @@ public function getRefreshToken(): RefreshToken
 ### Consequences
 - `BaseJobInterface::executeJob(): void` still exists but is superseded by `EsiJob::executeJob(EsiClient $esi): void`. The interface is kept for backward compatibility but all current jobs extend `EsiJob`.
 - The `EsiJob::handle()` signature is injected by the container: `handle(EsiClient $esi, AccessTokenProvider $accessTokenProvider, InvalidTokenThrottleService $throttle)`.
-- Retries are bounded on **two independent axes** (see Decision 4), not a single `$tries` cap: `$tries = 0` (no fixed attempt limit) + `$maxExceptions = 3` (only genuine, rethrown errors count) + `retryUntil() = now()->addMinutes(30)` (absolute deadline). Genuine errors back off `[1m, 5m, 10m]`; rate-limit `release()`s never consume the failure budget.
+- Retries are bounded on **two independent axes** (see Decision 4), not a single `$tries` cap: `$tries = 0` (no fixed attempt limit) + `$maxExceptions = 3` (only genuine, rethrown errors count) + `FailAfterDeadline` (30 minutes from the first start). Genuine errors back off `[1m, 5m, 10m]`; rate-limit `release()`s never consume the failure budget.
 
 ---
 
@@ -115,8 +115,8 @@ public function rateLimitGroup(): string
 
 ### Consequences
 - `seatplus/esi-schema` is a required dependency (pulled transitively; `^1.3` at time of writing).
-- `EsiResult::$isCachedLoad` — if `true`, the ESI response came from RFC 7234 cache; `executeJob` should return early without writing to the DB.
-- `EsiResult::$pages` — total pages for paginated endpoints; jobs loop `$page = 1; do { ... } while ($page++ < $response->pages)`.
+- `EsiResult::$isCachedLoad` — if `true`, the ESI response came from RFC 7234 cache; its data is already in the database, so `executeJob` skips the write (see Decision 13).
+- `EsiResult::$pages` — total pages for paginated endpoints; jobs loop `$page = 1; do { ... } while ($page++ < $response->pages)` and skip the write only if every page was cached.
 
 ---
 
@@ -174,7 +174,12 @@ ESI uses a floating token bucket **per rate-limit group**, and the quota differs
 > **Denominator must be the real quota.** An earlier version hardcoded `1800` as the limit for every group, so a `char-wallet` bucket at `147/150` (98% full — plenty) looked like `147/1800` (8% — under the 10% cutoff) and got throttled forever. Tier 1 now reads the **real static quota** from the endpoint's esi-schema class (`RATE_LIMIT_MAX_TOKENS` / `RATE_LIMIT_WINDOW`, threaded through `EsiJob::rateLimitMaxTokens()` / `rateLimitWindowSeconds()` → `RecordingEsiClient::setContext()`), falling back to the live `X-Ratelimit-Limit` header when the response carries one.
 
 ### Decision
-Two middleware layers run on every `EsiJob`:
+Two middleware layers run on every `EsiJob`, after `FailAfterDeadline`. A job that overrides `middleware()` must keep `FailAfterDeadline` first (enforced by `FailAfterDeadlineTest`):
+
+**Deadline — `FailAfterDeadline`** fails a job more than 30 minutes after its **first start**:
+- Waiting for a worker before the first start does not count. A `release()` does not restart the deadline, so waiting after it counts.
+- `RecordFirstJobStart` listens to `JobProcessing` and caches the first start per job UUID for one day. The first attempt overwrites it, because `queue:retry` keeps the UUID. Without an entry the job runs and the deadline starts again.
+- A job that always runs into the worker timeout (15 minutes) ends here at its third start. Laravel counts timeouts towards `$maxExceptions`, but not a worker that was killed, e.g. for lack of memory.
 
 **Tier 1 — `EsiProactiveRateLimitMiddleware`** (runs before the job executes):
 - Reads `esi_ratelimit:{group}:{characterId}` from Redis, storing the real `limit`, `windowSeconds`, and a `recorded_at` timestamp alongside `remaining`.
@@ -182,10 +187,10 @@ Two middleware layers run on every `EsiJob`:
 - If the aged `remaining / limit < 10%`, releases the job for a *targeted* delay — just long enough to refill back above the cutoff — rather than a flat wait.
 - Also reads `esi_errorlimit:global`; if `errorLimitRemaining < 10`, releases for `resetIn` seconds.
 
-Because a `release()` is flow control (not a thrown exception) and `$maxExceptions` only counts rethrown errors, a proactively-throttled job **releases and retries freely until the bucket refills** (bounded by `retryUntil()`), never dying with `MaxAttemptsExceeded` — which previously cancelled the web Update batch.
+Because a `release()` is flow control (not a thrown exception) and `$maxExceptions` only counts rethrown errors, a proactively-throttled job **releases and retries freely until the bucket refills** (bounded by `FailAfterDeadline`), never dying with `MaxAttemptsExceeded` — which previously cancelled the web Update batch.
 
 **Tier 2 — `ThrottlesExceptionsWithRedis(80, 5*60)`** (runs after, reactive):
-- Handles **ESI outages only**: a 5xx answer or no answer at all. It logs the exception, releases the job for 5 minutes and lets `retryUntil()` end the waiting, so the daily downtime does not produce failed jobs. Keyed by `'esiratelimit'` globally.
+- Handles **ESI outages only**: a 5xx answer or no answer at all. It logs the exception, releases the job for 5 minutes and lets `FailAfterDeadline` end the waiting, so the daily downtime does not produce failed jobs. Keyed by `'esiratelimit'` globally.
 - Every other exception goes to the worker: three attempts (`$maxExceptions`, waits from `backoff()`), then the job fails **with its real message** in Horizon.
 - Jobs run with `dispatchSync()` have no worker, so their errors are logged and not thrown at the caller.
 
@@ -193,6 +198,7 @@ Because a `release()` is flow control (not a thrown exception) and `$maxExceptio
 public function middleware(): array
 {
     return [
+        new FailAfterDeadline,
         new EsiProactiveRateLimitMiddleware,
         new ThrottlesExceptionsWithRedis(80, 5 * 60)
             ->by('esiratelimit')
@@ -213,7 +219,7 @@ public function middleware(): array
 - **Laravel `RateLimited` middleware** — does not understand ESI's floating bucket model; cannot proactively check remaining tokens.
 
 ### Consequences
-- `CharacterBatchJob` and `UpdateCorporation` have their own `RateLimitedWithRedis` middleware (1 batch per hour per character/corporation) — this is separate from the per-endpoint `EsiJob` rate limiting.
+- `CharacterBatchJob` and `UpdateCorporation` have their own `RateLimitedWithRedis` middleware (1 batch per hour per character/corporation) — this is separate from the per-endpoint `EsiJob` rate limiting. Planned character updates skip it (see Decision 6).
 - High-priority `CharacterBatchJob` dispatches (`queue = 'high'`) bypass the `character_batch` rate limiter via `Limit::none()`.
 
 ---
@@ -263,39 +269,29 @@ The lock lasts 30 seconds and a caller waits up to 20 seconds for it. The two SS
 
 ---
 
-## Decision 6 — `CharacterBatchJob` self-rescheduling with `ShouldBeUnique` guard
+## Decision 6 — `UpdateCharacter` spreads the character updates evenly over the hour
 
 ### Context
-Character data has varying freshness requirements. Some endpoints (assets) change infrequently; others (skill queue) change continuously. A fixed cron interval either over-fetches or under-fetches.
+Every character is updated about once per hour. If all updates start together, they fill the queue and ESI's rate limits in bursts. Until 5.2.0-rc.4, each batch rescheduled itself and a run every 30 minutes started all stale characters at once.
 
 ### Decision
-`CharacterBatchJob` is `ShouldBeUnique` keyed by `(character_id, queue)`. When `$reschedule = true`, the batch's `finally` callback re-dispatches the same job with a `REFRESH_DELAY_MINUTES` (5 minutes) delay:
+`UpdateCharacter` runs every minute and dispatches `CharacterBatchJob` for at most `ceil(characters / 60)` characters. It takes characters without any update first, then the ones with the oldest `batch_updates.started_at`. The last start must be at least 60 minutes ago, and no batch may be running.
 
-```php
-->finally(function (Batch $batch) use ($character_id, $queue, $reschedule) {
-    BatchUpdate::where('batch_id', $batch->id)->update(['finished_at' => now()]);
-    if ($reschedule) {
-        CharacterBatchJob::dispatch($character_id, $queue, reschedule: true)
-            ->delay(now()->addMinutes(self::REFRESH_DELAY_MINUTES));
-    }
-})
-```
-
-`BatchUpdate` tracks per-character batch state (`started_at` / `finished_at` / `batch_id`). Before dispatching a new batch, `shouldDiscardUpdate()` checks `is_pending` — if a batch is already in-flight for this character, the job exits early.
-
-`UpdateCharacter` (the bootstrapper) dispatches `CharacterBatchJob` for characters that either never ran or are stale (last `finished_at` > 2× `REFRESH_DELAY_MINUTES` ago).
+`UpdateCharacter` writes `started_at` before it dispatches the job, and the job writes it again when it starts its batch. `CharacterBatchJob` is `ShouldBeUnique` keyed by `(character_id, queue)`, and it exits early if a batch of this character is still in flight.
 
 ### Rationale
-- **`ShouldBeUnique` prevents queue pile-up** — if two events trigger a batch for the same character simultaneously, only one enters the queue.
-- **Self-rescheduling decouples cadence from cron** — the job reschedules itself based on its own completion time, not a fixed clock interval.
-- **`finally` not `then`** — the reschedule fires even when some sub-jobs fail (`allowFailures()`), ensuring continuous character updates.
+- **The limit per run caps a backlog.** After an outage all characters are due, but they still start in groups of one sixtieth.
+- **`started_at` is written at the selection.** With up to 60 characters there is one place per minute. A character whose job still waits in the queue, or fails before its batch starts, would otherwise be chosen every minute and block all others.
+- **Only one planned run counts per minute** (rate limiter `planned_character_updates`). The scheduler keeps queueing runs while Horizon is down, and without the limiter they would start all characters at once afterwards.
 
 ### Alternatives considered
-- **Fixed cron + `ShouldBeUnique`** — simpler but ties refresh cadence to cron tick granularity.
-- **Laravel scheduler per character** — not feasible for thousands of characters; one DB-driven schedule entry per character would bloat the schedules table.
+- **Self-rescheduling batches** — the previous pattern. The start times drift together, and a lost job ends the chain of its character.
+- **Laravel scheduler per character** — one schedule entry per character would bloat the schedules table.
 
 ### Consequences
-- High-priority batches (triggered by `ReactOnFreshRefreshToken` or manual refresh) use `queue = 'high'` and bypass the `character_batch` rate limiter.
+- The schedule of `UpdateCharacter` has to stay at `* * * * *`. A less frequent one updates too few characters.
+- Planned updates skip the `character_batch` rate limiter, because a dropped job would cost the character its turn. High-priority batches (triggered by `ReactOnFreshRefreshToken` or manual refresh) use `queue = 'high'` and have no limit.
+- `$reschedule` and `REFRESH_DELAY_MINUTES` remain only for the callbacks of batches that 5.2.0-rc.4 or older has started.
 - `BatchStatistic` records duration for each batch; visible in the Horizon dashboard.
 - `queue:prune-batches` runs daily to keep the `job_batches` table clean.
 - `DeadBatchesService` handles batches that can no longer finish, because Redis lost their jobs or a failed job stopped a chain. Such a batch has no job left in Redis. Hourly, it releases the characters behind them after one hour, and keeps the batch for Horizon and `queue:retry-batch`. Daily, it prunes the batches after 48 hours.
@@ -338,7 +334,7 @@ A small number of schedules that must never be disabled are still hardcoded (e.g
 ## Decision 8 — Event-driven first-fetch on `RefreshTokenCreated`
 
 ### Context
-When a user authenticates via EVE SSO for the first time, or adds a new character, their character data is not yet in the database. Waiting for the next scheduled `UpdateCharacter` pass could take up to `REFRESH_DELAY_MINUTES` minutes.
+When a user authenticates via EVE SSO for the first time, or adds a new character, their character data is not yet in the database. Waiting for the next scheduled `UpdateCharacter` pass could take a minute or more, and its jobs would wait behind all other updates.
 
 ### Decision
 `EveapiServiceProvider` listens for `RefreshTokenCreated`:
@@ -528,3 +524,30 @@ public function definition()
 - The other factories that filled a key with a plain random number use the same idea through the trait `SequentialKey`. Each has its own base, so unrelated rows of two tables do not share an id by chance.
 - The counter is per PHP process. CI shards with `pest --shard=n/3`, each shard a separate job with its own Postgres service, so shards never share a table. A future move to `--parallel` against one shared database would need the worker token folded into the base.
 - Two latent collisions in `seatplus/web` close as a side effect: its `ManualLocationFactory` still draws `location_id` from the same `0–10000` range, which could previously coincide with a factory-built `Location`. No change is required there — `manual_locations` has its own `$table->id()` and `location_id` is a plain column — but the range is worth widening on its own terms.
+
+---
+
+## Decision 13 — ESI responses are cached once their job is done
+
+### Context
+Most ESI responses do not change between two runs. Jobs skip a cached response, so "cached" has to mean "already in the database".
+
+### Decision
+`EsiCacheMiddleware` keeps responses in the cache store `file`. `EsiJob::handle()` runs the job inside `ProcessedResponseStorage::storeWhenProcessed()`, which holds the responses back and stores them only after the job has finished and its transaction is committed.
+
+| Case | Result |
+|------|--------|
+| Exception, `release()` or `fail()` | nothing is stored, the next attempt fetches every page again |
+| Request outside a job, such as in the web interface | reads the cache, never stores |
+| Job run with `dispatchSync()` | reads the cache, never stores |
+| 304, or 5xx with `stale-if-error` | counts as cached |
+
+- `EsiCacheStrategy` removes the access token and the remaining limits before an entry is stored.
+- `seatplus:upgrade` empties the store, because a new version may import more fields. Horizon is stopped at that time.
+- `./seatplus.sh restore` empties it through `seatplus:cache:clear`, because the restored database is older than the cache.
+
+### Consequences
+- Entries with an ETag never expire. Code that deletes imported rows must not rely on the next run to bring them back.
+- Follow-up jobs for missing data must be repeated by `MaintenanceJob`, or run on a cached response too, as in `CharacterContractsJob`, `CorporationBalanceJob` and `ContactBaseJob`.
+- A job that only updates a row written by another job must check on a cached response that the row has the data, as `MailBodyJob` does.
+- An asset belongs to one row, so the old response of a previous owner can take it over and delete it later. `CharacterAssetJob` therefore also compares the number of rows.

@@ -30,7 +30,10 @@ namespace Seatplus\Eveapi\Jobs\Seatplus;
 
 use Illuminate\Bus\Batchable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Middleware\RateLimitedWithRedis;
 use Seatplus\Eveapi\Jobs\Seatplus\Batch\CharacterBatchJob;
 use Seatplus\Eveapi\Models\BatchUpdate;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
@@ -41,17 +44,27 @@ class UpdateCharacter implements ShouldQueue
     use Batchable;
     use Queueable;
 
+    private const int MINUTES_BETWEEN_UPDATES = 60;
+
     public function __construct(
         public ?RefreshToken $refreshToken = null,
         public bool $force = false,
     ) {}
+
+    public function middleware(): array
+    {
+        // Runs that pile up during an outage would otherwise start all characters at once.
+        return $this->refreshToken
+            ? []
+            : [new RateLimitedWithRedis('planned_character_updates')->dontRelease()];
+    }
 
     public function handle(): void
     {
         // if refresh_token is set, we only want to update this character
         $this->refreshToken
             ? $this->updateSingleCharacter()
-            // otherwise bootstrap/catchup: dispatch chars that need scheduling
+            // otherwise update the characters that are due
             : $this->updateNextIncrementOfCharacters();
     }
 
@@ -62,31 +75,30 @@ class UpdateCharacter implements ShouldQueue
 
     private function updateNextIncrementOfCharacters(): void
     {
-        $staleThreshold = now()->subMinutes(CharacterBatchJob::REFRESH_DELAY_MINUTES * 2);
+        $limit = (int) ceil(RefreshToken::count() / self::MINUTES_BETWEEN_UPDATES);
 
-        // Characters that never had a BatchUpdate record
-        $neverUpdated = RefreshToken::query()
-            ->whereNotIn('character_id', BatchUpdate::query()
-                ->select('batchable_id')
-                ->where('batchable_type', CharacterInfo::class)
-            )
-            ->get();
+        RefreshToken::query()
+            ->leftJoin('batch_updates', fn (JoinClause $join) => $join
+                ->on('batch_updates.batchable_id', '=', 'refresh_tokens.character_id')
+                ->where('batch_updates.batchable_type', CharacterInfo::class))
+            ->where(fn (Builder $query) => $query
+                ->whereNull('batch_updates.id')
+                ->orWhere(fn (Builder $query) => $query
+                    ->whereNotNull('batch_updates.finished_at')
+                    ->where('batch_updates.started_at', '<=', now()->subMinutes(self::MINUTES_BETWEEN_UPDATES))))
+            ->orderByRaw('batch_updates.started_at asc nulls first')
+            ->orderBy('refresh_tokens.character_id')
+            ->limit($limit)
+            ->pluck('refresh_tokens.character_id')
+            ->each(function (int $characterId, int $index): void {
+                // Before the dispatch, so that a character whose job never starts goes to the end of the line.
+                BatchUpdate::updateOrCreate(
+                    ['batchable_id' => $characterId, 'batchable_type' => CharacterInfo::class],
+                    ['started_at' => now()],
+                );
 
-        // Characters whose last batch finished before the stale threshold (not currently running)
-        $staleUpdated = RefreshToken::query()
-            ->whereIn('character_id', BatchUpdate::query()
-                ->select('batchable_id')
-                ->where('batchable_type', CharacterInfo::class)
-                ->whereNotNull('finished_at')
-                ->where('finished_at', '<', $staleThreshold)
-            )
-            ->get();
-
-        $tokens = $neverUpdated->merge($staleUpdated)->unique('character_id');
-
-        $tokens->each(function (RefreshToken $token, int $index) {
-            CharacterBatchJob::dispatch($token->character_id, 'default', reschedule: true)
-                ->delay(now()->addSeconds($index * 2));
-        });
+                CharacterBatchJob::dispatch($characterId, 'default', scheduled: true)
+                    ->delay(now()->addSeconds($index * 2));
+            });
     }
 }

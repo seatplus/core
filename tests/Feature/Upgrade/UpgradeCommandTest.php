@@ -1,8 +1,10 @@
 <?php
 
 use App\Upgrade\PostUpgradeTask;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Sleep;
 use Spatie\Permission\PermissionRegistrar;
@@ -10,6 +12,7 @@ use Spatie\Permission\PermissionRegistrar;
 require_once __DIR__.'/helpers.php';
 
 beforeEach(function () {
+    config()->set('cache.stores.file.path', storage_path('framework/cache/upgrade-'.getmypid()));
     $this->suiteDatabase = config('database.connections.pgsql.database');
     createUpgradeDatabase();
     useDatabase(upgradeDatabase());
@@ -18,6 +21,7 @@ beforeEach(function () {
 
 afterEach(function () {
     dropUpgradeDatabase();
+    File::deleteDirectory(storage_path('framework/cache/upgrade-'.getmypid()));
 });
 
 class RecordingTask implements PostUpgradeTask
@@ -73,6 +77,25 @@ it('upgrades and remembers the previous version', function (string $installed, s
     'untagged builds' => ['dev-aaaaaaa', 'dev-bbbbbbb'],
     'a developer switching to a release' => ['dev-main', '5.2.0'],
     'a developer leaving a release' => ['5.2.0', 'dev-main'],
+]);
+
+it('schedules the role sync exactly once', function (?string $expression, string $expected) {
+    $entries = fn (): array => DB::table('schedules')->where('job', 'Seatplus\Auth\Jobs\RoleMemberSync')->pluck('expression')->all();
+    $this->artisan('seatplus:upgrade', ['--force' => true])->assertExitCode(0);
+    expect($entries())->toBe(['0 * * * *']);
+
+    DB::table('migrations')->where('migration', 'like', '%_schedule_role_member_sync')->delete();
+    DB::table('schedules')->where('job', 'Seatplus\Auth\Jobs\RoleMemberSync')->delete();
+    if ($expression !== null) {
+        DB::table('schedules')->insert(['job' => 'Seatplus\Auth\Jobs\RoleMemberSync', 'expression' => $expression]);
+    }
+    useImage('5.2.1');
+    $this->artisan('seatplus:upgrade', ['--force' => true])->assertExitCode(0);
+
+    expect($entries())->toBe([$expected]);
+})->with([
+    'upgrade without an entry' => [null, '0 * * * *'],
+    'upgrade with an entry of the admin' => ['*/15 * * * *', '*/15 * * * *'],
 ]);
 
 it('refuses a missing or invalid APP_KEY', function (?string $key) {
@@ -196,6 +219,16 @@ it('resets the permission cache after a migration and before the post-upgrade ta
     $this->artisan('seatplus:upgrade', ['--force' => true])->assertExitCode(0);
 
     expect($cachedDuringTask)->toBeFalse();
+});
+
+it('empties the ESI cache, also for an image with the same version name', function () {
+    foreach (['is now on 5.2.0', 'already on 5.2.0'] as $output) {
+        Cache::store('file')->forever('esi-response', 'value');
+
+        $this->artisan('seatplus:upgrade', ['--force' => true])->expectsOutputToContain($output)->assertExitCode(0);
+
+        expect(Cache::store('file')->get('esi-response'))->toBeNull();
+    }
 });
 
 it('finishes the upgrade and reports it when the permission cache is unreachable', function () {

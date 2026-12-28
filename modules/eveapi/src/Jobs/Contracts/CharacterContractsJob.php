@@ -44,11 +44,10 @@ final class CharacterContractsJob extends EsiJob
     {
         $contracts = collect();
         $page = 1;
+        $isCachedLoad = true;
         do {
             $response = self::OPERATION_CLASS::execute($esi, $this->characterId, $page);
-            if ($response->isCachedLoad) {
-                return;
-            }
+            $isCachedLoad = $isCachedLoad && $response->isCachedLoad;
 
             foreach ($response->data as $item) {
                 $contracts->push([
@@ -79,33 +78,35 @@ final class CharacterContractsJob extends EsiJob
             $page++;
         } while ($page <= $response->pages);
 
-        $this->persist($contracts);
+        if (! $isCachedLoad) {
+            $this->persist($contracts);
+        }
+
+        // Not skipped, because the character or the items may have been missing in the last run.
+        $this->attachToCharacter($contracts);
         $this->dispatchFollowUpJobs($contracts);
     }
 
     private function persist(Collection $contracts): void
     {
-        // Paging ran outside any transaction; wrap only the write. The upsert and the pivot sync
-        // stay atomic together as they were under the old whole-job transaction.
-        DB::transaction(function () use ($contracts): void {
-            Contract::upsert(
-                $contracts->toArray(),
-                ['contract_id'],
-                [
-                    'acceptor_id', 'assignee_id', 'availability', 'date_expired', 'date_issued',
-                    'for_corporation', 'issuer_corporation_id', 'issuer_id', 'status', 'type',
-                    'buyout', 'collateral', 'date_accepted', 'date_completed', 'days_to_complete',
-                    'price', 'reward', 'end_location_id', 'start_location_id', 'title', 'volume',
-                ]
-            );
+        // Paging ran outside any transaction; wrap only the write.
+        DB::transaction(fn () => $contracts->chunk(1000)->each(fn (Collection $chunk) => Contract::upsert(
+            $chunk->toArray(),
+            ['contract_id'],
+            [
+                'acceptor_id', 'assignee_id', 'availability', 'date_expired', 'date_issued',
+                'for_corporation', 'issuer_corporation_id', 'issuer_id', 'status', 'type',
+                'buyout', 'collateral', 'date_accepted', 'date_completed', 'days_to_complete',
+                'price', 'reward', 'end_location_id', 'start_location_id', 'title', 'volume',
+            ]
+        )));
+    }
 
-            $character = CharacterInfo::find($this->characterId);
-            $contractIds = $contracts->pluck('contract_id')->toArray();
-
-            if ($character) {
-                $character->contracts()->syncWithoutDetaching($contractIds);
-            }
-        });
+    private function attachToCharacter(Collection $contracts): void
+    {
+        CharacterInfo::find($this->characterId)
+            ?->contracts()
+            ->syncWithoutDetaching($contracts->pluck('contract_id')->toArray());
     }
 
     private function dispatchFollowUpJobs(Collection $contracts): void

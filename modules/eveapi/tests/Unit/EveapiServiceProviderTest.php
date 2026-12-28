@@ -10,9 +10,12 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\Middleware\RateLimitedWithRedis;
 use Illuminate\Support\Facades\DB;
 use Laravel\Horizon\Horizon;
+use Laravel\Horizon\ProvisioningPlan;
+use Laravel\Horizon\SupervisorOptions;
 use Seatplus\Auth\Models\User;
 use Seatplus\EsiClient\EsiConfiguration;
 use Seatplus\Eveapi\EveapiServiceProvider;
+use Seatplus\Eveapi\Services\Esi\Cache\EsiCacheStrategy;
 
 it('sets EVE-compliant user agent on boot', function () {
     EsiConfiguration::resetInstance();
@@ -55,6 +58,14 @@ it('leaves the esi-client connection + compatibility date untouched', function (
         ->esiScheme->toBe($defaults->esiScheme)
         ->esiPort->toBe($defaults->esiPort)
         ->compatibilityDate->toBe($defaults->compatibilityDate);
+});
+
+it('caches ESI responses only through the strategy that keeps tokens out', function () {
+    EsiConfiguration::resetInstance();
+
+    new EveapiServiceProvider(app())->boot();
+
+    expect(EsiConfiguration::getInstance()->getCacheMiddleware()->getCacheStorage())->toBeInstanceOf(EsiCacheStrategy::class);
 });
 
 it('tests horizon auth with user', function () {
@@ -119,6 +130,40 @@ it('has limits for character_batch if queue is not high', function () {
 
     assertJobRanSuccessfully($testClass);
     assertJobWasReleased($testClass);
+});
+
+it('gives production one worker for high and shares the others by priority', function (int $workers, int $shared) {
+    config(['eveapi.config.queue.workers' => $workers]);
+    new EveapiServiceProvider(app())->configureHorizon();
+
+    $plan = new ProvisioningPlan('test', config('horizon.environments'), config('horizon.defaults'))->toSupervisorOptions()['production'];
+
+    expect($plan)->toHaveCount(2)
+        ->and($plan['seatplus-high'])
+        ->queue->toBe('high')
+        ->minProcesses->toBe(1)
+        ->maxProcesses->toBe(1)
+        ->and($plan['seatplus-workers'])
+        ->queue->toBe('high,default,low')
+        ->minProcesses->toBe(1)
+        ->maxProcesses->toBe($shared)
+        ->and(collect($plan)->every(fn (SupervisorOptions $options) => ! $options->balancing()))->toBeTrue();
+})->with([
+    'default' => [4, 3],
+    'two workers' => [2, 1],
+    'one worker' => [1, 1],
+]);
+
+it('keeps one supervisor in the local environment', function () {
+    config(['eveapi.config.queue.workers' => 4]);
+    new EveapiServiceProvider(app())->configureHorizon();
+
+    $plan = new ProvisioningPlan('test', config('horizon.environments'), config('horizon.defaults'))->toSupervisorOptions()['local'];
+
+    expect($plan)->toHaveCount(1)
+        ->and($plan['seatplus-workers'])
+        ->queue->toBe('high,default,low')
+        ->maxProcesses->toBe(4);
 });
 
 function assertJobRanSuccessfully($testJob)

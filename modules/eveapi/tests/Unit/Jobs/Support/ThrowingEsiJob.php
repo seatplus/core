@@ -7,11 +7,13 @@ use Seatplus\Eveapi\Jobs\EsiJob;
 
 class ThrowingEsiJob extends EsiJob
 {
-    public static \Throwable $throwable;
+    public static ?\Throwable $throwable = null;
 
     public function executeJob(EsiClient $esi): void
     {
-        throw self::$throwable;
+        if (self::$throwable) {
+            throw self::$throwable;
+        }
     }
 
     public function tags(): array

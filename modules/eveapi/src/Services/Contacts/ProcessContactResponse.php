@@ -50,10 +50,20 @@ class ProcessContactResponse
         $this->upsertContacts($contacts);
         $this->reconcileLabels($contacts);
 
-        CacheCharacterAffiliationIdsService::make()
-            ->queue($contacts->filter(fn (object $contact) => $contact->contact_type === 'character')->pluck('contact_id')->toArray());
-
         return $contacts->pluck('contact_id');
+    }
+
+    public function queueAffiliations(EsiResult $response): void
+    {
+        $characterIds = collect($response->data)
+            ->filter(fn (object $contact) => $contact->contact_type === 'character')
+            ->pluck('contact_id');
+
+        if ($characterIds->isEmpty()) {
+            return;
+        }
+
+        CacheCharacterAffiliationIdsService::make()->queue($characterIds->toArray());
     }
 
     /**

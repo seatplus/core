@@ -32,7 +32,8 @@ final class MailBodyJob extends EsiJob
     public function executeJob(EsiClient $esi): void
     {
         $response = self::OPERATION_CLASS::execute($esi, $this->characterId, $this->mailId);
-        if ($response->isCachedLoad) {
+        // The mail itself may not have been committed yet when the response was cached.
+        if ($response->isCachedLoad && Mail::where('id', $this->mailId)->whereNotNull('body')->exists()) {
             return;
         }
 

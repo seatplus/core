@@ -28,6 +28,7 @@ declare(strict_types=1);
 
 namespace Seatplus\Eveapi\Observers;
 
+use Seatplus\Eveapi\Events\CharacterFirstAffiliated;
 use Seatplus\Eveapi\Exceptions\InvalidContainerDataException;
 use Seatplus\Eveapi\Jobs\Character\CharacterAffiliationJob;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
@@ -44,6 +45,11 @@ class CharacterInfoObserver
     public function created(CharacterInfo $characterInfo): void
     {
         CharacterAffiliationJob::dispatch($characterInfo->character_id)->onQueue('high');
+
+        // Contacts or mails of others can bring the affiliation before the first login.
+        if ($characterInfo->characterAffiliation()->exists() && $characterInfo->refreshToken()->exists()) {
+            event(new CharacterFirstAffiliated($characterInfo->character_id));
+        }
     }
 
     /**
