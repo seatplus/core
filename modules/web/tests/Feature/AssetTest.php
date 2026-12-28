@@ -142,6 +142,63 @@ test('the action text search is case-insensitive', function () {
     expect(assetLocations($this->test_character, ['search' => 'nomatch']))->toHaveCount(0);
 });
 
+function assetIn(int $characterId, string $name, ?int $locationId = null, array $attributes = []): Asset
+{
+    $locationId ??= Location::factory()->for(Station::factory(), 'locatable')->create()->location_id;
+
+    return Asset::factory()->create([
+        'assetable_id' => $characterId,
+        'location_id' => $locationId,
+        'root_location_id' => $locationId,
+        'name' => $name,
+        ...$attributes,
+    ]);
+}
+
+test('the search ignores locations where only a foreign asset matches', function () {
+    $characterId = $this->test_character->character_id;
+    $matching = assetIn($characterId, 'Sodia');
+    $foreignMatch = assetIn($characterId, 'Other');
+
+    foreach ([$foreignMatch->location_id, Asset::ASSET_SAFETY] as $locationId) {
+        assetIn($characterId + 1, 'Foreign', $locationId, ['type_name_normalized' => 'Sodia']);
+    }
+
+    expect(assetLocations($this->test_character, ['search' => 'sodia'])->pluck('location_id')->all())
+        ->toBe([$matching->location_id]);
+});
+
+test('the search does not take matches from another location', function () {
+    $characterId = $this->test_character->character_id;
+    $matching = assetIn($characterId, 'Other', attributes: ['type_name_normalized' => 'Sodia']);
+    assetIn($characterId, 'Other');
+
+    expect(assetLocations($this->test_character, ['search' => 'sodia'])->pluck('location_id')->all())
+        ->toBe([$matching->location_id]);
+});
+
+test('the search finds the locations of every term', function () {
+    $characterId = $this->test_character->character_id;
+    $first = assetIn($characterId, 'Sodia');
+    $second = assetIn($characterId, 'Raven');
+    assetIn($characterId, 'Other');
+
+    expect(assetLocations($this->test_character, ['search' => 'sodia raven'])->pluck('location_id')->all())
+        ->toBe([$first->location_id, $second->location_id]);
+});
+
+test('only_unknown_locations respects the search and the characters', function () {
+    $characterId = $this->test_character->character_id;
+    [$matching, $other, $foreign] = Location::factory()->count(3)->create()->pluck('location_id');
+    assetIn($characterId, 'Sodia', $matching);
+    assetIn($characterId, 'Other', $other);
+    assetIn($characterId + 1, 'Sodia', $foreign);
+    assetIn($characterId, 'Sodia');
+
+    expect(assetLocations($this->test_character, ['only_unknown_locations' => true, 'search' => 'sodia'])->pluck('location_id')->all())
+        ->toBe([$matching]);
+});
+
 test('item() returns the item plus one level of contents as JSON for the modal', function () {
     $container = Asset::factory()->create([
         'assetable_id' => $this->test_character->character_id,
@@ -216,6 +273,20 @@ test('location() returns only the top-level items that match at any depth (filte
         ->assertJsonFragment(['item_id' => 100])   // top-level container that holds the match
         ->assertJsonMissing(['item_id' => 300])    // non-matching top-level excluded
         ->assertJsonPath('meta.total', 1);
+});
+
+test('location() finds no matches from another location', function () {
+    [$characterId, $location] = seedLocationWithNestedMatch($this->test_character);
+    assetIn($characterId, 'Other', attributes: ['type_name_normalized' => 'Raven', 'item_id' => 400, 'root_item_id' => 400]);
+
+    $this->actingAs($this->test_user)
+        ->getJson(route('character.location', [
+            'location_id' => $location->location_id,
+            'character_ids' => [$characterId],
+            'search' => 'raven',
+        ]))
+        ->assertOk()
+        ->assertJsonPath('meta.total', 0);
 });
 
 test('location() returns the location direct children unfiltered', function () {
