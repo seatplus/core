@@ -42,9 +42,13 @@ class CharacterBatchJob implements ShouldBeUnique, ShouldQueue
     use Batchable;
     use Queueable;
 
+    // Unused, but the callbacks of batches started by 5.2.0-rc.4 still read it.
     const int REFRESH_DELAY_MINUTES = 5;
 
     public RefreshToken $refreshToken;
+
+    // Not promoted, because jobs queued by 5.2.0-rc.4 lack it and need the default.
+    public bool $scheduled = false;
 
     private array $batchJobs;
 
@@ -52,15 +56,23 @@ class CharacterBatchJob implements ShouldBeUnique, ShouldQueue
         public int $characterId,
         public $queue = 'default', // @pest-ignore-type
         array $batchJobs = [],
+        // Unused, but the callbacks of batches started by 5.2.0-rc.4 still pass it.
         public bool $reschedule = false,
         public bool $force = false,
+        bool $scheduled = false,
     ) {
+        $this->scheduled = $scheduled;
         $this->refreshToken = RefreshToken::find($this->characterId);
         $this->batchJobs = $batchJobs ?: $this->createBatchJobs();
     }
 
     public function middleware(): array
     {
+        // UpdateCharacter keeps the interval itself, and a dropped job would cost the character its turn.
+        if ($this->scheduled) {
+            return [];
+        }
+
         return [
             new RateLimitedWithRedis('character_batch')->dontRelease(),
         ];
@@ -95,20 +107,12 @@ class CharacterBatchJob implements ShouldBeUnique, ShouldQueue
     {
         $character = $this->refreshToken?->character->name ?? $this->characterId;
         $batchName = sprintf('%s (character) update batch', $character);
-        $characterId = $this->characterId;
-        $queue = $this->queue;
-        $reschedule = $this->reschedule;
 
         return Bus::batch($this->getBatchJobs())
-            ->finally(function (Batch $batch) use ($characterId, $queue, $reschedule) {
+            ->finally(function (Batch $batch) {
                 // @codeCoverageIgnoreStart
                 BatchUpdate::where('batch_id', $batch->id)->update(['finished_at' => now()]);
                 BatchStatistic::where('batch_id', $batch->id)->update(['finished_at' => now()]);
-
-                if ($reschedule) {
-                    CharacterBatchJob::dispatch($characterId, $queue, reschedule: true)
-                        ->delay(now()->addMinutes(self::REFRESH_DELAY_MINUTES));
-                }
                 // @codeCoverageIgnoreEnd
             })
             ->name($batchName)

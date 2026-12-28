@@ -320,6 +320,12 @@ class EveapiServiceProvider extends ServiceProvider
         );
 
         RateLimiter::for(
+            'planned_character_updates',
+            // Per clock minute, because a window of 60 seconds would drop a run that starts slightly early.
+            fn () => Limit::perMinute(1)->by(now()->format('H:i'))
+        );
+
+        RateLimiter::for(
             'character_batch',
             function (object $job) { // @pest-ignore-type
                 $characterId = $job->refreshToken?->character_id;
