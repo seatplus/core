@@ -115,8 +115,8 @@ public function rateLimitGroup(): string
 
 ### Consequences
 - `seatplus/esi-schema` is a required dependency (pulled transitively; `^1.3` at time of writing).
-- `EsiResult::$isCachedLoad` — if `true`, the ESI response came from RFC 7234 cache; `executeJob` should return early without writing to the DB.
-- `EsiResult::$pages` — total pages for paginated endpoints; jobs loop `$page = 1; do { ... } while ($page++ < $response->pages)`.
+- `EsiResult::$isCachedLoad` — if `true`, the ESI response came from RFC 7234 cache; its data is already in the database, so `executeJob` skips the write (see Decision 13).
+- `EsiResult::$pages` — total pages for paginated endpoints; jobs loop `$page = 1; do { ... } while ($page++ < $response->pages)` and skip the write only if every page was cached.
 
 ---
 
@@ -518,3 +518,30 @@ public function definition()
 - The other factories that filled a key with a plain random number use the same idea through the trait `SequentialKey`. Each has its own base, so unrelated rows of two tables do not share an id by chance.
 - The counter is per PHP process. CI shards with `pest --shard=n/3`, each shard a separate job with its own Postgres service, so shards never share a table. A future move to `--parallel` against one shared database would need the worker token folded into the base.
 - Two latent collisions in `seatplus/web` close as a side effect: its `ManualLocationFactory` still draws `location_id` from the same `0–10000` range, which could previously coincide with a factory-built `Location`. No change is required there — `manual_locations` has its own `$table->id()` and `location_id` is a plain column — but the range is worth widening on its own terms.
+
+---
+
+## Decision 13 — ESI responses are cached once their job is done
+
+### Context
+Most ESI responses do not change between two runs. Jobs skip a cached response, so "cached" has to mean "already in the database".
+
+### Decision
+`EsiCacheMiddleware` keeps responses in the cache store `file`. `EsiJob::handle()` runs the job inside `ProcessedResponseStorage::storeWhenProcessed()`, which holds the responses back and stores them only after the job has finished and its transaction is committed.
+
+| Case | Result |
+|------|--------|
+| Exception, `release()` or `fail()` | nothing is stored, the next attempt fetches every page again |
+| Request outside a job, such as in the web interface | reads the cache, never stores |
+| Job run with `dispatchSync()` | reads the cache, never stores |
+| 304, or 5xx with `stale-if-error` | counts as cached |
+
+- `EsiCacheStrategy` removes the access token and the remaining limits before an entry is stored.
+- `seatplus:upgrade` empties the store, because a new version may import more fields. Horizon is stopped at that time.
+- `./seatplus.sh restore` empties it through `seatplus:cache:clear`, because the restored database is older than the cache.
+
+### Consequences
+- Entries with an ETag never expire. Code that deletes imported rows must not rely on the next run to bring them back.
+- Follow-up jobs for missing data must be repeated by `MaintenanceJob`, or run on a cached response too, as in `CharacterContractsJob`, `CorporationBalanceJob` and `ContactBaseJob`.
+- A job that only updates a row written by another job must check on a cached response that the row has the data, as `MailBodyJob` does.
+- An asset belongs to one row, so the old response of a previous owner can take it over and delete it later. `CharacterAssetJob` therefore also compares the number of rows.

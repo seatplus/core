@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Seatplus\Eveapi\Jobs\Contacts;
 
+use Illuminate\Support\Collection;
 use Seatplus\EsiClient\EsiClient;
 use Seatplus\EsiSchema\EsiResult;
 use Seatplus\Eveapi\Jobs\EsiJob;
@@ -17,19 +18,25 @@ abstract class ContactBaseJob extends EsiJob
 
     protected function handleProcessor(ProcessContactLabelsResponse|ProcessContactResponse $processor, EsiClient $esi): void
     {
-        $knownIds = collect();
+        $responses = collect();
         $page = 1;
 
         do {
             $response = $this->fetchPage($esi, $page);
-            if ($response->isCachedLoad) {
-                return;
-            }
-
-            $processedIds = $processor->execute($response);
-            $knownIds->push($processedIds);
+            $responses->push($response);
             $page++;
         } while ($page <= $response->pages);
+
+        if ($processor instanceof ProcessContactResponse) {
+            // Not skipped, because nothing else asks again for an affiliation that is still missing.
+            $responses->each(fn (EsiResult $response) => $processor->queueAffiliations($response));
+        }
+
+        if ($responses->every(fn (EsiResult $response): bool => $response->isCachedLoad)) {
+            return;
+        }
+
+        $knownIds = $responses->map(fn (EsiResult $response): Collection => $processor->execute($response));
 
         $processor->remove_old_entries($knownIds->flatten()->unique()->toArray());
     }

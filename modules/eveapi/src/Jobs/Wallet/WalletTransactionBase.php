@@ -44,7 +44,7 @@ abstract class WalletTransactionBase extends EsiJob
             $fromId = $this->fromId === PHP_INT_MAX ? null : $this->fromId;
             $response = $this->fetchTransactions($esi, $fromId);
 
-            if ($response->isCachedLoad) {
+            if ($response->isCachedLoad && $this->transactions === []) {
                 return;
             }
             if (empty($response->data)) {

@@ -15,6 +15,7 @@ use Laravel\Horizon\SupervisorOptions;
 use Seatplus\Auth\Models\User;
 use Seatplus\EsiClient\EsiConfiguration;
 use Seatplus\Eveapi\EveapiServiceProvider;
+use Seatplus\Eveapi\Services\Esi\Cache\EsiCacheStrategy;
 
 it('sets EVE-compliant user agent on boot', function () {
     EsiConfiguration::resetInstance();
@@ -57,6 +58,14 @@ it('leaves the esi-client connection + compatibility date untouched', function (
         ->esiScheme->toBe($defaults->esiScheme)
         ->esiPort->toBe($defaults->esiPort)
         ->compatibilityDate->toBe($defaults->compatibilityDate);
+});
+
+it('caches ESI responses only through the strategy that keeps tokens out', function () {
+    EsiConfiguration::resetInstance();
+
+    new EveapiServiceProvider(app())->boot();
+
+    expect(EsiConfiguration::getInstance()->getCacheMiddleware()->getCacheStorage())->toBeInstanceOf(EsiCacheStrategy::class);
 });
 
 it('tests horizon auth with user', function () {

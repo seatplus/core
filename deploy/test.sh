@@ -167,6 +167,8 @@ exit(match ($argv[1]) {
     'store-token' => RefreshToken::withoutEvents(fn () => RefreshToken::query()->forceCreate([
         'character_id' => 95725047, 'refresh_token' => 'deploy-test-token', 'scopes' => [],
     ])) ? 0 : 1,
+    'store-esi-response' => Cache::store('file')->forever('esi-response', 'newer than the backup') ? 0 : 1,
+    'has-esi-response' => Cache::store('file')->has('esi-response') ? 0 : 1,
     'read-token' => RefreshToken::query()->find(95725047)?->refresh_token === 'deploy-test-token' ? 0 : 1,
 });
 PHP
@@ -435,9 +437,11 @@ scenario_restore() {
   mv lost.env .env
   restore_from "$backup" || fail 'restore into empty volumes'
   docker compose exec -T postgres createdb --username seatplus seatplus_replaced </dev/null
+  app web store-esi-response || fail 'cannot store an ESI response'
   restore_from "$backup" || fail 'restore after an interrupted one'
   serves "$new"
   app web read-token || fail 'the token is not readable after the restore'
+  if app web has-esi-response; then fail 'the restore keeps ESI responses that are newer than the database'; fi
   [ "$(sql 'select count(*) from refresh_tokens where refresh_token like '"'%deploy-test%'")" = 0 ] || fail 'the token is not encrypted'
   pass 'after all volumes are gone, restore brings back data and encrypted tokens'
 
