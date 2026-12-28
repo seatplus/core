@@ -174,7 +174,7 @@ ESI uses a floating token bucket **per rate-limit group**, and the quota differs
 > **Denominator must be the real quota.** An earlier version hardcoded `1800` as the limit for every group, so a `char-wallet` bucket at `147/150` (98% full — plenty) looked like `147/1800` (8% — under the 10% cutoff) and got throttled forever. Tier 1 now reads the **real static quota** from the endpoint's esi-schema class (`RATE_LIMIT_MAX_TOKENS` / `RATE_LIMIT_WINDOW`, threaded through `EsiJob::rateLimitMaxTokens()` / `rateLimitWindowSeconds()` → `RecordingEsiClient::setContext()`), falling back to the live `X-Ratelimit-Limit` header when the response carries one.
 
 ### Decision
-Two middleware layers run on every `EsiJob`, after `FailAfterDeadline` (`ResolveUniverseStructureByIdJob` has no deadline, because it only runs with `dispatchSync()`):
+Two middleware layers run on every `EsiJob`, after `FailAfterDeadline`. A job that overrides `middleware()` must keep `FailAfterDeadline` first (enforced by `FailAfterDeadlineTest`):
 
 **Deadline — `FailAfterDeadline`** fails a job more than 30 minutes after its **first start**:
 - Waiting for a worker before the first start does not count. A `release()` does not restart the deadline, so waiting after it counts.

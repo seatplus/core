@@ -1,5 +1,6 @@
 <?php
 
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Artisan;
@@ -10,6 +11,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Redis;
 use Seatplus\EsiClient\EsiClient;
 use Seatplus\Eveapi\Jobs\EsiJob;
+use Seatplus\Eveapi\Jobs\Universe\ResolveUniverseStructureByIdJob;
 use Seatplus\Eveapi\Tests\Support\FakeEsi;
 
 beforeEach(function () {
@@ -140,6 +142,21 @@ it('ends a job whose worker is killed every time', function () {
 
     expect(WaitingJob::$runs)->toBe(0)
         ->and($this->failures)->toHaveCount(1);
+});
+
+it('ends a structure job although its throttle catches every error', function () {
+    FakeEsi::answerWith(fn () => new Response(403, [], '{"error":"Forbidden"}'));
+    ResolveUniverseStructureByIdJob::dispatch(testCharacter()->character_id, 1_000_000_000_001);
+
+    workOnce();
+    expect(FakeEsi::$requests)->toBe(1)
+        ->and($this->failures)->toBeEmpty();
+
+    $this->travel(31)->minutes();
+    workOnce();
+
+    expect(FakeEsi::$requests)->toBe(1)
+        ->and($this->failures)->toBe(['The job was not done 30 minutes after its first start.']);
 });
 
 it('runs a job that an older version queued', function () {
