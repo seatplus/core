@@ -64,6 +64,22 @@ it('stores a page with new and known ids and stops there', function () {
         ->and(WalletTransaction::pluck('transaction_id')->sort()->values()->all())->toBe([100, 101, 102, 103, 104]);
 });
 
+it('stores nothing when a later page fails', function () {
+    $page = makeEsiRawResponse(makeEsiResult([
+        (object) WalletTransaction::factory()->make(['transaction_id' => 100])->toArray(),
+    ]));
+
+    $esi = Mockery::mock(EsiClient::class);
+    $esi->shouldReceive('withToken')->andReturnSelf();
+    $esi->shouldReceive('assertScope')->andReturnNull();
+    $esi->shouldReceive('invoke')->once()->ordered()->andReturn($page);
+    $esi->shouldReceive('invoke')->once()->ordered()->andThrow(new RuntimeException('page 2 failed'));
+
+    expect(fn () => new CharacterWalletTransactionJob(testCharacter()->character_id)->executeJob($esi))
+        ->toThrow(RuntimeException::class, 'page 2 failed')
+        ->and(WalletTransaction::count())->toBe(0);
+});
+
 it('stops when a page repeats the previous one', function () {
     $fromIds = runWalletTransactionJob(
         new CharacterWalletTransactionJob(testCharacter()->character_id),
