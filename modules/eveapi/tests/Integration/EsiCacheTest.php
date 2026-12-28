@@ -9,11 +9,13 @@ use Illuminate\Support\Facades\Redis;
 use Psr\Http\Message\RequestInterface;
 use Seatplus\EsiClient\EsiClient;
 use Seatplus\Eveapi\Jobs\Assets\CharacterAssetJob;
+use Seatplus\Eveapi\Jobs\Character\CharacterAffiliationJob;
 use Seatplus\Eveapi\Jobs\Contacts\CharacterContactJob;
 use Seatplus\Eveapi\Jobs\Contracts\CharacterContractItemsJob;
 use Seatplus\Eveapi\Jobs\Contracts\CharacterContractsJob;
 use Seatplus\Eveapi\Jobs\Corporation\CorporationInfoJob;
 use Seatplus\Eveapi\Jobs\EsiJob;
+use Seatplus\Eveapi\Jobs\Mail\MailBodyJob;
 use Seatplus\Eveapi\Jobs\Wallet\CharacterWalletJournalJob;
 use Seatplus\Eveapi\Jobs\Wallet\CharacterWalletTransactionJob;
 use Seatplus\Eveapi\Jobs\Wallet\CorporationBalanceJob;
@@ -25,6 +27,7 @@ use Seatplus\Eveapi\Models\Character\CharacterRole;
 use Seatplus\Eveapi\Models\Contacts\Contact;
 use Seatplus\Eveapi\Models\Contracts\Contract;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
+use Seatplus\Eveapi\Models\Mail\Mail;
 use Seatplus\Eveapi\Models\RefreshToken;
 use Seatplus\Eveapi\Models\Wallet\WalletJournal;
 use Seatplus\Eveapi\Models\Wallet\WalletTransaction;
@@ -332,4 +335,25 @@ it('looks up the affiliations of unchanged contacts', function () {
     runEsiJob(new CharacterContactJob(testCharacter()->character_id));
 
     expect(CacheCharacterAffiliationIdsService::make()->retrieve()->all())->toBe([1001]);
+});
+
+it('stores a mail body that arrived before its mail was committed', function () {
+    FakeEsi::answerWith(fn () => FakeEsi::json(['body' => 'Fly safe']));
+    runEsiJob(new MailBodyJob(testCharacter()->character_id, 7));
+    Mail::factory()->create(['id' => 7, 'body' => null]);
+
+    runEsiJob(new MailBodyJob(testCharacter()->character_id, 7));
+
+    expect(Mail::find(7)->body)->toBe('Fly safe');
+});
+
+it('never answers a POST from the cache', function () {
+    FakeEsi::answerWith(fn () => FakeEsi::json([], ['Cache-Control' => 'public, max-age=3600']));
+    $job = new CharacterAffiliationJob(testCharacter()->character_id);
+
+    runEsiJob($job);
+    runEsiJob($job);
+
+    expect(FakeEsi::$requests)->toBe(2)
+        ->and(FakeEsi::cachedFiles())->toBe('');
 });

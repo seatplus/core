@@ -553,4 +553,5 @@ Most ESI responses do not change between two runs. Jobs skip a cached response, 
 ### Consequences
 - Entries with an ETag never expire. Code that deletes imported rows must not rely on the next run to bring them back.
 - Follow-up jobs for missing data must be repeated by `MaintenanceJob`, or run on a cached response too, as in `CharacterContractsJob`, `CorporationBalanceJob` and `ContactBaseJob`.
+- A job that only updates a row written by another job must check on a cached response that the row has the data, as `MailBodyJob` does.
 - An asset belongs to one row, so the old response of a previous owner can take it over and delete it later. `CharacterAssetJob` therefore also compares the number of rows.
