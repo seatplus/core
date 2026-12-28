@@ -165,7 +165,7 @@ it('queues a login that arrives while the sync of the same user runs', function 
     app()->forgetInstance('queue');
     app()->forgetInstance('cache.store');
     Queue::clearResolvedInstance('queue');
-    Queue::clear('user-role-sync');
+    $this->artisan('queue:clear', ['connection' => 'redis', '--queue' => 'user-role-sync', '--force' => true]);
     roleOfType(RoleType::MANUAL);
     $has_logged_in = false;
     Role::retrieved(function () use (&$has_logged_in): void {
