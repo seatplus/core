@@ -35,8 +35,8 @@ class AutomaticRoleService extends AbstractRoleService implements RoleServiceInt
     {
         // open-to-all roles assign every user; Doomheim yields no character ids to match on
         $users = $this->isOpenToAll()
-            ? User::query()->get()
-            : User::query()
+            ? $this->users()->get()
+            : $this->users()
                 ->whereHas('characters', fn (Builder $query) => $query->whereIn('character_infos.character_id', $this->getAssignedCharacterIds()))
                 ->get();
 

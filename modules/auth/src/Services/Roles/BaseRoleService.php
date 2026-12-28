@@ -77,6 +77,11 @@ class BaseRoleService
         $this->getTypeService()->handleMembers();
     }
 
+    public function handleMember(User $user): void
+    {
+        $this->getTypeService()->handleMember($user);
+    }
+
     public function canView(User $user): bool
     {
         return $this->getTypeService()->canView($user);

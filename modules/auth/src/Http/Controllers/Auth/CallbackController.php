@@ -9,7 +9,7 @@ use Laravel\Socialite\Contracts\Factory as Socialite;
 use Seatplus\Auth\Containers\EveUser;
 use Seatplus\Auth\Http\Actions\Sso\FindOrCreateUserAction;
 use Seatplus\Auth\Http\Actions\Sso\UpdateRefreshTokenAction;
-use Seatplus\Auth\Jobs\RoleMemberSync;
+use Seatplus\Auth\Jobs\UserRoleSync;
 use Seatplus\Auth\Services\AuthenticationService;
 use SocialiteProviders\Manager\OAuth2\User as SocialiteUser;
 
@@ -76,7 +76,7 @@ class CallbackController
 
         $this->authenticationService->flashMessage('success', 'Character added/updated successfully');
 
-        RoleMemberSync::dispatch()->onQueue('high');
+        UserRoleSync::dispatch($user)->onQueue('high');
 
         return $isAddCharacter ? redirect('/') : redirect()->intended();
     }
