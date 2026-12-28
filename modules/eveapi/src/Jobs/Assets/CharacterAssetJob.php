@@ -49,11 +49,10 @@ final class CharacterAssetJob extends EsiJob
     public function executeJob(EsiClient $esi): void
     {
         $page = 1;
+        $isCachedLoad = true;
         do {
             $response = self::OPERATION_CLASS::execute($esi, $this->characterId, $page);
-            if ($response->isCachedLoad) {
-                return;
-            }
+            $isCachedLoad = $isCachedLoad && $response->isCachedLoad;
 
             foreach ($response->data as $asset) {
                 $this->assets->push([
@@ -71,6 +70,10 @@ final class CharacterAssetJob extends EsiJob
             }
             $page++;
         } while ($page <= $response->pages);
+
+        if ($isCachedLoad && $this->hasStoredAllAssets()) {
+            return;
+        }
 
         // Resolve the top-level location/item each asset sits in from the in-memory set (no extra
         // query) and write them in the same upsert, so both roots land in one write.
@@ -104,6 +107,12 @@ final class CharacterAssetJob extends EsiJob
         if (app()->bound('queue.worker')) {
             app('queue.worker')->shouldQuit = true;
         }
+    }
+
+    // The import of a previous owner can take over an asset and delete it afterwards.
+    private function hasStoredAllAssets(): bool
+    {
+        return Asset::query()->where('assetable_id', $this->characterId)->count() === $this->assets->count();
     }
 
     private function resolveUnknownLocations(): void

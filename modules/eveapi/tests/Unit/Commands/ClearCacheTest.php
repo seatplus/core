@@ -114,6 +114,14 @@ it('resets everything of this installation in Redis', function () {
     }
 });
 
+it('removes the cached ESI responses, which a restored database may not contain', function () {
+    Cache::store('file')->forever('esi-response', 'value');
+
+    $this->artisan('seatplus:cache:clear', ['--force' => true])->assertSuccessful();
+
+    expect(Cache::store('file')->get('esi-response'))->toBeNull();
+});
+
 it('removes waiting, delayed and running jobs from every queue', function () {
     useRedisQueue();
     $queue = Queue::connection('redis');

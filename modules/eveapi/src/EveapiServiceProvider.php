@@ -72,6 +72,8 @@ use Seatplus\Eveapi\Observers\TypeObserver;
 use Seatplus\Eveapi\Services\Cache\PrefixedRedisStore;
 use Seatplus\Eveapi\Services\Character\RefreshCharacterAffiliationsService;
 use Seatplus\Eveapi\Services\Esi\AccessTokenProvider;
+use Seatplus\Eveapi\Services\Esi\Cache\EsiCacheMiddleware;
+use Seatplus\Eveapi\Services\Esi\Cache\ProcessedResponseStorage;
 use Seatplus\Eveapi\Services\Esi\RecordingEsiClient;
 use Seatplus\Eveapi\Services\Jobs\DeadBatchesService;
 use Seatplus\Eveapi\Services\SeatplusVersion;
@@ -97,6 +99,8 @@ class EveapiServiceProvider extends ServiceProvider
         $esiConfiguration->logger = config('eveapi.config.esi-client.logger');
         $esiConfiguration->logfileLocation = config('eveapi.config.esi-client.logfile_location');
         $esiConfiguration->loggerLevel = config('eveapi.config.esi-client.logger_level');
+
+        $esiConfiguration->cacheMiddleware = EsiCacheMiddleware::class;
 
         Model::preventLazyLoading(! app()->isProduction());
 
@@ -143,6 +147,8 @@ class EveapiServiceProvider extends ServiceProvider
         // EsiJob::handle() is type-hinted as EsiClient; this binding transparently injects
         // RecordingEsiClient without touching any of the leaf job implementations.
         $this->app->bind(EsiClient::class, RecordingEsiClient::class);
+
+        $this->app->singleton(ProcessedResponseStorage::class);
 
         // A refresh sends two requests, and both must end before AccessTokenCache's lock expires.
         $this->app->when(AccessTokenProvider::class)

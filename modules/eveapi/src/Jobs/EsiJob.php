@@ -46,6 +46,7 @@ use Seatplus\Eveapi\Exceptions\UndecryptableRefreshTokenException;
 use Seatplus\Eveapi\Jobs\Middleware\EsiProactiveRateLimitMiddleware;
 use Seatplus\Eveapi\Models\RefreshToken;
 use Seatplus\Eveapi\Services\Esi\AccessTokenProvider;
+use Seatplus\Eveapi\Services\Esi\Cache\ProcessedResponseStorage;
 use Seatplus\Eveapi\Services\Esi\InvalidTokenThrottleService;
 use Seatplus\Eveapi\Services\Esi\RecordingEsiClient;
 use Throwable;
@@ -124,6 +125,16 @@ abstract class EsiJob implements ShouldBeUnique, ShouldQueue
         return $this->job instanceof SyncJob;
     }
 
+    private function hasProcessedItsResponses(): bool
+    {
+        // The web container of the previous version still runs such jobs while seatplus:upgrade empties the cache.
+        if ($this->runsSynchronously()) {
+            return false;
+        }
+
+        return ! $this->job?->isReleased() && ! $this->job?->hasFailed();
+    }
+
     /**
      * Fully-qualified class name of the primary ESI operation this job calls.
      * Used to derive the rate-limit group (RATE_LIMIT_GROUP constant on the operation class).
@@ -163,11 +174,15 @@ abstract class EsiJob implements ShouldBeUnique, ShouldQueue
                 );
             }
 
-            if ($this->wrapExecuteJobInTransaction()) {
-                DB::transaction(fn () => $this->executeJob($esi));
-            } else {
-                $this->executeJob($esi);
-            }
+            app(ProcessedResponseStorage::class)->storeWhenProcessed(function () use ($esi): bool {
+                if ($this->wrapExecuteJobInTransaction()) {
+                    DB::transaction(fn () => $this->executeJob($esi));
+                } else {
+                    $this->executeJob($esi);
+                }
+
+                return $this->hasProcessedItsResponses();
+            });
         } catch (EsiRateLimitedException|EsiErrorLimitedException $e) {
             $this->release($e->retryAfter);
         } catch (LockTimeoutException) {

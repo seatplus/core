@@ -125,12 +125,15 @@ public function getRefreshToken(): RefreshToken
 
 ```php
 $page = 1;
+$isCachedLoad = true;
 do {
     $response = self::OPERATION_CLASS::execute($esi, $this->character_id, $page);
-    if ($response->isCachedLoad) { return; }
+    $isCachedLoad = $isCachedLoad && $response->isCachedLoad;
     // ... collect $response->data ...
     $page++;
 } while ($page <= $response->pages);
+
+if ($isCachedLoad) { return; }
 ```
 
 ### Eloquent Models for EVE Data

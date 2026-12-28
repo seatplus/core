@@ -45,11 +45,10 @@ abstract class WalletJournalBase extends EsiJob
     public function executeJob(EsiClient $esi): void
     {
         $page = 1;
+        $isCachedLoad = true;
         do {
             $response = $this->fetchPage($esi, $page);
-            if ($response->isCachedLoad) {
-                return;
-            }
+            $isCachedLoad = $isCachedLoad && $response->isCachedLoad;
 
             foreach ($response->data as $item) {
                 $this->journalEntries[] = [
@@ -74,6 +73,10 @@ abstract class WalletJournalBase extends EsiJob
 
             $page++;
         } while ($page <= $response->pages);
+
+        if ($isCachedLoad) {
+            return;
+        }
 
         // Paging ran outside any transaction; wrap only the final write.
         DB::transaction(fn () => collect($this->journalEntries)
