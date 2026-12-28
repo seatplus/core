@@ -114,6 +114,10 @@ docker image inspect --format '{{json .Config.Env}}' "$image" >>"$work/history"
 if grep -Eq 'base64:[A-Za-z0-9+/]{20}|APP_KEY=[^"]' "$work/history"; then fail 'a key is in the image history'; fi
 pass 'no key in the history or environment'
 
+docker run --rm --label "$name" "$image" tar -c -C deploy . | tar -x -C "$work"
+for file in compose.yaml seatplus.sh known.sha256; do cmp "deploy/$file" "$work/$file" || fail "$file in the image"; done
+pass 'the image brings compose.yaml and seatplus.sh'
+
 section 'Refuses to start'
 
 refuses() {

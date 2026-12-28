@@ -91,6 +91,13 @@ jobs:
         with:
           args: hadolint docker/Dockerfile
       - run: shellcheck --external-sources scripts/*.sh scripts/*/*.sh docker/smoke.sh deploy/*.sh docker/rootfs/usr/local/bin/*
+      # Without its checksum, update would take an untouched file for one that the operator changed.
+      - working-directory: deploy
+        run: |
+          for file in compose.yaml seatplus.sh; do
+            line="$(sha256sum "$file")"
+            grep -qxF "$line" known.sha256 || { echo "::error::Add this line to deploy/known.sha256: $line"; exit 1; }
+          done
       - run: scripts/orca-vm/worktree-env.test.sh
       - run: scripts/ci/image-tags.test.sh
       - run: scripts/check-plugin-constraint.sh

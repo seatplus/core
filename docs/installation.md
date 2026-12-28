@@ -14,13 +14,12 @@ You need:
    ```bash
    mkdir seatplus && cd seatplus
    release=https://github.com/seatplus/core/releases/latest/download
-   for file in compose.yaml Caddyfile seatplus.sh; do curl -fsSLO "$release/$file"; done
+   for file in compose.yaml seatplus.sh; do curl -fsSLO "$release/$file"; done
    curl -fsSL -o .env.example "$release/env.example"
    chmod 755 seatplus.sh
-   chmod 644 Caddyfile
    ```
 
-   Until 5.2.0 is released, use `release=https://github.com/seatplus/core/releases/download/5.2.0-rc.4`. After the
+   Until 5.2.0 is released, use `release=https://github.com/seatplus/core/releases/download/5.2.0-rc.5`. After the
    release, set `SEATPLUS_IMAGE=ghcr.io/seatplus/seatplus:5` in `.env` to get updates.
 
 2. Create `.env` with new secrets:
@@ -85,11 +84,15 @@ prints.
 `SEATPLUS_IMAGE` in `.env` selects the version: `:5` follows every 5.x release, and `:5.2.0` stays on 5.2.0.
 
 You can also update the whole stack with Dockhand or with `docker compose pull && docker compose up -d`. Neither
-creates a backup. If the database upgrade fails, Seatplus stays down until you set the old version in `SEATPLUS_IMAGE` and
-run `docker compose up -d`.
+creates a backup or updates `compose.yaml` and `seatplus.sh`. If the database upgrade fails, Seatplus stays down until
+you set the old version in `SEATPLUS_IMAGE` and run `docker compose up -d`.
 
-If the release notes mention `compose.yaml`, `Caddyfile` or `seatplus.sh`, first repeat step 1 in the same directory,
-without the `mkdir` line.
+`update` also replaces `compose.yaml` and `seatplus.sh` with the files of the new version. It never changes `.env`. Put
+your own settings for Compose into `compose.override.yaml`, which stays as it is. If you changed `compose.yaml` itself,
+`update` keeps your file and saves the new one as `compose.yaml.new`.
+
+Release candidates up to 5.2.0-rc.4 cannot do this yet. There, first repeat step 1 in the same directory, without the
+`mkdir` line.
 
 ## Backup and restore
 
@@ -98,8 +101,8 @@ without the `mkdir` line.
 ./seatplus.sh restore backups/20270101T120000Z-5.2.0
 ```
 
-`backup` writes the database to `backups/`. Copy the backups to another server. A backup does not contain `APP_KEY`, and
-the EVE tokens in the backup are useless without the key.
+`backup` writes the database, `compose.yaml` and `seatplus.sh` to `backups/`. Copy the backups to another server. A
+backup does not contain `APP_KEY`, and the EVE tokens in the backup are useless without the key.
 
 `restore` replaces the whole database after you confirm. On a new server, first do steps 1 to 4 with your copy of
 `APP_KEY`.

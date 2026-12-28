@@ -8,6 +8,7 @@ set -euo pipefail
 set -m
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+repo="$PWD"
 
 scenarios=(install interrupted failed_upgrade upgrade single_container restore proxy)
 released="${2:-}"
@@ -63,7 +64,7 @@ new="${BASH_REMATCH[1]}.$((BASH_REMATCH[2] + 1)).0"
 
 docker run --detach --name "$prefix-registry" --publish 127.0.0.1::5000 registry:3 >/dev/null
 repository="$(docker port "$prefix-registry" 5000/tcp)/seatplus"
-images+=("$repository:$old" "$repository:$new")
+images+=("$repository:$old" "$repository:$new" "$repository:needs-setting")
 
 docker tag "$image" "$repository:$old"
 docker build --quiet --tag "$repository:$new" - >/dev/null <<DOCKERFILE
@@ -85,13 +86,21 @@ return new class extends Illuminate\Database\Migrations\Migration
     }
 };
 PHP
-RUN chmod 644 database/migrations/2099_01_01_000000_deploy_test.php
+RUN chmod 644 database/migrations/2099_01_01_000000_deploy_test.php \
+  && echo '# deploy test' | tee -a deploy/compose.yaml >>deploy/seatplus.sh
 USER www-data
 LABEL org.opencontainers.image.version=$new
+DOCKERFILE
+docker build --quiet --tag "$repository:needs-setting" - >/dev/null <<DOCKERFILE
+FROM $repository:$new
+USER root
+RUN sed -i 's/^  APP_NAME: .*/  APP_NAME: \${DEPLOY_TEST:?is missing in .env}/' deploy/compose.yaml
+USER www-data
 DOCKERFILE
 
 docker push --quiet "$repository:$old" >/dev/null
 docker push --quiet "$repository:$new" >/dev/null
+docker push --quiet "$repository:needs-setting" >/dev/null
 
 # "floating" is a tag that moves to a newer image, as 5 does in the real registry.
 publish() {
@@ -163,6 +172,8 @@ exit(match ($argv[1]) {
 PHP
   docker compose exec -T "$role" php /tmp/deploy-test.php "$@" </dev/null
 }
+has_old_files() { cmp --silent compose.yaml "$repo/deploy/compose.yaml" && cmp --silent seatplus.sh "$repo/deploy/seatplus.sh"; }
+has_new_files() { [ "$(tail -qn 1 compose.yaml seatplus.sh | grep -cx '# deploy test')" = 2 ]; }
 restore_from() { ./seatplus.sh restore "$1" <<<restore >output 2>&1; }
 wait_until() {
   local description="$1" seconds="$2" i
@@ -266,7 +277,10 @@ scenario_interrupted() {
   start "$repository:$old"
   must ./seatplus.sh backup
   backup="$(sed -n 's/^Backup of .*: //p' output)"
+  set_env SEATPLUS_IMAGE "$repository:$new"
   hang_up_while_stopping update
+  has_old_files || fail 'an interrupted update leaves the new files'
+  set_env SEATPLUS_IMAGE "$repository:$old"
   pass 'Horizon runs again after an interrupted update'
   hang_up_while_stopping restore "$backup"
   app web read-token || fail 'the token is lost'
@@ -294,6 +308,7 @@ scenario_failed_upgrade() {
   wait_until 'Horizon does not run again' 60 sh -c "docker compose ps horizon | grep -q '(healthy)'"
   wait_until 'the scheduler does not run again' 60 sh -c "docker compose ps scheduler | grep -q '(healthy)'"
   serves "$old"
+  has_old_files || fail 'a failed update leaves the new files'
   pass "seatplus.sh update leaves the web container of $old serving"
 
   if run docker compose up --detach; then fail 'up succeeds with a failing migration'; fi
@@ -313,8 +328,16 @@ scenario_failed_upgrade() {
 }
 
 scenario_upgrade() {
-  local backup rollback_image
+  local backup rollback_image horizon_started
   start "$repository:$old"
+  horizon_started="$(docker inspect --format '{{.State.StartedAt}}' "$(container horizon)")"
+  set_env SEATPLUS_IMAGE "$repository:needs-setting"
+  if run ./seatplus.sh update; then fail 'update succeeds without a new setting'; fi
+  says 'DEPLOY_TEST is missing in .env'
+  has_old_files || fail 'update keeps files that need a new setting'
+  [ "$(docker inspect --format '{{.State.StartedAt}}' "$(container horizon)")" = "$horizon_started" ] || fail 'Horizon was stopped'
+  pass 'update names a new setting before it stops anything'
+
   set_env SEATPLUS_IMAGE "$repository:$new"
   rollback_image="$(docker image inspect --format '{{index .RepoDigests 0}}' "$repository:$old")"
   must ./seatplus.sh update
@@ -323,6 +346,9 @@ scenario_upgrade() {
   app web read-token || fail 'the token is lost'
   backup="$(sed -n 's/^Backup of .*: //p' output)"
   pass 'the upgrade runs the migration and keeps the data'
+  has_new_files || fail 'update does not bring the new files'
+  [ "$(stat -c %a compose.yaml seatplus.sh | tr '\n' ' ')" = '644 755 ' ] || fail 'the new files have wrong permissions'
+  pass 'the upgrade brings compose.yaml and seatplus.sh'
 
   set_env SEATPLUS_IMAGE "$repository:$old"
   if run ./seatplus.sh update; then fail 'a downgrade succeeds'; fi
@@ -331,6 +357,8 @@ scenario_upgrade() {
   pass "a downgrade is refused while $new keeps serving"
 
   set_env SEATPLUS_IMAGE "$rollback_image"
+  cp "$backup/compose.yaml" "$backup/seatplus.sh" .
+  has_old_files || fail 'the backup does not contain the old files'
   restore_from "$backup" || fail 'rollback to the old version'
   serves "$old"
   app web read-token || fail 'the token is not readable after the rollback'
@@ -365,6 +393,14 @@ YAML
   says 'The database does not match the image'
   pass 'web is unhealthy, /up returns 500 and doctor explains it'
   note "without the Caddy profile, /login still returns $(status /login)"
+
+  echo '# own change' >>compose.yaml
+  must ./seatplus.sh update
+  serves "$new"
+  says 'You changed compose.yaml'
+  [ "$(tail -n 1 compose.yaml)" = '# own change' ] || fail 'update overwrites a changed compose.yaml'
+  [ "$(tail -n 1 compose.yaml.new)" = '# deploy test' ] || fail 'compose.yaml.new is not the new version'
+  pass 'update keeps a changed compose.yaml and saves the new one next to it'
 }
 
 scenario_restore() {
@@ -462,7 +498,7 @@ prepare() {
   export COMPOSE_PROJECT_NAME="$prefix-$1"
   floating="$repository:$1"
   mkdir "$work/$1"
-  cp deploy/compose.yaml deploy/Caddyfile deploy/.env.example deploy/seatplus.sh "$work/$1/"
+  cp deploy/compose.yaml deploy/.env.example deploy/seatplus.sh "$work/$1/"
   cd "$work/$1"
 }
 

@@ -6,7 +6,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 version="$1" directory="$2"
 
 mkdir -p "$directory"
-cp deploy/compose.yaml deploy/Caddyfile deploy/seatplus.sh "$directory/"
+cp deploy/compose.yaml deploy/seatplus.sh "$directory/"
 
 # GitHub renames an asset that starts with a dot.
 example="$directory/env.example"
