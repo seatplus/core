@@ -345,6 +345,11 @@ it('stores a mail body that arrived before its mail was committed', function () 
     runEsiJob(new MailBodyJob(testCharacter()->character_id, 7));
 
     expect(Mail::find(7)->body)->toBe('Fly safe');
+
+    Mail::whereKey(7)->update(['body' => 'Untouched']);
+    runEsiJob(new MailBodyJob(testCharacter()->character_id, 7));
+
+    expect(Mail::find(7)->body)->toBe('Untouched');
 });
 
 it('never answers a POST from the cache', function () {
