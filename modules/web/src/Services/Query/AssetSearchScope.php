@@ -30,20 +30,15 @@ class AssetSearchScope
 
     private function handleBuilder(Builder $query): bool
     {
-        $query->when($this->search_query, function (Builder $query) {
+        $query->where(function (Builder $query) {
             collect(str_getcsv($this->search_query, ' ', '"'))->filter()
-                ->each(function (string $term) use ($query) {
-                    $term = $term.'%';
-
-                    // ilike: the *_normalized columns preserve the source casing (regexp_replace
-                    // strips only non-alphanumerics, e.g. "SodiaTradealinassIbis"), so a
-                    // case-sensitive `like` would never match a lower-cased search term. This
-                    // mirrors handleAsset(), which lower-cases both sides.
-                    $query->where('name_normalized', 'ilike', $term)
-                        ->orWhere('type_name_normalized', 'ilike', $term)
-                        ->orWhere('group_name_normalized', 'ilike', $term)
-                        ->orWhere('category_name_normalized', 'ilike', $term);
-                });
+                // ilike, because the *_normalized columns keep the casing of the source.
+                ->each(fn (string $term) => $query->orWhereAny([
+                    'name_normalized',
+                    'type_name_normalized',
+                    'group_name_normalized',
+                    'category_name_normalized',
+                ], 'ilike', $term.'%'));
         });
 
         return true;

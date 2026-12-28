@@ -32,6 +32,8 @@ abstract class AbstractRoleService implements RoleServiceInterface
      */
     public const int EVERYONE_CORPORATION_ID = 1_000_001;
 
+    private ?User $only_user = null;
+
     public function __construct(
         protected Role $role,
         private readonly IsUserCompliantService $isUserCompliantService = new IsUserCompliantService(false),
@@ -79,7 +81,7 @@ abstract class AbstractRoleService implements RoleServiceInterface
 
     private function revokeTheRolesFromUsersThatAreNotInMembers(\Illuminate\Support\Collection $member_ids): void
     {
-        User::query()
+        $this->users()
             ->with('roles')
             ->whereHas('roles', fn (Builder $query) => $query->where('id', $this->role->id))
             ->whereNotIn('id', $member_ids)
@@ -91,15 +93,14 @@ abstract class AbstractRoleService implements RoleServiceInterface
 
     private function getActiveMembers(): \Illuminate\Support\Collection
     {
-        return $this->role->roleMemberships()
-            ->where('entity_type', User::class)
+        return $this->userMemberships()
             ->where('status', RoleMembershipStatus::ACTIVE)
             ->pluck('entity_id');
     }
 
     private function assignTheRolesToUsersThatAreInMembers(\Illuminate\Support\Collection $member_ids): void
     {
-        User::query()
+        $this->users()
             ->with('roles')
             ->whereDoesntHave('roles', fn (Builder $query) => $query->where('id', $this->role->id))
             ->whereIn('id', $member_ids)
@@ -190,9 +191,7 @@ abstract class AbstractRoleService implements RoleServiceInterface
     protected function getUnassignedMembers(): Collection
     {
 
-        $members = RoleMembership::query()
-            ->where('role_id', $this->role->id)
-            ->where('entity_type', User::class);
+        $members = $this->userMemberships();
 
         // open-to-all roles never remove anyone based on criteria
         if ($this->isOpenToAll()) {
@@ -248,6 +247,29 @@ abstract class AbstractRoleService implements RoleServiceInterface
         $this->assignTheRolesToUsersThatAreInMembers($member_ids);
     }
 
+    public function handleMember(User $user): void
+    {
+        $service = clone $this;
+        $service->only_user = $user;
+
+        $service->handleMembers();
+    }
+
+    /** @return Builder<User> */
+    protected function users(): Builder
+    {
+        return User::query()->when($this->only_user, fn (Builder $query, User $user) => $query->whereKey($user->id));
+    }
+
+    /** @return Builder<RoleMembership> */
+    private function userMemberships(): Builder
+    {
+        return RoleMembership::query()
+            ->where('role_id', $this->role->id)
+            ->where('entity_type', User::class)
+            ->when($this->only_user, fn (Builder $query, User $user) => $query->where('entity_id', $user->id));
+    }
+
     protected function isUserCompliant(User $user): bool
     {
         return $this->isUserCompliantService->check($user);
@@ -272,9 +294,7 @@ abstract class AbstractRoleService implements RoleServiceInterface
 
     public function updateMemberStatusBasedOnUserCompliance(): void
     {
-        RoleMembership::query()
-            ->where('role_id', $this->role->id)
-            ->where('entity_type', User::class)
+        $this->userMemberships()
             ->whereIn('status', [RoleMembershipStatus::ACTIVE->value, RoleMembershipStatus::INACTIVE->value])
             ->with('entity')
             ->get()

@@ -31,6 +31,7 @@ namespace Seatplus\Auth\Http\Actions\Sso;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Seatplus\Auth\Containers\EveUser;
+use Seatplus\Auth\Jobs\UserRoleSync;
 use Seatplus\Auth\Models\CharacterUser;
 use Seatplus\Auth\Models\User;
 
@@ -126,6 +127,8 @@ class FindOrCreateUserAction
         if ($previous_owner->id !== auth()->id()) {
             // Read again after the delete, which waits for a parallel transfer from the same account.
             $previous_owner->refresh()->releaseCharacter($this->eve_user->character_id);
+            // The sync of the login covers only the new owner.
+            DB::afterCommit(fn () => UserRoleSync::dispatch($previous_owner)->onQueue('high'));
         }
 
         // reset found character_user

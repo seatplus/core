@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Rector\Config\RectorConfig;
+use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
 use Rector\Set\ValueObject\LevelSetList;
 use RectorLaravel\Rector\Class_\TablePropertyToTableAttributeRector;
 use RectorLaravel\Set\LaravelLevelSetList;
@@ -14,6 +15,8 @@ return RectorConfig::configure()
     ])
     ->withSkip([
         TablePropertyToTableAttributeRector::class,
+        // Migrations name classes as strings, because they must not depend on application code.
+        StringClassNameToClassConstantRector::class => [__DIR__.'/database/migrations'],
     ])
     ->withPaths([
         __DIR__.'/config',

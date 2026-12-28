@@ -213,7 +213,7 @@ public function middleware(): array
 - **Laravel `RateLimited` middleware** — does not understand ESI's floating bucket model; cannot proactively check remaining tokens.
 
 ### Consequences
-- `CharacterBatchJob` and `UpdateCorporation` have their own `RateLimitedWithRedis` middleware (1 batch per hour per character/corporation) — this is separate from the per-endpoint `EsiJob` rate limiting.
+- `CharacterBatchJob` and `UpdateCorporation` have their own `RateLimitedWithRedis` middleware (1 batch per hour per character/corporation) — this is separate from the per-endpoint `EsiJob` rate limiting. Planned character updates skip it (see Decision 6).
 - High-priority `CharacterBatchJob` dispatches (`queue = 'high'`) bypass the `character_batch` rate limiter via `Limit::none()`.
 
 ---
@@ -263,39 +263,29 @@ The lock lasts 30 seconds and a caller waits up to 20 seconds for it. The two SS
 
 ---
 
-## Decision 6 — `CharacterBatchJob` self-rescheduling with `ShouldBeUnique` guard
+## Decision 6 — `UpdateCharacter` spreads the character updates evenly over the hour
 
 ### Context
-Character data has varying freshness requirements. Some endpoints (assets) change infrequently; others (skill queue) change continuously. A fixed cron interval either over-fetches or under-fetches.
+Every character is updated about once per hour. If all updates start together, they fill the queue and ESI's rate limits in bursts. Until 5.2.0-rc.4, each batch rescheduled itself and a run every 30 minutes started all stale characters at once.
 
 ### Decision
-`CharacterBatchJob` is `ShouldBeUnique` keyed by `(character_id, queue)`. When `$reschedule = true`, the batch's `finally` callback re-dispatches the same job with a `REFRESH_DELAY_MINUTES` (5 minutes) delay:
+`UpdateCharacter` runs every minute and dispatches `CharacterBatchJob` for at most `ceil(characters / 60)` characters. It takes characters without any update first, then the ones with the oldest `batch_updates.started_at`. The last start must be at least 60 minutes ago, and no batch may be running.
 
-```php
-->finally(function (Batch $batch) use ($character_id, $queue, $reschedule) {
-    BatchUpdate::where('batch_id', $batch->id)->update(['finished_at' => now()]);
-    if ($reschedule) {
-        CharacterBatchJob::dispatch($character_id, $queue, reschedule: true)
-            ->delay(now()->addMinutes(self::REFRESH_DELAY_MINUTES));
-    }
-})
-```
-
-`BatchUpdate` tracks per-character batch state (`started_at` / `finished_at` / `batch_id`). Before dispatching a new batch, `shouldDiscardUpdate()` checks `is_pending` — if a batch is already in-flight for this character, the job exits early.
-
-`UpdateCharacter` (the bootstrapper) dispatches `CharacterBatchJob` for characters that either never ran or are stale (last `finished_at` > 2× `REFRESH_DELAY_MINUTES` ago).
+`UpdateCharacter` writes `started_at` before it dispatches the job, and the job writes it again when it starts its batch. `CharacterBatchJob` is `ShouldBeUnique` keyed by `(character_id, queue)`, and it exits early if a batch of this character is still in flight.
 
 ### Rationale
-- **`ShouldBeUnique` prevents queue pile-up** — if two events trigger a batch for the same character simultaneously, only one enters the queue.
-- **Self-rescheduling decouples cadence from cron** — the job reschedules itself based on its own completion time, not a fixed clock interval.
-- **`finally` not `then`** — the reschedule fires even when some sub-jobs fail (`allowFailures()`), ensuring continuous character updates.
+- **The limit per run caps a backlog.** After an outage all characters are due, but they still start in groups of one sixtieth.
+- **`started_at` is written at the selection.** With up to 60 characters there is one place per minute. A character whose job still waits in the queue, or fails before its batch starts, would otherwise be chosen every minute and block all others.
+- **Only one planned run counts per minute** (rate limiter `planned_character_updates`). The scheduler keeps queueing runs while Horizon is down, and without the limiter they would start all characters at once afterwards.
 
 ### Alternatives considered
-- **Fixed cron + `ShouldBeUnique`** — simpler but ties refresh cadence to cron tick granularity.
-- **Laravel scheduler per character** — not feasible for thousands of characters; one DB-driven schedule entry per character would bloat the schedules table.
+- **Self-rescheduling batches** — the previous pattern. The start times drift together, and a lost job ends the chain of its character.
+- **Laravel scheduler per character** — one schedule entry per character would bloat the schedules table.
 
 ### Consequences
-- High-priority batches (triggered by `ReactOnFreshRefreshToken` or manual refresh) use `queue = 'high'` and bypass the `character_batch` rate limiter.
+- The schedule of `UpdateCharacter` has to stay at `* * * * *`. A less frequent one updates too few characters.
+- Planned updates skip the `character_batch` rate limiter, because a dropped job would cost the character its turn. High-priority batches (triggered by `ReactOnFreshRefreshToken` or manual refresh) use `queue = 'high'` and have no limit.
+- `$reschedule` and `REFRESH_DELAY_MINUTES` remain only for the callbacks of batches that 5.2.0-rc.4 or older has started.
 - `BatchStatistic` records duration for each batch; visible in the Horizon dashboard.
 - `queue:prune-batches` runs daily to keep the `job_batches` table clean.
 - `DeadBatchesService` handles batches that can no longer finish, because Redis lost their jobs or a failed job stopped a chain. Such a batch has no job left in Redis. Hourly, it releases the characters behind them after one hour, and keeps the batch for Horizon and `queue:retry-batch`. Daily, it prunes the batches after 48 hours.
@@ -338,7 +328,7 @@ A small number of schedules that must never be disabled are still hardcoded (e.g
 ## Decision 8 — Event-driven first-fetch on `RefreshTokenCreated`
 
 ### Context
-When a user authenticates via EVE SSO for the first time, or adds a new character, their character data is not yet in the database. Waiting for the next scheduled `UpdateCharacter` pass could take up to `REFRESH_DELAY_MINUTES` minutes.
+When a user authenticates via EVE SSO for the first time, or adds a new character, their character data is not yet in the database. Waiting for the next scheduled `UpdateCharacter` pass could take a minute or more, and its jobs would wait behind all other updates.
 
 ### Decision
 `EveapiServiceProvider` listens for `RefreshTokenCreated`:

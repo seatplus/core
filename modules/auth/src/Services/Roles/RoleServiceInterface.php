@@ -13,6 +13,8 @@ interface RoleServiceInterface
 
     public function handleMembers(): void;
 
+    public function handleMember(User $user): void;
+
     public function syncAffiliateManyEntities(AffiliationData ...$entity_sets): void;
 
     public function canView(User $user): bool;

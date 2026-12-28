@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Support\Facades\Bus;
+use Seatplus\Eveapi\EveapiServiceProvider;
 use Seatplus\Eveapi\Models\BatchStatistic;
 
 it('has duration attribute', function () {
@@ -18,3 +20,13 @@ test('BatchStatistic factory has finished state ', function () {
         ->and($batchStatistic->finished_at)->toBeInstanceOf(Carbon\Carbon::class)
         ->and($batchStatistic->duration)->toBeGreaterThan(0);
 });
+
+it('stores the configuration of the main supervisor', function (string $environment) {
+    config(['app.env' => $environment, 'eveapi.config.queue.workers' => 1000]);
+    new EveapiServiceProvider(app())->configureHorizon();
+    $batch = Bus::batch([])->name('test')->dispatch();
+
+    $configuration = BatchStatistic::createEntry($batch)->fresh()->queue_balancing_configuration;
+
+    expect(json_decode($configuration, true))->toMatchArray(['queue' => ['high', 'default', 'low'], 'balance' => false]);
+})->with(['local', 'production']);

@@ -80,7 +80,7 @@ use Seatplus\Eveapi\Services\SeatplusVersion;
 
 class EveapiServiceProvider extends ServiceProvider
 {
-    public const array QUEUES = ['high', 'medium', 'low', 'default'];
+    public const array QUEUES = ['high', 'default', 'low'];
 
     public function boot(): void
     {
@@ -193,6 +193,20 @@ class EveapiServiceProvider extends ServiceProvider
             return $request->user()->can('queue.manager');
         });
 
+        $workers = config('eveapi.config.queue.workers');
+
+        $production = [
+            'connection' => 'redis',
+            // Only without balancing does Horizon work through the queues in the listed order.
+            'balance' => false,
+            'minProcesses' => 1,
+            'tries' => 1,
+            'nice' => 10, // Allowed values are between 0 and 19
+            'timeout' => 900, // 15 minutes
+            'maxTime' => 3600,
+            'maxJobs' => 1000,
+        ];
+
         // Configure the workers for SeAT plus.
         $horizonEnvironments = [
             'local' => [
@@ -200,7 +214,7 @@ class EveapiServiceProvider extends ServiceProvider
                     'connection' => 'redis',
                     'queue' => self::QUEUES,
                     'balance' => false,
-                    'processes' => config('eveapi.config.queue.workers'),
+                    'processes' => $workers,
                     'block_for' => 5,
                     'timeout' => 120, // 2 minutes
                     'tries' => 1, // a failing job lands in failed_jobs instead of retrying forever (Horizon defaults to unlimited)
@@ -210,17 +224,15 @@ class EveapiServiceProvider extends ServiceProvider
                 ],
             ],
             'production' => [
+                'seatplus-high' => [
+                    ...$production,
+                    'queue' => ['high'],
+                    'maxProcesses' => 1,
+                ],
                 'seatplus-workers' => [
-                    'connection' => 'redis',
+                    ...$production,
                     'queue' => self::QUEUES,
-                    'balance' => 'auto',
-                    'minProcesses' => 1,
-                    'maxProcesses' => config('eveapi.config.queue.workers'),
-                    'tries' => 1,
-                    'nice' => 10, // Allowed values are between 0 and 19
-                    'timeout' => 900, // 15 minutes
-                    'maxTime' => 3600,
-                    'maxJobs' => 1000,
+                    'maxProcesses' => max(1, $workers - 1),
                 ],
             ],
         ];
@@ -311,6 +323,12 @@ class EveapiServiceProvider extends ServiceProvider
             'corporation_batch',
             fn ($job) => Limit::perHour(1) // @pest-ignore-type
                 ->by($job->corporationId ?? 'corporation_batch')
+        );
+
+        RateLimiter::for(
+            'planned_character_updates',
+            // Per clock minute, because a window of 60 seconds would drop a run that starts slightly early.
+            fn () => Limit::perMinute(1)->by(now()->format('H:i'))
         );
 
         RateLimiter::for(
