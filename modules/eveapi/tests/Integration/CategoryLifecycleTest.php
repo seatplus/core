@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Queue;
+use Seatplus\Eveapi\Jobs\Hydrate\Maintenance\EnrichAssetTypeGroupCategoryJob;
 use Seatplus\Eveapi\Models\Assets\Asset;
 use Seatplus\Eveapi\Models\Universe\Category;
 use Seatplus\Eveapi\Models\Universe\Group;
@@ -27,6 +28,8 @@ it('self-heals asset enrichment when the missing category lands', function () {
 
     // SDE data lands late: the category completes the chain
     Category::factory()->create(['category_id' => 77777]);
+
+    Queue::pushed(EnrichAssetTypeGroupCategoryJob::class)->sole()->handle();
 
     // the denormalized columns are backfilled without waiting for the next batch
     expect($asset->fresh())

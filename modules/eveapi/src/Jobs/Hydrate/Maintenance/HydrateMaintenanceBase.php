@@ -29,10 +29,11 @@ declare(strict_types=1);
 namespace Seatplus\Eveapi\Jobs\Hydrate\Maintenance;
 
 use Illuminate\Bus\Batchable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Seatplus\Eveapi\Jobs\Hydrate\Hydrate;
 
-abstract class HydrateMaintenanceBase implements Hydrate
+abstract class HydrateMaintenanceBase implements Hydrate, ShouldQueue
 {
     use Batchable;
     use Queueable;

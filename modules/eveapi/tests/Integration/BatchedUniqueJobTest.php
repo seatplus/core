@@ -13,6 +13,9 @@ use Seatplus\EsiClient\Exceptions\EsiRateLimitedException;
 use Seatplus\Eveapi\Exceptions\InvalidRefreshTokenException;
 use Seatplus\Eveapi\Jobs\Character\CharacterAffiliationJob;
 use Seatplus\Eveapi\Jobs\Character\CharacterInfoJob;
+use Seatplus\Eveapi\Jobs\Hydrate\Maintenance\EnrichAssetTypeGroupCategoryJob;
+use Seatplus\Eveapi\Jobs\Hydrate\Maintenance\GetMissingConstellations;
+use Seatplus\Eveapi\Jobs\Hydrate\Maintenance\GetMissingRegions;
 use Seatplus\Eveapi\Jobs\Seatplus\Batch\CharacterBatchJob;
 use Seatplus\Eveapi\Jobs\Wallet\CorporationWalletJournalJob;
 use Seatplus\Eveapi\Models\BatchUpdate;
@@ -83,6 +86,16 @@ it('finishes a batch while the wallet journal job of another caller waits in the
 
     expect(unfinishedBatches())->toBe(0);
 });
+
+it('finishes a batch whose chain ends with a hydrate job', function (array $chain) {
+    Bus::batch([$chain])->onQueue('default')->dispatch();
+    workDefaultQueue();
+
+    expect(unfinishedBatches())->toBe(0);
+})->with([
+    'assets of a character' => [fn () => [new CharacterAffiliationJob(1), new EnrichAssetTypeGroupCategoryJob(1)]],
+    'maintenance' => [fn () => [new GetMissingConstellations, new GetMissingRegions]],
+]);
 
 it('updates the affiliations of characters that are dispatched shortly after one another', function () {
     CharacterAffiliationJob::dispatch(1);
