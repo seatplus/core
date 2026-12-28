@@ -88,8 +88,8 @@ final class CharacterContractsJob extends EsiJob
         // Paging ran outside any transaction; wrap only the write. The upsert and the pivot sync
         // stay atomic together as they were under the old whole-job transaction.
         DB::transaction(function () use ($contracts): void {
-            Contract::upsert(
-                $contracts->toArray(),
+            $contracts->chunk(1000)->each(fn (Collection $chunk) => Contract::upsert(
+                $chunk->toArray(),
                 ['contract_id'],
                 [
                     'acceptor_id', 'assignee_id', 'availability', 'date_expired', 'date_issued',
@@ -97,7 +97,7 @@ final class CharacterContractsJob extends EsiJob
                     'buyout', 'collateral', 'date_accepted', 'date_completed', 'days_to_complete',
                     'price', 'reward', 'end_location_id', 'start_location_id', 'title', 'volume',
                 ]
-            );
+            ));
 
             $character = CharacterInfo::find($this->characterId);
             $contractIds = $contracts->pluck('contract_id')->toArray();

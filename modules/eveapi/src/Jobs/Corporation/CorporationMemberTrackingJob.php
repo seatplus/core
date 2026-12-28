@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Seatplus\Eveapi\Jobs\Corporation;
 
+use Illuminate\Support\Collection;
 use Seatplus\EsiClient\EsiClient;
 use Seatplus\EsiSchema\Resources\Corporation\GetCorporationsCorporationIdMembertracking;
 use Seatplus\Eveapi\Jobs\Character\CharacterInfoJob;
@@ -54,7 +55,9 @@ final class CorporationMemberTrackingJob extends EsiJob
             'ship_type_id' => $member->ship_type_id ?? null,
         ]);
 
-        CorporationMemberTracking::upsert($members->toArray(), ['corporation_id', 'character_id']);
+        $members->chunk(1000)->each(
+            fn (Collection $chunk) => CorporationMemberTracking::upsert($chunk->toArray(), ['corporation_id', 'character_id'])
+        );
 
         CorporationMemberTracking::where('corporation_id', $this->corporationId)
             ->whereNotIn('character_id', $members->pluck('character_id')->all())

@@ -43,6 +43,27 @@ it('handles multiple pages and upserts all assets', function () {
     expect(Asset::count())->toBe(2);
 });
 
+it('stores more assets than one statement can bind', function () {
+    Queue::fake();
+
+    $assets = array_map(fn (int $itemId) => (object) [
+        'item_id' => $itemId,
+        'is_singleton' => false,
+        'location_flag' => 'Hangar',
+        'location_id' => 60000001,
+        'location_type' => 'station',
+        'quantity' => 1,
+        'type_id' => 34,
+    ], range(1, 4682));
+
+    $esi = Mockery::mock(EsiClient::class);
+    mockEsiTransport($esi, makeEsiResult($assets));
+
+    new CharacterAssetJob(testCharacter()->character_id)->executeJob($esi);
+
+    expect(Asset::count())->toBe(4682);
+});
+
 it('runs its write outside the whole-job transaction', function () {
     $job = new CharacterAssetJob(12345);
 

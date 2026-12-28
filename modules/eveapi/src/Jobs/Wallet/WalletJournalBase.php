@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Seatplus\Eveapi\Jobs\Wallet;
 
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Seatplus\EsiClient\EsiClient;
 use Seatplus\EsiSchema\EsiResult;
@@ -75,7 +76,9 @@ abstract class WalletJournalBase extends EsiJob
         } while ($page <= $response->pages);
 
         // Paging ran outside any transaction; wrap only the final write.
-        DB::transaction(fn () => WalletJournal::upsert($this->journalEntries, ['id']));
+        DB::transaction(fn () => collect($this->journalEntries)
+            ->chunk(1000)
+            ->each(fn (Collection $chunk) => WalletJournal::upsert($chunk->all(), ['id'])));
         if (app()->bound('queue.worker')) {
             app('queue.worker')->shouldQuit = true;
         }

@@ -80,6 +80,24 @@ it('handles contextable type', function ($contextIdType) {
     'type_id',
 ]);
 
+it('stores more journal entries than one statement can bind', function () {
+    $entries = array_map(fn (int $id) => (object) [
+        'id' => $id,
+        'date' => '2021-01-01T00:00:00Z',
+        'description' => 'test',
+        'ref_type' => 'test',
+        'amount' => 100.0,
+        'balance' => 200.0,
+    ], range(1, 3641));
+
+    $esi = Mockery::mock(EsiClient::class);
+    mockEsiTransport($esi, makeEsiResult($entries));
+
+    new CharacterWalletJournalJob(testCharacter()->character_id)->executeJob($esi);
+
+    expect(WalletJournal::count())->toBe(3641);
+});
+
 it('runs its write outside the whole-job transaction', function () {
     $job = new CharacterWalletJournalJob(12345);
 
