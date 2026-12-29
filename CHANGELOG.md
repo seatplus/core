@@ -13,6 +13,17 @@ Seatplus 5.2 is the first supported 5.x release.
 - **Update with `./seatplus.sh update`.** If the database upgrade fails, the old version keeps running. After a plain
   `docker compose up -d`, Seatplus would be down in that case.
 
+## [5.2.1](https://github.com/seatplus/core/compare/5.2.0...5.2.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* correct the names of settings and the update schedule ([#380](https://github.com/seatplus/core/issues/380)) ([78295d0](https://github.com/seatplus/core/commit/78295d0c94915ecde360e3d781891d37947bd55d))
+* **web:** accept name suggestions for unknown structures ([#381](https://github.com/seatplus/core/issues/381)) ([78295d0](https://github.com/seatplus/core/commit/78295d0c94915ecde360e3d781891d37947bd55d))
+* **web:** offer only selectable characters ([#379](https://github.com/seatplus/core/issues/379)) ([78295d0](https://github.com/seatplus/core/commit/78295d0c94915ecde360e3d781891d37947bd55d))
+* **web:** show the assets of the inspected characters ([#382](https://github.com/seatplus/core/issues/382)) ([78295d0](https://github.com/seatplus/core/commit/78295d0c94915ecde360e3d781891d37947bd55d))
+* **web:** show the corporation as issuer of its contracts ([#378](https://github.com/seatplus/core/issues/378)) ([78295d0](https://github.com/seatplus/core/commit/78295d0c94915ecde360e3d781891d37947bd55d))
+
 ## [5.2.0](https://github.com/seatplus/core/compare/5.2.0-rc.7...5.2.0) (2026-12-29)
 
 
