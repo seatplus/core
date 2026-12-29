@@ -341,15 +341,16 @@ it('reviews — the inspection tabs render the applicant\'s data', function (str
     $page->assertNoSmoke();
     snap($page, "recruitment-review-tab-assets-{$device}");
 
-    // The mobile sub-tab <select> only listens to clicks on its options, which Playwright cannot send.
-    if ($device === 'desktop') {
+    if ($device === 'iphone') {
+        $page->select('select[aria-label="Select a list"]', 'Assets in Unknown Locations');
+    } else {
         $page->click('nav[aria-label="Tabs"] > div:last-child');
-        assertAssetsScript($page, "!document.body.innerText.includes('Applicant Ship')");
-        assetTextVisible($page, 'Hidden Ship');
-        $page->assertDontSee($known->locatable->name);
-        $page->assertNoSmoke();
-        snap($page, "recruitment-review-tab-unknown-assets-{$device}");
     }
+    assertAssetsScript($page, "!document.body.innerText.includes('Applicant Ship')");
+    assetTextVisible($page, 'Hidden Ship');
+    $page->assertDontSee($known->locatable->name);
+    $page->assertNoSmoke();
+    snap($page, "recruitment-review-tab-unknown-assets-{$device}");
 
     // Corporation History tab — migrated from the axios InfiniteLoadingHelper to a native
     // <InfiniteScroll> over the per-character corporation_history_<id> scroll prop. Assert the
