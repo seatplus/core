@@ -122,7 +122,12 @@ class ManualLocationController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string'],
-            'location_id' => ['required', 'unique:universe_locations,location_id'],
+            'location_id' => [
+                'required',
+                // Unresolved locations have a row too, so only a station or structure may block a suggestion.
+                Rule::unique(Location::class, 'location_id')
+                    ->whereIn('locatable_type', [Station::class, Structure::class]),
+            ],
             'solar_system_id' => ['required'],
         ]);
 

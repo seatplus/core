@@ -87,6 +87,14 @@
         >
           {{ form.errors.solar_system_id.find(Boolean) }}
         </div>
+
+        <div
+          v-if="form.errors.location_id"
+          id="location_id-error"
+          class="mt-2 text-sm text-red-600"
+        >
+          {{ form.errors.location_id.find(Boolean) }}
+        </div>
       </div>
     </template>
     <template #buttons>
