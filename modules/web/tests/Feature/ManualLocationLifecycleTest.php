@@ -7,6 +7,7 @@ use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\Jobs\Universe\ResolveUniverseSystemBySystemIdJob;
 use Seatplus\Eveapi\Models\Universe\Location;
 use Seatplus\Eveapi\Models\Universe\Station;
+use Seatplus\Eveapi\Models\Universe\Structure;
 use Seatplus\Web\Http\Resources\LocationRessource;
 use Seatplus\Web\Models\ManualLocation;
 use Seatplus\Web\Tests\TestCase;
@@ -51,6 +52,70 @@ test('one can submit suggestion', function () {
         ])->assertRedirect();
 
     Bus::dispatchedAfterResponse(ResolveUniverseSystemBySystemIdJob::class);
+});
+
+test('one can submit a suggestion for an existing unresolved location', function () {
+    Bus::fake();
+
+    $location = Location::factory()->create();
+
+    $this->actingAs($this->test_user)
+        ->post(route('post.manual_location'), [
+            'name' => 'Some Awesome Fortizar',
+            'location_id' => $location->location_id,
+            'solar_system_id' => 30000142,
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $this->assertDatabaseHas(ManualLocation::class, [
+        'location_id' => $location->location_id,
+        'user_id' => $this->test_user->id,
+        'name' => 'Some Awesome Fortizar',
+        'solar_system_id' => 30000142,
+    ]);
+});
+
+test('one cannot submit a suggestion for a resolved location', function (string $locatable) {
+    Bus::fake();
+
+    $location = Location::factory()->for($locatable::factory(), 'locatable')->create();
+
+    $this->actingAs($this->test_user)
+        ->post(route('post.manual_location'), [
+            'name' => 'Some Awesome Fortizar',
+            'location_id' => $location->location_id,
+            'solar_system_id' => 30000142,
+        ])
+        ->assertRedirect()
+        ->assertSessionHasErrors('location_id');
+
+    $this->assertDatabaseEmpty(ManualLocation::class);
+})->with([
+    'station' => Station::class,
+    'structure' => Structure::class,
+]);
+
+test('one can submit a suggestion for a location with an accepted manual location', function () {
+    Bus::fake();
+
+    $accepted = ManualLocation::factory()->create(['selected' => true]);
+    Location::factory()->for($accepted, 'locatable')->create(['location_id' => $accepted->location_id]);
+
+    $this->actingAs($this->test_user)
+        ->post(route('post.manual_location'), [
+            'name' => 'Renamed Fortizar',
+            'location_id' => $accepted->location_id,
+            'solar_system_id' => 30000142,
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $this->assertDatabaseHas(ManualLocation::class, [
+        'location_id' => $accepted->location_id,
+        'user_id' => $this->test_user->id,
+        'name' => 'Renamed Fortizar',
+    ]);
 });
 
 test('one get own suggestion', function () {
