@@ -5,7 +5,7 @@ use Seatplus\Eveapi\Services\JobChecker;
 
 it('writes error, warning and success header', function (array $jobCheckerResult, bool $expectSuccess) {
 
-    $jobChecker = mock(JobChecker::class, function ($mock) use ($jobCheckerResult) {
+    $jobChecker = Mockery::mock(JobChecker::class, function ($mock) use ($jobCheckerResult) {
         $mock->shouldReceive('checkJob')
             ->andReturn(collect([
                 $jobCheckerResult,
@@ -39,7 +39,7 @@ it('writes error, warning and success header', function (array $jobCheckerResult
 
 it('throws exception if status is unknown', function () {
 
-    $jobChecker = mock(JobChecker::class, function ($mock) {
+    $jobChecker = Mockery::mock(JobChecker::class, function ($mock) {
         $mock->shouldReceive('checkJob')
             ->andReturn(collect([
                 [

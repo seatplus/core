@@ -171,6 +171,7 @@ class AffiliationResolver
      * alliances (through character_affiliations, INNER-joined to character_infos).
      *
      * @param  array<int, int>  $roleIds
+     * @return EloquentBuilder<Affiliation>
      */
     private function expandedCharacterIds(array $roleIds, AffiliationType $type): EloquentBuilder
     {
@@ -186,7 +187,7 @@ class AffiliationResolver
             ->join("{$characterInfos} as ci", 'ci.character_id', '=', 'ca.character_id')
             ->whereIn('a.role_id', $roleIds)
             ->whereRaw('a.type::text = ?', [$type->value])
-            ->where('a.affiliatable_type', CorporationInfo::class)
+            ->whereIn('a.affiliatable_type', [CorporationInfo::class])
             ->select('ca.character_id as affiliated_id');
 
         $allianceMembers = Affiliation::query()
@@ -195,7 +196,7 @@ class AffiliationResolver
             ->join("{$characterInfos} as ci", 'ci.character_id', '=', 'ca.character_id')
             ->whereIn('a.role_id', $roleIds)
             ->whereRaw('a.type::text = ?', [$type->value])
-            ->where('a.affiliatable_type', AllianceInfo::class)
+            ->whereIn('a.affiliatable_type', [AllianceInfo::class])
             ->select('ca.character_id as affiliated_id');
 
         $direct->union($corporationMembers);
@@ -209,6 +210,7 @@ class AffiliationResolver
      * affiliated alliance (corporation_infos.alliance_id — matching AllianceInfo::corporations()).
      *
      * @param  array<int, int>  $roleIds
+     * @return EloquentBuilder<Affiliation>
      */
     private function expandedCorporationIds(array $roleIds, AffiliationType $type): EloquentBuilder
     {
@@ -222,7 +224,7 @@ class AffiliationResolver
             ->join("{$corporationInfos} as ci", 'ci.alliance_id', '=', 'a.affiliatable_id')
             ->whereIn('a.role_id', $roleIds)
             ->whereRaw('a.type::text = ?', [$type->value])
-            ->where('a.affiliatable_type', AllianceInfo::class)
+            ->whereIn('a.affiliatable_type', [AllianceInfo::class])
             ->select('ci.corporation_id as affiliated_id');
 
         $direct->union($allianceCorporations);
@@ -234,6 +236,7 @@ class AffiliationResolver
      * Affiliated alliance ids: direct alliance affiliations only.
      *
      * @param  array<int, int>  $roleIds
+     * @return EloquentBuilder<Affiliation>
      */
     private function expandedAllianceIds(array $roleIds, AffiliationType $type): EloquentBuilder
     {
@@ -242,6 +245,7 @@ class AffiliationResolver
 
     /**
      * @param  array<int, int>  $roleIds
+     * @return EloquentBuilder<Affiliation>
      */
     private function directAffiliations(array $roleIds, AffiliationType $type, string $affiliatableType): EloquentBuilder
     {

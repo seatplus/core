@@ -63,6 +63,7 @@ class MailsController extends Controller
         ]);
     }
 
+    /** @return Builder<Mail> */
     private function mailHeadersQuery(array $character_ids): Builder
     {
         return Mail::query()
@@ -75,6 +76,7 @@ class MailsController extends Controller
             ->orderByDesc('timestamp');
     }
 
+    /** @return Collection<int, array<mixed>> */
     public function getMail(EsiClient $esi, int $mail_id): Collection
     {
         $dispatchTransferObject = $this->getDispatchTransferObject();

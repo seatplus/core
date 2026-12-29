@@ -378,7 +378,7 @@ it('redirects when user is not compliant', function () {
 // Helpers
 function mockRequest(): void
 {
-    test()->request = mock(Request::class, function ($mock) {
+    test()->request = Mockery::mock(Request::class, function ($mock) {
         $mock->shouldReceive('user')->andReturn(test()->test_user);
     });
 

@@ -262,6 +262,7 @@ it('soft-deletes the token when failure count reaches the threshold', function (
 
     $job = new TestableEsiJob;
     $job->refreshToken = $refreshToken;
+    // @phpstan-ignore argument.type (a mock of an instance loses its type)
     $job->handle($esi, $tokenService, $throttle);
 
     expect($job->failed)->toBeTrue();

@@ -13,11 +13,10 @@ use Seatplus\Auth\Services\Roles\DTO\AffiliationData;
 use Seatplus\Auth\Services\Roles\ManualRoleService;
 
 it('sets the role type to manual', function () {
-    // Spatie annotates Role::create() as RoleContract|SpatieRole, so the subclass is lost.
-    /** @var Role $role */
-    $role = Role::create(['name' => 'test_role']);
+    // Spatie annotates Role::query()->create() as RoleContract|SpatieRole, so the subclass is lost.
+    $role = Role::query()->create(['name' => 'test_role']);
 
-    $role_request = mock(RoleRequest::class, function (MockInterface $mock) use ($role) {
+    $role_request = Mockery::mock(RoleRequest::class, function (MockInterface $mock) use ($role) {
         $mock->shouldReceive('validated')
             ->andReturn(['role_id' => $role->id]);
     });
@@ -28,7 +27,7 @@ it('sets the role type to manual', function () {
             ->andReturn($mock);
 
         $mock->shouldReceive('manual')
-            ->andReturn(mock(ManualRoleService::class, function (MockInterface $mock) {
+            ->andReturn(Mockery::mock(ManualRoleService::class, function (MockInterface $mock) {
                 $mock->shouldReceive('setRoleType')->once();
                 $mock->shouldReceive('handleMembers')->once();
             }));
@@ -42,9 +41,9 @@ it('sets the role type to manual', function () {
 });
 
 it('updates the role name', function () {
-    $role = Role::create(['name' => 'test_role']);
+    $role = Role::query()->create(['name' => 'test_role']);
 
-    $role_request = mock(RoleRequest::class, function (MockInterface $mock) use ($role) {
+    $role_request = Mockery::mock(RoleRequest::class, function (MockInterface $mock) use ($role) {
         $mock->shouldReceive('validated')
             ->andReturn(['role_id' => $role->id, 'name' => 'new_name']);
     });
@@ -55,7 +54,7 @@ it('updates the role name', function () {
             ->andReturn($mock);
 
         $mock->shouldReceive('manual')
-            ->andReturn(mock(ManualRoleService::class, function (MockInterface $mock) {
+            ->andReturn(Mockery::mock(ManualRoleService::class, function (MockInterface $mock) {
                 $mock->shouldReceive('setRoleType')->once();
                 $mock->shouldReceive('updateRoleName')->once()->with('new_name');
                 $mock->shouldReceive('handleMembers')->once();
@@ -68,9 +67,9 @@ it('updates the role name', function () {
 });
 
 it('affiliates many entities', function () {
-    $role = Role::create(['name' => 'test_role']);
+    $role = Role::query()->create(['name' => 'test_role']);
 
-    $role_request = mock(RoleRequest::class, function (MockInterface $mock) use ($role) {
+    $role_request = Mockery::mock(RoleRequest::class, function (MockInterface $mock) use ($role) {
         $mock->shouldReceive('validated')
             ->andReturn(['role_id' => $role->id, 'affiliated' => [['entity_id' => 1, 'entity_type' => 'corporation', 'affiliation_type' => 'allowed']]]);
     });
@@ -81,7 +80,7 @@ it('affiliates many entities', function () {
             ->andReturn($mock);
 
         $mock->shouldReceive('manual')
-            ->andReturn(mock(ManualRoleService::class, function (MockInterface $mock) {
+            ->andReturn(Mockery::mock(ManualRoleService::class, function (MockInterface $mock) {
                 $mock->shouldReceive('setRoleType')->once();
                 $mock->shouldReceive('syncAffiliateManyEntities')->once()->withArgs(fn (AffiliationData $affiliationData) => $affiliationData->entity_id === 1
                     && $affiliationData->entity_type === 'corporation'

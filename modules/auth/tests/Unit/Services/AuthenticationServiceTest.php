@@ -6,8 +6,8 @@ use Seatplus\Auth\Models\User;
 use Seatplus\Auth\Services\AuthenticationService;
 
 beforeEach(function () {
-    $this->authMock = mock(Guard::class);
-    $this->sessionMock = mock(Session::class);
+    $this->authMock = Mockery::mock(Guard::class);
+    $this->sessionMock = Mockery::mock(Session::class);
     $this->authenticationService = new AuthenticationService($this->authMock, $this->sessionMock);
 });
 
@@ -16,7 +16,7 @@ afterEach(function () {
 });
 
 it('logs in user successfully', function () {
-    $user = mock(User::class);
+    $user = Mockery::mock(User::class);
     $this->authMock->shouldReceive('login')->with($user, true)->andReturnNull();
 
     $result = $this->authenticationService->loginUser($user);
@@ -25,7 +25,7 @@ it('logs in user successfully', function () {
 });
 
 it('fails to log in user and reports exception', function () {
-    $user = mock(User::class);
+    $user = Mockery::mock(User::class);
     $this->authMock->shouldReceive('login')->with($user, true)->andThrow(new Exception);
 
     $result = $this->authenticationService->loginUser($user);

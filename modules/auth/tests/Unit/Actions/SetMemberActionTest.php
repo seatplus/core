@@ -38,7 +38,7 @@ it('sets member', function (bool $is_member) {
 
         $mock->shouldReceive('manual')
             ->once()
-            ->andReturn(mock(ManualRoleService::class, function (MockInterface $mock) use ($is_member) {
+            ->andReturn(Mockery::mock(ManualRoleService::class, function (MockInterface $mock) use ($is_member) {
 
                 if ($is_member) {
                     $mock->shouldReceive('addMember')

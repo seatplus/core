@@ -91,6 +91,7 @@ abstract class AbstractRoleService implements RoleServiceInterface
             });
     }
 
+    /** @return \Illuminate\Support\Collection<int, int> */
     private function getActiveMembers(): \Illuminate\Support\Collection
     {
         return $this->userMemberships()
@@ -188,6 +189,7 @@ abstract class AbstractRoleService implements RoleServiceInterface
             ->toArray();
     }
 
+    /** @return Collection<int, RoleMembership> */
     protected function getUnassignedMembers(): Collection
     {
 
@@ -299,7 +301,7 @@ abstract class AbstractRoleService implements RoleServiceInterface
             ->with('entity')
             ->get()
             ->each(fn (RoleMembership $role_membership) => $role_membership->updateOrFail([
-                'status' => $this->isUserCompliant($role_membership->entity) ? RoleMembershipStatus::ACTIVE : RoleMembershipStatus::INACTIVE,
+                'status' => $role_membership->entity instanceof User && $this->isUserCompliant($role_membership->entity) ? RoleMembershipStatus::ACTIVE : RoleMembershipStatus::INACTIVE,
             ]));
     }
 

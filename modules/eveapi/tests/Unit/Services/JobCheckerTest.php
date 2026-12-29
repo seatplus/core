@@ -10,13 +10,13 @@ use Seatplus\Eveapi\Services\JobChecker;
 
 describe('Middleware check', function () {
     it('returns error if ThrottlesExceptionsWithRedis middleware is missing', function () {
-        $job = mock(EsiJob::class, function (MockInterface $mock) {
+        $job = Mockery::mock(EsiJob::class, function (MockInterface $mock) {
             $mock->shouldReceive('middleware')->andReturn([
                 new EsiProactiveRateLimitMiddleware,
             ]);
         })->makePartial();
 
-        $fileGetContentsAction = mock(FileGetContentsAction::class, function (MockInterface $mock) {
+        $fileGetContentsAction = Mockery::mock(FileGetContentsAction::class, function (MockInterface $mock) {
             $mock->shouldReceive('__invoke')->andReturn('');
         })->makePartial();
         $jobChecker = new JobChecker($fileGetContentsAction);
@@ -28,13 +28,13 @@ describe('Middleware check', function () {
     });
 
     it('returns error if EsiProactiveRateLimitMiddleware middleware is missing', function () {
-        $job = mock(EsiJob::class, function (MockInterface $mock) {
+        $job = Mockery::mock(EsiJob::class, function (MockInterface $mock) {
             $mock->shouldReceive('middleware')->andReturn([
                 new ThrottlesExceptionsWithRedis,
             ]);
         })->makePartial();
 
-        $fileGetContentsAction = mock(FileGetContentsAction::class, function (MockInterface $mock) {
+        $fileGetContentsAction = Mockery::mock(FileGetContentsAction::class, function (MockInterface $mock) {
             $mock->shouldReceive('__invoke')->andReturn('');
         })->makePartial();
         $jobChecker = new JobChecker($fileGetContentsAction);
@@ -48,7 +48,7 @@ describe('Middleware check', function () {
     it('returns success when all required middlewares are present', function () {
         $job = new AllianceInfoJob(1);
 
-        $fileGetContentsAction = mock(FileGetContentsAction::class, function (MockInterface $mock) {
+        $fileGetContentsAction = Mockery::mock(FileGetContentsAction::class, function (MockInterface $mock) {
             $mock->shouldReceive('__invoke')->andReturn('isCachedLoad');
         })->makePartial();
 
@@ -63,14 +63,14 @@ describe('Middleware check', function () {
 
 describe('isCachedLoad check', function () {
     it('returns warning when job file does not check isCachedLoad', function () {
-        $job = mock(EsiJob::class, function (MockInterface $mock) {
+        $job = Mockery::mock(EsiJob::class, function (MockInterface $mock) {
             $mock->shouldReceive('middleware')->andReturn([
                 new ThrottlesExceptionsWithRedis,
                 new EsiProactiveRateLimitMiddleware,
             ]);
         })->makePartial();
 
-        $fileGetContentsAction = mock(FileGetContentsAction::class, function (MockInterface $mock) {
+        $fileGetContentsAction = Mockery::mock(FileGetContentsAction::class, function (MockInterface $mock) {
             $mock->shouldReceive('__invoke')->andReturn('some code without the keyword');
         })->makePartial();
 
@@ -85,7 +85,7 @@ describe('isCachedLoad check', function () {
     it('returns success when job file checks isCachedLoad', function () {
         $job = new AllianceInfoJob(1);
 
-        $fileGetContentsAction = mock(FileGetContentsAction::class, function (MockInterface $mock) {
+        $fileGetContentsAction = Mockery::mock(FileGetContentsAction::class, function (MockInterface $mock) {
             $mock->shouldReceive('__invoke')->andReturn('if ($response->isCachedLoad) return;');
         })->makePartial();
 

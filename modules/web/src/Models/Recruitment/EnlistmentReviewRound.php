@@ -17,6 +17,7 @@ class EnlistmentReviewRound extends Model
     /** @var array<string> */
     protected $guarded = [];
 
+    /** @return BelongsTo<Enlistments, $this> */
     public function enlistment(): BelongsTo
     {
         return $this->belongsTo(Enlistments::class, 'corporation_id', 'corporation_id');
@@ -25,6 +26,8 @@ class EnlistmentReviewRound extends Model
     /**
      * The control-group whose members review this round. Null means the round falls back to
      * the flat 'can accept or deny applications' permission (legacy behaviour).
+     *
+     * @return BelongsTo<Role, $this>
      */
     public function role(): BelongsTo
     {

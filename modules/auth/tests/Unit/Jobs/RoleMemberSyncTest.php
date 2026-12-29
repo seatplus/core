@@ -5,7 +5,7 @@ use Seatplus\Auth\Models\Permissions\Role;
 use Seatplus\Auth\Services\Roles\BaseRoleService;
 
 beforeEach(function () {
-    $this->serviceMock = mock(BaseRoleService::class);
+    $this->serviceMock = Mockery::mock(BaseRoleService::class);
     $this->job = new RoleMemberSync($this->serviceMock);
 });
 
@@ -15,7 +15,7 @@ afterEach(function () {
 
 it('handles role member synchronization successfully', function () {
 
-    $role = Role::create(['name' => 'derp']);
+    $role = Role::query()->create(['name' => 'derp']);
 
     $this->serviceMock->shouldReceive('for')->once()->andReturnSelf();
     $this->serviceMock->shouldReceive('handleMembers')->once();

@@ -28,6 +28,7 @@ declare(strict_types=1);
 
 namespace Seatplus\Auth\Models\Permissions;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Seatplus\Auth\Enums\RoleType;
 use Seatplus\Auth\Models\AccessControl\RoleMembership;
@@ -35,6 +36,7 @@ use Spatie\Permission\Models\Role as SpatieRole;
 
 /**
  * @property RoleType $type
+ * @property-read Collection<int, Permission> $permissions
  */
 class Role extends SpatieRole
 {

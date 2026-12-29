@@ -13,7 +13,7 @@ it('applies role to user successfully', function () {
 
         $mock->shouldReceive('onRequest')
             ->once()
-            ->andReturn(mock(OnRequestRoleService::class, function (MockInterface $mock) {
+            ->andReturn(Mockery::mock(OnRequestRoleService::class, function (MockInterface $mock) {
                 $mock->shouldReceive('onRequest')->andReturnSelf();
                 $mock->shouldReceive('submitApplicationForRole')->once();
             }));
@@ -35,7 +35,7 @@ it('throws exception if user not found', function () {
 
         $mock->shouldReceive('onRequest')
             ->once()
-            ->andReturn(mock(OnRequestRoleService::class, function (MockInterface $mock) {
+            ->andReturn(Mockery::mock(OnRequestRoleService::class, function (MockInterface $mock) {
                 $mock->shouldReceive('onRequest')->andReturnSelf();
                 $mock->shouldReceive('submitApplicationForRole')->never();
             }));

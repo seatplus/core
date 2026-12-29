@@ -13,7 +13,7 @@ use Seatplus\Auth\Services\Roles\DTO\AffiliationData;
 use Seatplus\Auth\Services\Roles\DTO\CriteriaData;
 
 it('throws exception when user is missing permission', function () {
-    $request = mock(RoleRequest::class);
+    $request = Mockery::mock(RoleRequest::class);
 
     $this->actingAs($this->test_user);
 
@@ -22,9 +22,9 @@ it('throws exception when user is missing permission', function () {
 })->throws(Exception::class, 'You are not allowed to administrate access control groups');
 
 it('invokes role service with valid role id', function () {
-    $role = Role::create(['name' => 'test']);
+    $role = Role::query()->create(['name' => 'test']);
 
-    $request = mock(RoleRequest::class, function (MockInterface $mock) use ($role) {
+    $request = Mockery::mock(RoleRequest::class, function (MockInterface $mock) use ($role) {
         $mock->shouldReceive('validated')->once()->andReturn(['role_id' => $role->refresh()->id, 'affiliated' => [], 'assigned' => []]);
     });
 
@@ -47,13 +47,13 @@ it('invokes role service with valid role id', function () {
 });
 
 it('invokes role service with affiliated entities', function () {
-    $request = mock(RoleRequest::class, function (MockInterface $mock) {
+    $request = Mockery::mock(RoleRequest::class, function (MockInterface $mock) {
         $mock->shouldReceive('validated')->andReturn(['role_id' => 1, 'affiliated' => [['entity_id' => 1, 'entity_type' => 'corporation', 'affiliation_type' => 'allowed']], 'assigned' => []]);
     });
 
     $this->mock(BaseRoleService::class, function (MockInterface $mock) {
         $mock->shouldReceive('for')->with(1)->andReturn($mock);
-        $mock->shouldReceive('automatic')->andReturn(mock(AutomaticRoleService::class, function (MockInterface $mock) {
+        $mock->shouldReceive('automatic')->andReturn(Mockery::mock(AutomaticRoleService::class, function (MockInterface $mock) {
             $mock->shouldReceive('setRoleType')->once()->with(RoleType::AUTOMATIC);
             $mock->shouldReceive('syncAffiliateManyEntities')->once()->withArgs(fn (AffiliationData $entity) => $entity->entity_id === 1 && $entity->entity_type === 'corporation' && $entity->affiliation_type === AffiliationType::ALLOWED);
             // assigned: [] → empty array → automaticallyAssignRoleTo called with 0 args (clears criteria)
@@ -71,13 +71,13 @@ it('invokes role service with affiliated entities', function () {
 });
 
 it('invokes role service with assigned entities', function () {
-    $request = mock(RoleRequest::class, function (MockInterface $mock) {
+    $request = Mockery::mock(RoleRequest::class, function (MockInterface $mock) {
         $mock->shouldReceive('validated')->andReturn(['role_id' => 1, 'affiliated' => [], 'assigned' => [['entity_id' => 1, 'entity_type' => 'corporation']]]);
     });
 
     $this->mock(BaseRoleService::class, function (MockInterface $mock) {
         $mock->shouldReceive('for')->once()->with(1)->andReturn($mock);
-        $mock->shouldReceive('automatic')->andReturn(mock(AutomaticRoleService::class, function (MockInterface $mock) {
+        $mock->shouldReceive('automatic')->andReturn(Mockery::mock(AutomaticRoleService::class, function (MockInterface $mock) {
             $mock->shouldReceive('setRoleType')->once()->with(RoleType::AUTOMATIC);
             // affiliated: [] → empty array → syncAffiliateManyEntities called with 0 args (clears scope)
             $mock->shouldReceive('syncAffiliateManyEntities')->once()->withNoArgs();
@@ -95,13 +95,13 @@ it('invokes role service with assigned entities', function () {
 });
 
 it('updates name of role', function () {
-    $request = mock(RoleRequest::class, function (MockInterface $mock) {
+    $request = Mockery::mock(RoleRequest::class, function (MockInterface $mock) {
         $mock->shouldReceive('validated')->andReturn(['role_id' => 1, 'name' => 'new name', 'affiliated' => [], 'assigned' => []]);
     });
 
     $this->mock(BaseRoleService::class, function (MockInterface $mock) {
         $mock->shouldReceive('for')->once()->with(1)->andReturn($mock);
-        $mock->shouldReceive('automatic')->andReturn(mock(AutomaticRoleService::class, function (MockInterface $mock) {
+        $mock->shouldReceive('automatic')->andReturn(Mockery::mock(AutomaticRoleService::class, function (MockInterface $mock) {
             $mock->shouldReceive('setRoleType')->once()->with(RoleType::AUTOMATIC);
             $mock->shouldReceive('updateRoleName')->once()->with('new name');
             // affiliated: [] and assigned: [] → both called with 0 args

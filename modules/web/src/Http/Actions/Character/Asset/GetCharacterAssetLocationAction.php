@@ -23,6 +23,7 @@ class GetCharacterAssetLocationAction
 {
     private array $validated = [];
 
+    /** @return LengthAwarePaginator<int, Location> */
     public function execute(array $validated, string $pageName = 'assets'): LengthAwarePaginator
     {
         $this->validated = $validated;
@@ -50,6 +51,7 @@ class GetCharacterAssetLocationAction
         );
     }
 
+    /** @return LengthAwarePaginator<int, Location> */
     public function getPaginatedLocations(string $pageName): LengthAwarePaginator
     {
         return Location::query()

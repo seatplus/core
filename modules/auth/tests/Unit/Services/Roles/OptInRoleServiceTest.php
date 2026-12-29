@@ -9,7 +9,7 @@ use Seatplus\Auth\Services\Roles\OptInRoleService;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 
 beforeEach(function () {
-    $this->role = Role::create(['name' => 'test']);
+    $this->role = Role::query()->create(['name' => 'test']);
     $this->role = $this->role->refresh();
 
     $this->service = new OptInRoleService($this->role);

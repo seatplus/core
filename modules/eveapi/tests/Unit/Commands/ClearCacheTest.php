@@ -161,7 +161,7 @@ it('keeps the keys of other installations', function (string $connection) {
 it('refuses to run without a Redis prefix of its own', function (array $connection) {
     createJobBatch('in-flight');
     // Only this unused database would be emptied if the check ever broke.
-    config(['database.redis' => ['client' => 'phpredis', 'unprefixed' => ['host' => env('REDIS_HOST', '127.0.0.1'), 'port' => env('REDIS_PORT', 6379), 'database' => 15, ...$connection]]]);
+    config(['database.redis' => ['client' => 'phpredis', 'unprefixed' => ['host' => config('database.redis.default.host'), 'port' => config('database.redis.default.port'), 'database' => 15, ...$connection]]]);
     app()->forgetInstance('redis');
     Redis::clearResolvedInstance('redis');
 

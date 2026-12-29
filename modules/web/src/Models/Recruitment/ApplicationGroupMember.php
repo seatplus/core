@@ -16,6 +16,7 @@ class ApplicationGroupMember extends Model
     /** @var array<string> */
     protected $guarded = [];
 
+    /** @return BelongsTo<Application, $this> */
     public function application(): BelongsTo
     {
         return $this->belongsTo(Application::class, 'application_id', 'id');

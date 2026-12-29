@@ -36,9 +36,7 @@ it('has character relation', function () {
     expect($this->tracking->character)->toBeInstanceOf(CharacterInfo::class);
 });
 
-// Helpers
-function it_uses_model_events_on_deletion()
-{
+it('uses model events on deletion', function () {
     Event::fake();
 
     Event::assertNotDispatched('eloquent.deleted: '.CorporationMemberTracking::class);
@@ -46,4 +44,4 @@ function it_uses_model_events_on_deletion()
     $this->tracking->delete();
 
     Event::assertDispatched('eloquent.deleted: '.CorporationMemberTracking::class);
-}
+});

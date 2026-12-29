@@ -107,7 +107,7 @@ it('ends the access of the old account to a transferred character at once', func
 })->with(['main character' => true, 'other character' => false]);
 
 it('takes the roles of a transferred character from the old account', function () {
-    $role = Role::create(['name' => 'role', 'type' => RoleType::AUTOMATIC]);
+    $role = Role::query()->create(['name' => 'role', 'type' => RoleType::AUTOMATIC]);
     RoleMembership::create(['role_id' => $role->id, 'entity_type' => CorporationInfo::class, 'entity_id' => $this->test_character->corporation_id]);
     new UserRoleSync($this->test_user)->handle();
     expect($this->test_user->fresh()->hasRole($role))->toBeTrue();

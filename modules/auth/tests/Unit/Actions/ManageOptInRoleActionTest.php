@@ -14,9 +14,9 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 it('executes manage on request role action successfully', function () {
 
-    $role = Role::create(['name' => 'Role Name']);
+    $role = Role::query()->create(['name' => 'Role Name']);
 
-    $request = mock(RoleRequest::class, function (MockInterface $mock) use ($role) {
+    $request = Mockery::mock(RoleRequest::class, function (MockInterface $mock) use ($role) {
 
         $mock->shouldReceive('validated')->once()->andReturn([
             'role_id' => $role->refresh()->id,
@@ -31,7 +31,7 @@ it('executes manage on request role action successfully', function () {
             ->with($role->id)
             ->andReturn($mock);
 
-        $mock->shouldReceive('optIn')->andReturn(mock(OptInRoleService::class, function ($mock) {
+        $mock->shouldReceive('optIn')->andReturn(Mockery::mock(OptInRoleService::class, function ($mock) {
             $mock->shouldReceive('setRoleType')->with(RoleType::OPT_IN)->once();
             $mock->shouldReceive('updateRoleName')->once();
             $mock->shouldReceive('syncAffiliateManyEntities')->once()->withArgs(fn (AffiliationData $entity) => $entity->entity_id === 1 && $entity->entity_type === 'corporation' && $entity->affiliation_type === AffiliationType::ALLOWED);

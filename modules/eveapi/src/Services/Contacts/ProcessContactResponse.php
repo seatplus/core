@@ -30,6 +30,9 @@ namespace Seatplus\Eveapi\Services\Contacts;
 
 use Illuminate\Support\Collection;
 use Seatplus\EsiSchema\EsiResult;
+use Seatplus\EsiSchema\Responses\AlliancesAllianceIdContactsGetItem;
+use Seatplus\EsiSchema\Responses\CharactersCharacterIdContactsGetItem;
+use Seatplus\EsiSchema\Responses\CorporationsCorporationIdContactsGetItem;
 use Seatplus\Eveapi\Models\Contacts\Contact;
 use Seatplus\Eveapi\Models\Contacts\ContactLabel;
 use Seatplus\Eveapi\Services\Jobs\CacheCharacterAffiliationIdsService;
@@ -69,6 +72,8 @@ class ProcessContactResponse
     /**
      * Replaces the former per-contact updateOrCreate with one chunked bulk upsert on the
      * composite key. Chunked to stay under Postgres' 65535 bind cap (7 columns per row).
+     *
+     * @param  Collection<int, CharactersCharacterIdContactsGetItem|CorporationsCorporationIdContactsGetItem|AlliancesAllianceIdContactsGetItem>  $contacts
      */
     private function upsertContacts(Collection $contacts): void
     {

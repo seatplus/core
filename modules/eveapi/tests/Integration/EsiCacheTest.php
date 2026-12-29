@@ -162,6 +162,7 @@ it('writes all pages when the first attempt fails on the second page', function 
     FakeEsi::answerWith(function (RequestInterface $request) use (&$secondPageIsBroken) {
         $isSecondPage = str_contains($request->getUri()->getQuery(), 'page=2');
 
+        // @phpstan-ignore booleanAnd.rightAlwaysTrue (changed by reference)
         return $isSecondPage && $secondPageIsBroken
             ? new Response(400, [], '{"error":"broken"}')
             : FakeEsi::json([esiAsset($isSecondPage ? 2 : 1)], ['X-Pages' => '2']);

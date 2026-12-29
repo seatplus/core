@@ -9,7 +9,7 @@ use Seatplus\Auth\Services\Roles\OptInRoleService;
 it('executes join action successfully', function () {
     $this->mock(BaseRoleService::class, function ($mock) {
         $mock->shouldReceive('for')->with(1)->andReturnSelf();
-        $mock->shouldReceive('optIn')->andReturn(mock(OptInRoleService::class, function ($mock) {
+        $mock->shouldReceive('optIn')->andReturn(Mockery::mock(OptInRoleService::class, function ($mock) {
             $mock->shouldReceive('joinRole')->once();
         }));
     });
@@ -23,7 +23,7 @@ it('executes join action successfully', function () {
 it('throws exception if user not found during join', function () {
     $this->mock(BaseRoleService::class, function ($mock) {
         $mock->shouldReceive('for')->with(1)->andReturnSelf();
-        $mock->shouldReceive('optIn')->andReturn(mock(OptInRoleService::class, function ($mock) {
+        $mock->shouldReceive('optIn')->andReturn(Mockery::mock(OptInRoleService::class, function ($mock) {
             $mock->shouldReceive('joinRole')->never();
         }));
     });

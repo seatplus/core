@@ -16,7 +16,7 @@ beforeEach(function () {
 
     $this->tertiary_character = CharacterInfo::factory()->create();
 
-    $this->role = Role::create(['name' => 'derp']);
+    $this->role = Role::query()->create(['name' => 'derp']);
 
     $this->service = new AutomaticRoleService($this->role);
 });

@@ -1,6 +1,5 @@
 <?php
 
-use Mockery\MockInterface;
 use Seatplus\Eveapi\Events\UniverseSystemCreated;
 use Seatplus\Eveapi\Jobs\Universe\ResolveUniverseConstellationByConstellationIdJob;
 use Seatplus\Eveapi\Listeners\DispatchGetConstellationById;
@@ -14,7 +13,7 @@ it('dispatches job when constellation is null', function () {
 
     $system = System::factory()->noConstellation()->make();
 
-    $event = mock(UniverseSystemCreated::class, fn ($mock) => $mock->system = $system);
+    $event = new UniverseSystemCreated($system);
 
     $listener = new DispatchGetConstellationById;
     $listener->handle($event);
@@ -26,10 +25,7 @@ it('dispatches job when constellation is null', function () {
 });
 
 it('does not dispatch job when constellation is not null', function () {
-    $event = mock(UniverseSystemCreated::class, function (MockInterface $mock) {
-
-        $mock->system = System::factory()->make();
-    })->makePartial();
+    $event = new UniverseSystemCreated(System::factory()->make());
 
     $listener = new DispatchGetConstellationById;
     $listener->handle($event);

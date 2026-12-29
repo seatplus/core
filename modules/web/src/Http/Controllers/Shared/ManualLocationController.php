@@ -50,6 +50,7 @@ class ManualLocationController extends Controller
         ]);
     }
 
+    /** @return Collection<int, ManualLocation> */
     private function getSuggestions(): Collection
     {
         // Prune suggestions whose location has since been resolved to a real structure/station.
@@ -91,6 +92,7 @@ class ManualLocationController extends Controller
         return to_route('manage.manual_locations');
     }
 
+    /** @return Collection<string, covariant string>|ManualLocation|null */
     public function getLocation(int $location_id): Collection|ManualLocation|null
     {
         if ($location_id === 2004) {

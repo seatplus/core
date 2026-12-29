@@ -94,6 +94,7 @@ class WalletsController extends Controller
         ]);
     }
 
+    /** @return Builder<WalletJournal> */
     private function journalQuery(int $character_id): Builder
     {
         $query = WalletJournal::query()
@@ -108,6 +109,7 @@ class WalletsController extends Controller
         return $query;
     }
 
+    /** @return Collection<int, Balance> */
     private function balanceData(int $character_id): Collection
     {
         $balance_part = Balance::query()
@@ -129,6 +131,7 @@ class WalletsController extends Controller
         return $balance_part->union($journal_entries)->limit(30)->get();
     }
 
+    /** @return Builder<WalletTransaction> */
     private function transactionQuery(int $character_id): Builder
     {
         return WalletTransaction::where('wallet_transactionable_id', $character_id)

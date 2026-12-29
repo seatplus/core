@@ -22,7 +22,7 @@ const NEW_CHARACTER_ID = 90000001;
 
 beforeEach(function () {
     $this->corporation_id = $this->test_character->corporation_id;
-    $this->role = Role::create(['name' => 'role', 'type' => RoleType::AUTOMATIC]);
+    $this->role = Role::query()->create(['name' => 'role', 'type' => RoleType::AUTOMATIC]);
     RoleMembership::create(['role_id' => $this->role->id, 'entity_type' => CorporationInfo::class, 'entity_id' => $this->corporation_id]);
 
     $this->new_user = User::create(['main_character_id' => NEW_CHARACTER_ID, 'active' => true]);

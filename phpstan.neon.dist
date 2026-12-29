@@ -13,6 +13,7 @@ parameters:
         - modules/eveapi/config
         - modules/eveapi/database
         - modules/eveapi/src
+        - modules/eveapi/tests
         - modules/auth/database
         - modules/auth/src
         - modules/auth/tests
@@ -38,28 +39,14 @@ parameters:
         # The return type rule reports it too, but it belongs to level 6.
         -
             identifier: missingType.iterableValue
-        # Only eveapi declares the type arguments of every generic return type.
-        -
-            identifier: missingType.generics
-            paths:
-                - modules/auth
-                - modules/web
-        # auth and eveapi do not pass the argument checks of level 5 yet.
-        -
-            identifier: argument.type
-            paths:
-                - modules/auth
-                - modules/eveapi
-        -
-            identifier: argument.unresolvableType
-            path: modules/eveapi
-        # Larastan does not know that Cache::spy() replaces the facade.
+        # Larastan does not know that spy() replaces the facade.
         -
             identifier: staticMethod.notFound
             message: '#::shouldHaveReceived\(\)\.$#'
-            path: modules/auth/tests
-        # The generic scope classes cannot name the model behind Builder<TModel>.
+        # An assertion on a declared type still checks the value at runtime.
         -
-            identifier: method.notFound
-            message: '#Builder::filterBy(System|Region|Type|Group|Category)Ids\(\)\.$#'
-            path: modules/web/src/Services/Query
+            identifier: pest.expectation.redundant
+        # A missing arm fails the test anyway.
+        -
+            identifier: match.unhandled
+            path: modules/*/tests

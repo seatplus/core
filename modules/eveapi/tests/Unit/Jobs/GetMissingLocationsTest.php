@@ -8,7 +8,7 @@ it('adds resolve location job to batch', function () {
 
     Event::fakeFor(fn () => Location::factory()->create());
 
-    $job = mock(GetMissingLocations::class)->makePartial();
+    $job = Mockery::mock(GetMissingLocations::class)->makePartial();
     $job->shouldReceive('batch->cancelled')->andReturn(false);
     $job->shouldReceive('batch->add')->once();
 

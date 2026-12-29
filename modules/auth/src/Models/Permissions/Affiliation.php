@@ -58,11 +58,13 @@ class Affiliation extends Model
         ];
     }
 
+    /** @return MorphTo<Model, $this> */
     public function affiliatable(): MorphTo
     {
         return $this->morphTo();
     }
 
+    /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'role_id', 'id');
@@ -75,7 +77,7 @@ class Affiliation extends Model
     {
         return new Attribute(
             get: fn () => match (true) {
-                $this->affiliatable instanceof CharacterInfo => collect($this->affiliatable->character_id),
+                $this->affiliatable instanceof CharacterInfo => collect([$this->affiliatable->character_id]),
                 $this->affiliatable instanceof CorporationInfo => collect([
                     $this->affiliatable->corporation_id,
                     $this->affiliatable->characters->pluck('character_id'),
