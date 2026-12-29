@@ -18,6 +18,9 @@
   <source>
     <include>
       <directory suffix=".php">./app</directory>
+      <directory suffix=".php">./modules/auth/src</directory>
+      <directory suffix=".php">./modules/eveapi/src</directory>
+      <directory suffix=".php">./modules/web/src</directory>
     </include>
   </source>
 </phpunit>
