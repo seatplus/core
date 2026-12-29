@@ -3,7 +3,7 @@
     "bootstrap-sha": "a8247f8696b745155873cdc728435da1178ded38",
     "release-type": "simple",
     "versioning": "prerelease",
-    "prerelease": true,
+    "prerelease": false,
     "prerelease-type": "rc.1",
     "include-v-in-tag": false,
     "include-component-in-tag": false,
