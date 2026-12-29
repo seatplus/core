@@ -7,6 +7,9 @@ use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 use Seatplus\Eveapi\Models\Recruitment\Enlistments;
 use Seatplus\Web\Models\Recruitment\EnlistmentReviewRound;
 
+/**
+ * @extends Factory<EnlistmentReviewRound>
+ */
 class EnlistmentReviewRoundFactory extends Factory
 {
     protected $model = EnlistmentReviewRound::class;
@@ -27,7 +30,7 @@ class EnlistmentReviewRoundFactory extends Factory
             },
             'position' => 0,
             'role_id' => null,
-            'label' => $this->faker->word(),
+            'label' => fake()->word(),
         ];
     }
 }

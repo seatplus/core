@@ -107,7 +107,7 @@ it('returns null when exception is caught', function () {
     // assert
 
     // expect no schedule to be added
-    expect(app(Schedule::class)->events())->toBeArray();
+    expect(resolve(Schedule::class)->events())->toBeArray();
 });
 
 it('has no limits for character_batch if queue is high', function () {

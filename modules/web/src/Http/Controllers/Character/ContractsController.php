@@ -53,7 +53,7 @@ class ContractsController extends Controller
         $this->getAffiliatedIds->constrainToSelectionOrOwned(
             query: $charactersQuery,
             column: 'character_id',
-            selectedIds: $request->get('character_ids'),
+            selectedIds: $request->input('character_ids'),
             permissions: $dispatchTransferObject->permission,
             corporationRoles: $dispatchTransferObject->required_corporation_role,
         );
@@ -67,7 +67,7 @@ class ContractsController extends Controller
             "contracts_{$character->character_id}" => Inertia::scroll(
                 fn () => $this->contractsQuery($character->character_id)
                     ->paginate(pageName: "contracts_{$character->character_id}")
-                    ->through(fn (Contract $contract) => (new ContractRessource($contract))->resolve()),
+                    ->through(fn (Contract $contract) => new ContractRessource($contract)->resolve()),
             ),
         ])->all();
 

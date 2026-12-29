@@ -43,12 +43,6 @@ class HasCharacterNecessaryRole
 
         $character_roles = is_string($roles) ? explode('|', $roles) : $roles;
 
-        foreach ($character_roles as $role) {
-            if ($character_role->hasRole('roles', Str::ucfirst($role))) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($character_roles, fn (string $role): bool => $character_role->hasRole('roles', Str::ucfirst($role)));
     }
 }

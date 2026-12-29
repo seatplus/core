@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Seatplus\Eveapi\Jobs\Seatplus\MaintenanceJob;
@@ -64,7 +65,7 @@ it('imports all SDE entities from a local zip', function () {
         $this->artisan('seatplus:sde-import', ['--source' => $zipPath])
             ->assertExitCode(0);
     } finally {
-        @unlink($zipPath);
+        File::delete($zipPath);
     }
 
     expect(Category::find(6))->not->toBeNull()
@@ -101,7 +102,7 @@ it('upserts existing records on re-import', function () {
         $this->artisan('seatplus:sde-import', ['--source' => $zipPath])
             ->assertExitCode(0);
     } finally {
-        @unlink($zipPath);
+        File::delete($zipPath);
     }
 
     expect(Category::count())->toBe(2)
@@ -120,7 +121,7 @@ it('skips missing jsonl files with a warning', function () {
         $this->artisan('seatplus:sde-import', ['--source' => $zipPath])
             ->assertExitCode(0);
     } finally {
-        @unlink($zipPath);
+        File::delete($zipPath);
     }
 
     expect(Category::count())->toBe(0)
@@ -130,7 +131,7 @@ it('skips missing jsonl files with a warning', function () {
 it('downloads and imports SDE from CCP URL when no source given', function () {
     $zipPath = buildTestSdeZip();
     $zipBody = file_get_contents($zipPath);
-    @unlink($zipPath);
+    File::delete($zipPath);
 
     Http::fake([
         '*' => Http::response($zipBody, 200),
@@ -160,7 +161,7 @@ it('fails when source is not a valid zip file', function () {
         $this->artisan('seatplus:sde-import', ['--source' => $tmpFile])
             ->assertExitCode(1);
     } finally {
-        @unlink($tmpFile);
+        File::delete($tmpFile);
     }
 });
 
@@ -182,7 +183,7 @@ it('skips empty and non-json lines in jsonl without error', function () {
         $this->artisan('seatplus:sde-import', ['--source' => $zipPath])
             ->assertExitCode(0);
     } finally {
-        @unlink($zipPath);
+        File::delete($zipPath);
     }
 
     expect(Category::find(6))->not->toBeNull()
@@ -208,7 +209,7 @@ it('flushes in chunks when more than 500 records are imported', function () {
         $this->artisan('seatplus:sde-import', ['--source' => $zipPath])
             ->assertExitCode(0);
     } finally {
-        @unlink($zipPath);
+        File::delete($zipPath);
     }
 
     expect(Category::count())->toBe(501);
@@ -232,7 +233,7 @@ it('removes nested subdirectories during cleanup', function () {
         $this->artisan('seatplus:sde-import', ['--source' => $zipPath])
             ->assertExitCode(0);
     } finally {
-        @unlink($zipPath);
+        File::delete($zipPath);
     }
 
     expect(Category::find(6))->not->toBeNull();

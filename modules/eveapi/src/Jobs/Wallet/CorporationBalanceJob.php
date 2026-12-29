@@ -27,7 +27,7 @@ final class CorporationBalanceJob extends EsiJob
             head(config('eveapi.scopes.corporation.wallet')),
             ['Accountant', 'Junior_Accountant']
         );
-        throw_unless($token, new \Exception("No eligible refresh token found for corporation {$this->corporationId}"));
+        throw_unless($token, \Exception::class, "No eligible refresh token found for corporation {$this->corporationId}");
 
         return $token;
     }

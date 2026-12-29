@@ -86,7 +86,7 @@ class ClearCache extends Command
 
         try {
             foreach ($this->redisConnections() as $name) {
-                new PrefixedRedisStore(app('redis'), '', $name)->flush();
+                new PrefixedRedisStore(resolve('redis'), '', $name)->flush();
             }
         } catch (Exception $exception) {
             $this->error('Failed to clear the Redis Cache. Error: '.$exception->getMessage());

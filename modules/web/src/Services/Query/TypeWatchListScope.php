@@ -34,7 +34,7 @@ class TypeWatchListScope
 
     private function handleBuilder(Builder $query): bool
     {
-        $model_class = get_class($query->getModel());
+        $model_class = $query->getModel()::class;
 
         if (! new $model_class instanceof TypeWatchListInterface) {
             return false;
@@ -62,12 +62,6 @@ class TypeWatchListScope
             return true;
         }
 
-        foreach ($propertyMapping as $requestProperty => $assetProperty) {
-            if ($this->$requestProperty && in_array($asset->$assetProperty, $this->$requestProperty)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($propertyMapping, fn (string $assetProperty, string $requestProperty): bool => $this->$requestProperty && in_array($asset->$assetProperty, $this->$requestProperty));
     }
 }

@@ -8,7 +8,7 @@ it('adds a member role', function () {
         $mock->shouldReceive('execute')->with(1, 2, true)->once();
     });
 
-    $action = app(AddMemberAction::class);
+    $action = resolve(AddMemberAction::class);
 
     $action->execute(1, 2);
 });

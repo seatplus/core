@@ -67,7 +67,7 @@ function makeEsiResult(mixed $data, bool $isCachedLoad = false, int $pages = 1):
 function clearTestRedis(): void
 {
     foreach (['default', 'cache', 'horizon'] as $connection) {
-        new PrefixedRedisStore(app('redis'), '', $connection)->flush();
+        new PrefixedRedisStore(resolve('redis'), '', $connection)->flush();
     }
 }
 
@@ -156,7 +156,7 @@ function useRedisQueue(): void
         app()->forgetInstance($abstract);
     }
 
-    app(Kernel::class)->setArtisan(null);
+    resolve(Kernel::class)->setArtisan(null);
     Queue::clearResolvedInstance('queue');
 }
 

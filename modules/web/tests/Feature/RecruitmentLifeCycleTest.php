@@ -171,9 +171,7 @@ test('junior hr handles open user applications', function () {
     $response = $this->actingAs($this->test_user)
         ->post(route('impersonate.recruit', ['application_id' => $application->id]))
         ->assertRedirect(route('home'))
-        ->assertSessionHas('impersonation_origin', function ($user) {
-            return $user->id === $this->test_user->id;
-        });
+        ->assertSessionHas('impersonation_origin', fn ($user) => $user->id === $this->test_user->id);
 
     // Stop Impersonate
 

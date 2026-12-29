@@ -83,7 +83,7 @@ abstract class WalletJournalBase extends EsiJob
             ->chunk(1000)
             ->each(fn (Collection $chunk) => WalletJournal::upsert($chunk->all(), ['id'])));
         if (app()->bound('queue.worker')) {
-            app('queue.worker')->shouldQuit = true;
+            resolve('queue.worker')->shouldQuit = true;
         }
     }
 

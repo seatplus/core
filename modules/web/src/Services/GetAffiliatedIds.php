@@ -56,7 +56,7 @@ class GetAffiliatedIds
     {
         // Re-resolve auth() at call time: a container-injected instance may have been
         // built before the auth middleware ran, leaving $this->user null.
-        $user = $user ?? $this->user ?? auth()->user();
+        $user ??= $this->user ?? auth()->user();
 
         return data_get($this->canUserService->getUserPermissionObject($user), 'owned_character_ids', []);
     }
@@ -121,7 +121,7 @@ class GetAffiliatedIds
         string|array $corporationRoles = [],
         ?User $user = null,
     ): void {
-        $user = $user ?? $this->user ?? auth()->user();
+        $user ??= $this->user ?? auth()->user();
 
         if ($user->can('superuser')) {
             return;
@@ -183,7 +183,7 @@ class GetAffiliatedIds
             throw new InvalidArgumentException("GetAffiliatedIds::constrainToAffiliatedCharactersExceptOwned() only covers the character id-space, got column [{$column}].");
         }
 
-        $user = $user ?? $this->user ?? auth()->user();
+        $user ??= $this->user ?? auth()->user();
         $userPermission = $this->canUserService->getUserPermissionObject($user);
         $roleIds = $this->permissionRoleIds($this->normalizeInput($permissions), $userPermission);
 
@@ -211,7 +211,7 @@ class GetAffiliatedIds
         string|array $corporationRoles = [],
         ?User $user = null,
     ): void {
-        $user = $user ?? $this->user ?? auth()->user();
+        $user ??= $this->user ?? auth()->user();
         $userPermission = $this->canUserService->getUserPermissionObject($user);
 
         if (str_contains($column, 'character_id')) {
@@ -246,7 +246,7 @@ class GetAffiliatedIds
         string|array $corporationRoles = [],
         ?User $user = null,
     ): bool {
-        $user = $user ?? $this->user ?? auth()->user();
+        $user ??= $this->user ?? auth()->user();
         $userPermission = $this->canUserService->getUserPermissionObject($user);
 
         $normalizedRoles = $this->normalizeInput($corporationRoles);
@@ -274,7 +274,7 @@ class GetAffiliatedIds
         string|array $permissions,
         ?User $user = null,
     ): bool {
-        $user = $user ?? $this->user ?? auth()->user();
+        $user ??= $this->user ?? auth()->user();
         $userPermission = $this->canUserService->getUserPermissionObject($user);
 
         if (in_array($characterId, data_get($userPermission, 'owned_character_ids', []), true)) {
@@ -311,7 +311,7 @@ class GetAffiliatedIds
         string|array $corporationRoles = [],
         ?User $user = null,
     ): string {
-        $user = $user ?? $this->user ?? auth()->user();
+        $user ??= $this->user ?? auth()->user();
         $userPermission = $this->canUserService->getUserPermissionObject($user);
 
         $roleIds = $this->permissionRoleIds($this->normalizeInput($permissions), $userPermission);

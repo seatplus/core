@@ -117,16 +117,16 @@ class AuthenticationServiceProvider extends ServiceProvider
 
     private function addEventListeners(): void
     {
-        app('events')->listen(SocialiteWasCalled::class, EveonlineExtendSocialite::class);
-        app('events')->listen(RefreshTokenCreated::class, ReactOnFreshRefreshToken::class);
-        app('events')->listen(EsiScopesChanged::class, ReactOnEsiScopesChanged::class);
-        app('events')->listen(CharacterEnteredDoomheim::class, ReactOnCharacterEnteredDoomheim::class);
-        app('events')->listen(CharacterFirstAffiliated::class, ReactOnCharacterFirstAffiliated::class);
+        resolve('events')->listen(SocialiteWasCalled::class, EveonlineExtendSocialite::class);
+        resolve('events')->listen(RefreshTokenCreated::class, ReactOnFreshRefreshToken::class);
+        resolve('events')->listen(EsiScopesChanged::class, ReactOnEsiScopesChanged::class);
+        resolve('events')->listen(CharacterEnteredDoomheim::class, ReactOnCharacterEnteredDoomheim::class);
+        resolve('events')->listen(CharacterFirstAffiliated::class, ReactOnCharacterFirstAffiliated::class);
     }
 
     private function setUserModel(): void
     {
         // Set the User Model
-        app('config')->set('auth.providers.users.model', User::class);
+        resolve('config')->set('auth.providers.users.model', User::class);
     }
 }

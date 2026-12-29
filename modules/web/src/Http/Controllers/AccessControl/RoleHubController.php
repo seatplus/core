@@ -61,7 +61,7 @@ class RoleHubController extends Controller
         $canManageMembers = $canEdit || $canModerate;
 
         return Inertia::render('AccessControl/RoleHub', [
-            'role' => (new RoleDetailResource($role))->resolve(),
+            'role' => new RoleDetailResource($role)->resolve(),
             'initialTab' => in_array($request->query('tab'), self::TABS, true) ? $request->query('tab') : 'overview',
             'canManageMembers' => $canManageMembers,
             'canConfigure' => $canEdit,

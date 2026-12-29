@@ -16,7 +16,7 @@ it('denies role application for user successfully', function () {
 
     $user = User::factory()->create();
 
-    $action = app(DenyAction::class);
+    $action = resolve(DenyAction::class);
     $action->execute(1, $user->id);
 });
 
@@ -28,7 +28,7 @@ it('throws exception if user not found during application', function () {
         }));
     });
 
-    $action = app(DenyAction::class);
+    $action = resolve(DenyAction::class);
 
     expect(fn () => $action->execute(1, 999))->toThrow(ModelNotFoundException::class);
 });

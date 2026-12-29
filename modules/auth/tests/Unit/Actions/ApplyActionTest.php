@@ -21,7 +21,7 @@ it('applies role to user successfully', function () {
 
     $user = $this->test_user;
 
-    $action = app(ApplyAction::class);
+    $action = resolve(ApplyAction::class);
 
     $action->execute(1, $user->id);
 
@@ -41,7 +41,7 @@ it('throws exception if user not found', function () {
             }));
     });
 
-    $action = app(ApplyAction::class);
+    $action = resolve(ApplyAction::class);
 
     expect(fn () => $action->execute(1, 999))->toThrow(ModelNotFoundException::class);
 });

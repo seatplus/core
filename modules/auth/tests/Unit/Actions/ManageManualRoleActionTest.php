@@ -34,7 +34,7 @@ it('sets the role type to manual', function () {
             }));
     });
 
-    $action = app(ManageManualRoleAction::class);
+    $action = resolve(ManageManualRoleAction::class);
 
     $action->execute($role_request);
 
@@ -62,7 +62,7 @@ it('updates the role name', function () {
             }));
     });
 
-    $action = app(ManageManualRoleAction::class);
+    $action = resolve(ManageManualRoleAction::class);
 
     $action->execute($role_request);
 });
@@ -90,7 +90,7 @@ it('affiliates many entities', function () {
             }));
     });
 
-    $action = app(ManageManualRoleAction::class);
+    $action = resolve(ManageManualRoleAction::class);
 
     $action->execute($role_request);
 });

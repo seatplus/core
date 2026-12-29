@@ -71,7 +71,7 @@ class CorporationReader extends EsiJob
 
 function runEsiJob(EsiJob $job): void
 {
-    app()->call([$job, 'handle']);
+    app()->call($job->handle(...));
 }
 
 function readCorporation(EsiClient $esi): object
@@ -119,11 +119,11 @@ function esiTransaction(int $id): array
 it('imports a corporation that somebody looked at before', function () {
     FakeEsi::answerWith(fn () => FakeEsi::json(esiCorporation(), ['Cache-Control' => 'public, max-age=3600']));
 
-    expect(readCorporation(app(EsiClient::class))->isCachedLoad)->toBeFalse();
+    expect(readCorporation(resolve(EsiClient::class))->isCachedLoad)->toBeFalse();
     runEsiJob(new CorporationInfoJob(98000001));
 
     expect(CorporationInfo::find(98000001)?->name)->toBe('From ESI')
-        ->and(readCorporation(app(EsiClient::class))->isCachedLoad)->toBeTrue()
+        ->and(readCorporation(resolve(EsiClient::class))->isCachedLoad)->toBeTrue()
         ->and(FakeEsi::$requests)->toBe(2);
 });
 

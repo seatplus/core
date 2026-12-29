@@ -157,7 +157,7 @@ test('unknown corporation id without an alliance', function () {
     $esi->shouldReceive('invoke')->with('get', '/corporations/{corporation_id}/', Mockery::any())
         ->andReturn(makeEsiRawResponse(makeEsiResult((object) ['name' => 'Lone Corporation'])));
 
-    expect((new GetEntityFromId(98_000_123))->execute($esi))->toEqual([
+    expect(new GetEntityFromId(98_000_123)->execute($esi))->toEqual([
         'id' => 98_000_123,
         'corporation_id' => 98_000_123,
         'name' => 'Lone Corporation',

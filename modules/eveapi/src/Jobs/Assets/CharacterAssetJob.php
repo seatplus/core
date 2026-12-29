@@ -105,7 +105,7 @@ final class CharacterAssetJob extends EsiJob
         $this->resolveUnknownTypes();
 
         if (app()->bound('queue.worker')) {
-            app('queue.worker')->shouldQuit = true;
+            resolve('queue.worker')->shouldQuit = true;
         }
     }
 

@@ -174,8 +174,8 @@ class DispatchJobController extends Controller
      */
     private function paginate(Collection $items, Request $request): LengthAwarePaginator
     {
-        $per_page = (int) $request->get('per_page', 10);
-        $page = (int) $request->get('page', 1);
+        $per_page = (int) $request->input('per_page', 10);
+        $page = (int) $request->input('page', 1);
 
         return new LengthAwarePaginator(
             $items->forPage($page, $per_page)->values(),

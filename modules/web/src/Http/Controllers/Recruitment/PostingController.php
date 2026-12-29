@@ -140,11 +140,11 @@ class PostingController extends Controller
             return;
         }
 
-        (new UpdateOrCreateSsoSettings([
+        new UpdateOrCreateSsoSettings([
             'selectedScopes' => $selectedScopes,
             'selectedEntities' => [['id' => $corporation_id, 'category' => 'corporation']],
             'type' => $existing instanceof SsoScopes ? $existing->type : 'default',
-        ]))->execute();
+        ])->execute();
     }
 
     private function authorizeCorporation(int $corporationId): void

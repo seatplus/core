@@ -19,7 +19,7 @@ class LocationWatchListScope
 
     public function __invoke(Builder $query): void
     {
-        $model_class = get_class($query->getModel());
+        $model_class = $query->getModel()::class;
 
         if (! new $model_class instanceof LocationWatchListInterface) {
             return;
