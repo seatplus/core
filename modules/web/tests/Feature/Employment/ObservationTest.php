@@ -3,8 +3,11 @@
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia as Assert;
+use Seatplus\Auth\Models\CharacterUser;
 use Seatplus\Auth\Models\User;
+use Seatplus\Eveapi\Models\Assets\Asset;
 use Seatplus\Eveapi\Models\Character\CharacterAffiliation;
+use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Character\CharacterRole;
 use Seatplus\Eveapi\Models\Contracts\Contract;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
@@ -141,6 +144,60 @@ describe('a director who observes a corporation', function () {
         $this->actingAs($this->test_user)
             ->get(route('employment.observe.member', [$this->corporation_id, $this->other_user->getKey()]))
             ->assertNotFound();
+    });
+
+    describe('and opens a location of a member', function () {
+        beforeEach(function () {
+            $this->member = $this->other_user->characters->first();
+            CharacterAffiliation::query()
+                ->where('character_id', $this->member->character_id)
+                ->update(['corporation_id' => $this->corporation_id]);
+
+            $this->elsewhere = CharacterUser::factory()->make();
+            $this->other_user->characterUsers()->save($this->elsewhere);
+
+            foreach ([$this->test_character->character_id, $this->member->character_id, $this->elsewhere->character_id] as $character_id) {
+                Asset::factory()->create([
+                    'assetable_id' => $character_id,
+                    'assetable_type' => CharacterInfo::class,
+                    'location_id' => 60_000_001,
+                    'root_location_id' => 60_000_001,
+                ]);
+            }
+
+            $this->getItems = fn (int $corporation_id, array $query = []) => $this->actingAs($this->test_user)
+                ->getJson(route('employment.observe.member.location', [
+                    'corporation_id' => $corporation_id,
+                    'user' => $this->other_user->getKey(),
+                    'location_id' => 60_000_001,
+                    ...$query,
+                ]));
+        });
+
+        it('gets only the items of the characters in the corporation', function () {
+            ($this->getItems)($this->corporation_id)
+                ->assertOk()
+                ->assertJsonPath('data.*.owner_id', [$this->member->character_id]);
+        });
+
+        it('gets nothing for a corporation the viewer may not observe', function () {
+            ($this->getItems)(CharacterInfo::findOrFail($this->elsewhere->character_id)->corporation->corporation_id)
+                ->assertForbidden();
+        });
+
+        it('gets nothing for a user without a character in the corporation', function () {
+            CharacterAffiliation::query()
+                ->where('character_id', $this->member->character_id)
+                ->update(['corporation_id' => CorporationInfo::factory()->create()->corporation_id]);
+
+            ($this->getItems)($this->corporation_id)->assertNotFound();
+        });
+
+        // CheckAuthorization accepts a single kind of id and the route already names the corporation.
+        it('cannot name characters in the request', function () {
+            ($this->getItems)($this->corporation_id, ['character_ids' => [$this->elsewhere->character_id]])
+                ->assertForbidden();
+        });
     });
 });
 

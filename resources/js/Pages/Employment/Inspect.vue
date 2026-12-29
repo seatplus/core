@@ -11,6 +11,7 @@
       :recruit="recruit"
       :watchlist="watchlist"
       :target-corporation="targetCorporation"
+      :location-url="locationUrl"
     />
   </div>
 </template>
@@ -18,8 +19,9 @@
 <script setup>
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
 import TabComponent from "@/Shared/Components/CharacterInspection/TabComponent.vue";
+import { location } from "@/actions/Seatplus/Web/Http/Controllers/Employment/ObservationController";
 
-defineProps({
+const props = defineProps({
   recruit: {
     required: true,
     type: Object,
@@ -33,4 +35,8 @@ defineProps({
     type: Object,
   },
 });
+
+function locationUrl(location_id, options) {
+  return location.url({ corporation_id: props.targetCorporation.corporation_id, user: props.recruit.id, location_id }, options);
+}
 </script>
