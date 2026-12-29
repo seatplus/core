@@ -14,7 +14,7 @@ final class EsiCacheMiddleware extends CacheMiddleware implements CacheMiddlewar
 
     public function __construct()
     {
-        parent::__construct(new EsiCacheStrategy(app(ProcessedResponseStorage::class)));
+        parent::__construct(new EsiCacheStrategy(resolve(ProcessedResponseStorage::class)));
     }
 
     #[\Override]

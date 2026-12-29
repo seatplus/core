@@ -67,7 +67,7 @@ final class MailHeaderJob extends EsiJob
             ->tap(fn (Collection $mails) => $this->handleMailBody($mails));
 
         if (app()->bound('queue.worker')) {
-            app('queue.worker')->shouldQuit = true;
+            resolve('queue.worker')->shouldQuit = true;
         }
     }
 

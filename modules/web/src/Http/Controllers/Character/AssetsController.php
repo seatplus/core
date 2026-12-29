@@ -79,7 +79,7 @@ class AssetsController extends Controller
             // tree once yields the plain arrays the Vue side expects.
             'assets' => Inertia::scroll(fn () => $action->execute($validated)
                 ->through(fn (Location $location): array => json_decode(
-                    (string) json_encode((new LocationRessource($location))->resolve()),
+                    (string) json_encode(new LocationRessource($location)->resolve()),
                     true,
                 ))),
         ]);

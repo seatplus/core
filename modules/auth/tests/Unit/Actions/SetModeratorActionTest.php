@@ -14,7 +14,7 @@ it('throws exception cannot moderate', function () {
         $mock->shouldReceive('canModerate')->andReturn(false);
     });
 
-    $action = app(SetModeratorAction::class);
+    $action = resolve(SetModeratorAction::class);
 
     $action->execute(1, 1, true);
 
@@ -33,7 +33,7 @@ it('sets moderator role', function () {
         );
     });
 
-    $action = app(SetModeratorAction::class);
+    $action = resolve(SetModeratorAction::class);
 
     $action->execute(1, $this->test_user->id, true);
 });
@@ -49,7 +49,7 @@ it('throws exception if role type is not manual or on request', function () {
         );
     });
 
-    $action = app(SetModeratorAction::class);
+    $action = resolve(SetModeratorAction::class);
 
     $action->execute(1, 1, true);
 })->throws(Exception::class, 'This action is not allowed');

@@ -52,7 +52,7 @@ class HelperController extends Controller
     public function getEntityFromId(EsiClient $esi, int $id): array|JsonResponse
     {
         try {
-            return (new GetEntityFromId($id))->execute($esi);
+            return new GetEntityFromId($id)->execute($esi);
         } catch (EsiClientException $exception) {
             return $this->esiFailureResponse($exception, $id);
         }
@@ -83,7 +83,7 @@ class HelperController extends Controller
 
     public function typesOrGroupsOrCategories(): Response|Collection
     {
-        $term = request()->get('search');
+        $term = request()->input('search');
 
         if (Str::length($term) < 3) {
             return response('the minimum length of 3 is not met', 403);

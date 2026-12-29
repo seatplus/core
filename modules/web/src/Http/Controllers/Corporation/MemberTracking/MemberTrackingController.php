@@ -55,7 +55,7 @@ class MemberTrackingController extends Controller
             "members_{$corporation->corporation_id}" => Inertia::scroll(
                 fn () => $this->memberQuery($corporation->corporation_id)
                     ->paginate(pageName: "members_{$corporation->corporation_id}")
-                    ->through(fn (CorporationMemberTracking $member) => (new MemberTrackingResource($member))->resolve()),
+                    ->through(fn (CorporationMemberTracking $member) => new MemberTrackingResource($member)->resolve()),
             ),
         ])->all();
 

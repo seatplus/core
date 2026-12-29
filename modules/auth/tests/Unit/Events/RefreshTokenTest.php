@@ -27,7 +27,7 @@ it('forgets user permission object when refresh_token scopes are updated', funct
 
     Cache::put("user_permissions_{$user_id}", ['cached']);
 
-    app(RefreshTokenGrantService::class)->store($this->test_character->character_id, 'refresh', 'access', 1200, ['foo', 'bar']);
+    resolve(RefreshTokenGrantService::class)->store($this->test_character->character_id, 'refresh', 'access', 1200, ['foo', 'bar']);
 
     expect(Cache::has("user_permissions_{$user_id}"))->toBeFalse();
 });

@@ -18,7 +18,7 @@ it('approves role application for user successfully', function () {
 
     $user = User::factory()->create();
 
-    $action = app(ApproveAction::class);
+    $action = resolve(ApproveAction::class);
     $action->execute(1, $user->id);
 });
 
@@ -30,7 +30,7 @@ it('throws exception if user not found during approval', function () {
         }));
     });
 
-    $action = app(ApproveAction::class, ['baseRoleService' => $roleServiceMock]);
+    $action = resolve(ApproveAction::class, ['baseRoleService' => $roleServiceMock]);
 
     expect(fn () => $action->execute(1, 999))->toThrow(ModelNotFoundException::class);
 });

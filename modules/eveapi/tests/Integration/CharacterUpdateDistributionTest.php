@@ -198,7 +198,7 @@ it('keeps the hourly limit for other updates in the default queue', function () 
 it('starts a backlog of planned runs one per minute', function () {
     useRedisQueue();
     createRefreshTokens(3);
-    $event = collect(app(Schedule::class)->events())->first(fn ($event) => $event->description === UpdateCharacter::class);
+    $event = collect(resolve(Schedule::class)->events())->first(fn ($event) => $event->description === UpdateCharacter::class);
     foreach (range(1, 3) as $hour) {
         $event->run(app());
         $this->travel(61)->minutes();

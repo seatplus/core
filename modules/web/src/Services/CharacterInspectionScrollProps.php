@@ -102,7 +102,7 @@ class CharacterInspectionScrollProps
             $props["contracts_{$characterId}"] = Inertia::scroll(
                 fn () => $this->contractsQuery($characterId)
                     ->paginate(pageName: "contracts_{$characterId}")
-                    ->through(fn (Contract $contract) => (new ContractRessource($contract))->resolve()),
+                    ->through(fn (Contract $contract) => new ContractRessource($contract)->resolve()),
             );
 
             if ($this->hasWatchlistCriteria($watchlist)) {
@@ -111,7 +111,7 @@ class CharacterInspectionScrollProps
                         ->tap(new LocationWatchListScope($watchlist))
                         ->tap(new TypeWatchListScope($watchlist))
                         ->paginate(pageName: "watchlist_contracts_{$characterId}")
-                        ->through(fn (Contract $contract) => (new ContractRessource($contract))->resolve()),
+                        ->through(fn (Contract $contract) => new ContractRessource($contract)->resolve()),
                 );
             }
         }
@@ -267,7 +267,7 @@ class CharacterInspectionScrollProps
     {
         return Inertia::scroll(fn () => $this->assetAction->execute($filter, $pageName)
             ->through(fn (Location $location): array => json_decode(
-                (string) json_encode((new LocationRessource($location))->resolve()),
+                (string) json_encode(new LocationRessource($location)->resolve()),
                 true,
             )));
     }

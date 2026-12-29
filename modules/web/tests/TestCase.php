@@ -2,6 +2,7 @@
 
 namespace Seatplus\Web\Tests;
 
+use Illuminate\Contracts\Console\Kernel as KernelContract;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Application;
@@ -91,7 +92,7 @@ abstract class TestCase extends OrchestraTestCase
      */
     protected function resolveApplicationConsoleKernel($app)
     {
-        $app->singleton('Illuminate\Contracts\Console\Kernel', ConsoleKernel::class);
+        $app->singleton(KernelContract::class, ConsoleKernel::class);
     }
 
     /**

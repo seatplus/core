@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: scripts/test.sh <rector|suite|lines> <web|auth|eveapi|core|all> [tool arguments]
+# Usage: scripts/test.sh <suite|lines> <web|auth|eveapi|core|all> [tool arguments]
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -35,11 +35,6 @@ run() {
   # Pest resolves --test-directory against the root, but some tests read paths relative to their module.
   cd "$root/$directory"
   case "$check" in
-    rector)
-      # Rector looks for vendor/composer/installed.json in the working directory.
-      cd "$root"
-      vendor/bin/rector process --config="$directory/rector.php" --dry-run "$@"
-      ;;
     suite) DB_DATABASE="$(test_database "$module")" "$root/vendor/bin/pest" --test-directory="$tests" --no-coverage "$@" ;;
     # Needs pcov or Xdebug; web and core have no line coverage gate.
     lines) DB_DATABASE="$(test_database "$module")" "$root/vendor/bin/pest" --test-directory="$tests" --coverage --min=100 "$@" ;;

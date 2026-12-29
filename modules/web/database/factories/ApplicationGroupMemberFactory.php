@@ -7,6 +7,9 @@ use Illuminate\Support\Str;
 use Seatplus\Eveapi\Models\Application;
 use Seatplus\Web\Models\Recruitment\ApplicationGroupMember;
 
+/**
+ * @extends Factory<ApplicationGroupMember>
+ */
 class ApplicationGroupMemberFactory extends Factory
 {
     protected $model = ApplicationGroupMember::class;

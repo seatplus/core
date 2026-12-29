@@ -18,7 +18,7 @@ it('throws exception if user cannot moderate', function () {
             ->andReturn(false);
     });
 
-    $action = app(SetMemberAction::class);
+    $action = resolve(SetMemberAction::class);
 
     $this->actingAs($this->test_user);
     $action->execute(1, 1, true);
@@ -51,7 +51,7 @@ it('sets member', function (bool $is_member) {
             }));
     });
 
-    $action = app(SetMemberAction::class);
+    $action = resolve(SetMemberAction::class);
 
     $this->actingAs($this->test_user);
     $action->execute(1, $this->test_user->id, $is_member);

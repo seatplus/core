@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Seatplus\Eveapi\Commands;
 
 use Illuminate\Console\Command;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Seatplus\Eveapi\Models\Universe\Category;
 use Seatplus\Eveapi\Models\Universe\Constellation;
@@ -47,7 +48,7 @@ class SdeImportCommand extends Command
             $this->importAll($tmpDir);
         } finally {
             if ($ownedZip) {
-                @unlink($tmpZip);
+                File::delete($tmpZip);
             }
 
             $this->removeDirectory($tmpDir);
@@ -233,7 +234,7 @@ class SdeImportCommand extends Command
             return; // @codeCoverageIgnore
         }
 
-        $now = Carbon::now()->toDateTimeString();
+        $now = Date::now()->toDateTimeString();
         $chunk = [];
         $total = 0;
 
@@ -304,7 +305,7 @@ class SdeImportCommand extends Command
             if (is_dir($path)) {
                 $this->removeDirectory($path);
             } else {
-                @unlink($path);
+                File::delete($path);
             }
         }
 

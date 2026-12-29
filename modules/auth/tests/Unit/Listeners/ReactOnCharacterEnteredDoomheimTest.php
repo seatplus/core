@@ -115,7 +115,7 @@ it('makes the character that has belonged to the account longest the main one', 
         CharacterUser::factory()->create([
             'user_id' => $this->test_user->id,
             'character_id' => CharacterInfo::factory()->create(['character_id' => $character_id])->character_id,
-            'created_at' => now()->startOfDay()->subDays($days_ago),
+            'created_at' => today()->subDays($days_ago),
         ]);
     }
     Cache::put(CanUserService::userPermissionCacheKey($this->test_user->id), ['owned_character_ids' => [$this->test_character->character_id]]);

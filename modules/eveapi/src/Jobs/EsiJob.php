@@ -167,7 +167,7 @@ abstract class EsiJob implements ShouldBeUnique, ShouldQueue
                 );
             }
 
-            app(ProcessedResponseStorage::class)->storeWhenProcessed(function () use ($esi): bool {
+            resolve(ProcessedResponseStorage::class)->storeWhenProcessed(function () use ($esi): bool {
                 if ($this->wrapExecuteJobInTransaction()) {
                     DB::transaction(fn () => $this->executeJob($esi));
                 } else {

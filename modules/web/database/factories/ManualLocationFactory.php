@@ -30,6 +30,9 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Seatplus\Auth\Models\User;
 use Seatplus\Web\Models\ManualLocation;
 
+/**
+ * @extends Factory<ManualLocation>
+ */
 class ManualLocationFactory extends Factory
 {
     protected $model = ManualLocation::class;
@@ -37,10 +40,10 @@ class ManualLocationFactory extends Factory
     public function definition()
     {
         return [
-            'location_id' => $this->faker->numberBetween(0, 10000),
+            'location_id' => fake()->numberBetween(0, 10000),
             'user_id' => User::factory(),
-            'name' => $this->faker->name,
-            'solar_system_id' => $this->faker->numberBetween(60000000, 64000000),
+            'name' => fake()->name,
+            'solar_system_id' => fake()->numberBetween(60000000, 64000000),
         ];
     }
 }

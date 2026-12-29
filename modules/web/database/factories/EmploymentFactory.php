@@ -9,6 +9,9 @@ use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 use Seatplus\Web\Enums\EmploymentStatus;
 use Seatplus\Web\Models\Employment\Employment;
 
+/**
+ * @extends Factory<Employment>
+ */
 class EmploymentFactory extends Factory
 {
     protected $model = Employment::class;

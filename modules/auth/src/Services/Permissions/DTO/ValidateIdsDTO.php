@@ -87,15 +87,15 @@ class ValidateIdsDTO
         }
 
         $validator = Validator::make($ids, [
-            'character_id' => 'nullable|integer',
-            'character_ids' => 'nullable|array',
-            'character_ids.*' => 'integer',
-            'corporation_id' => 'nullable|integer',
-            'corporation_ids' => 'nullable|array',
-            'corporation_ids.*' => 'integer',
-            'alliance_id' => 'nullable|integer',
-            'alliance_ids' => 'nullable|array',
-            'alliance_ids.*' => 'integer',
+            'character_id' => ['nullable', 'integer'],
+            'character_ids' => ['nullable', 'array'],
+            'character_ids.*' => ['integer'],
+            'corporation_id' => ['nullable', 'integer'],
+            'corporation_ids' => ['nullable', 'array'],
+            'corporation_ids.*' => ['integer'],
+            'alliance_id' => ['nullable', 'integer'],
+            'alliance_ids' => ['nullable', 'array'],
+            'alliance_ids.*' => ['integer'],
         ]);
 
         if ($validator->fails()) {

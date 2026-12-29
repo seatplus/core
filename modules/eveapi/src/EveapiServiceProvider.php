@@ -262,12 +262,12 @@ class EveapiServiceProvider extends ServiceProvider
 
     private function addEventListeners(): void
     {
-        app('events')->subscribe(DispatchGetSystemJobSubscriber::class);
-        app('events')->listen(UniverseSystemCreated::class, DispatchGetConstellationById::class);
-        app('events')->listen(UniverseConstellationCreated::class, DispatchGetRegionById::class);
-        app('events')->listen(RefreshTokenCreated::class, ReactOnFreshRefreshToken::class);
-        app('events')->listen(EsiScopesChanged::class, ReactOnEsiScopesChanged::class);
-        app('events')->listen(JobProcessing::class, RecordFirstJobStart::class);
+        resolve('events')->subscribe(DispatchGetSystemJobSubscriber::class);
+        resolve('events')->listen(UniverseSystemCreated::class, DispatchGetConstellationById::class);
+        resolve('events')->listen(UniverseConstellationCreated::class, DispatchGetRegionById::class);
+        resolve('events')->listen(RefreshTokenCreated::class, ReactOnFreshRefreshToken::class);
+        resolve('events')->listen(EsiScopesChanged::class, ReactOnEsiScopesChanged::class);
+        resolve('events')->listen(JobProcessing::class, RecordFirstJobStart::class);
 
         Type::observe(TypeObserver::class);
         Group::observe(GroupObserver::class);

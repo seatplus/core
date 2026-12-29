@@ -46,12 +46,12 @@ afterEach(fn () => clearTestRedis());
 
 function accessToken(int $characterId): string
 {
-    return app(AccessTokenProvider::class)->get($characterId);
+    return resolve(AccessTokenProvider::class)->get($characterId);
 }
 
 function storeGrant(int $characterId, string $name, array $scopes = ['public'], bool $onlyIfWidening = false): void
 {
-    app(RefreshTokenGrantService::class)->store(
+    resolve(RefreshTokenGrantService::class)->store(
         characterId: $characterId,
         refreshToken: "{$name}-refresh",
         accessToken: "{$name}-access",
@@ -91,7 +91,7 @@ it('refreshes once and then serves the access token from the cache', function ()
         return FakeCcp::granted('rotated-refresh', $token);
     });
 
-    expect(app(AccessTokenProvider::class)->get($this->refresh_token))->toBe($token)
+    expect(resolve(AccessTokenProvider::class)->get($this->refresh_token))->toBe($token)
         ->and(accessToken($this->character_id))->toBe($token)
         ->and($requests)->toBe(['grant_type=refresh_token&refresh_token=original-refresh'])
         ->and(storedRefreshToken($this->character_id))->toBe('rotated-refresh');
@@ -231,7 +231,7 @@ it('recognises an invalid grant in a real response and rejects exactly that toke
             ->and((string) $exception)->not->toContain('original-refresh');
     }
 
-    app(AccessTokenProvider::class)->deleteRejected($this->character_id, $exception);
+    resolve(AccessTokenProvider::class)->deleteRejected($this->character_id, $exception);
 
     expect(RefreshToken::find($this->character_id))->toBeNull()
         ->and(RefreshToken::withTrashed()->find($this->character_id))->not->toBeNull();
@@ -244,7 +244,7 @@ it('does not delete a newer grant because the older one was rejected', function 
         accessToken($this->character_id);
     } catch (InvalidRefreshTokenException $exception) {
         storeGrant($this->character_id, 'login');
-        app(AccessTokenProvider::class)->deleteRejected($this->character_id, $exception);
+        resolve(AccessTokenProvider::class)->deleteRejected($this->character_id, $exception);
     }
 
     expect(storedRefreshToken($this->character_id))->toBe('login-refresh')
@@ -303,9 +303,9 @@ it('drops an access token that reaches the cache after the grant was replaced', 
     $ciphertext = $this->refresh_token->getRawOriginal('refresh_token');
     storeGrant($this->character_id, 'login');
 
-    app(AccessTokenCache::class)->put($this->character_id, 'stale-access', 1200, $ciphertext);
+    resolve(AccessTokenCache::class)->put($this->character_id, 'stale-access', 1200, $ciphertext);
 
-    expect(app(AccessTokenCache::class)->get($this->character_id))->toBeNull();
+    expect(resolve(AccessTokenCache::class)->get($this->character_id))->toBeNull();
 });
 
 it('leaves no access token behind when the token is deleted during a refresh', function () {
@@ -465,7 +465,7 @@ it('announces scopes only after the transaction committed', function () {
 });
 
 it('starts a new grant with a clean failure count', function () {
-    $throttle = app(InvalidTokenThrottleService::class);
+    $throttle = resolve(InvalidTokenThrottleService::class);
     foreach (range(1, InvalidTokenThrottleService::MAX_FAILURES - 1) as $ignored) {
         $throttle->hit($this->character_id);
     }

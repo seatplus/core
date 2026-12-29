@@ -17,7 +17,7 @@ it('throws exception when user is missing permission', function () {
 
     $this->actingAs($this->test_user);
 
-    $action = app(ManageAutomaticRoleAction::class);
+    $action = resolve(ManageAutomaticRoleAction::class);
     $action->execute($request);
 })->throws(Exception::class, 'You are not allowed to administrate access control groups');
 
@@ -42,7 +42,7 @@ it('invokes role service with valid role id', function () {
         ->and($authenticated_user->hasPermissionTo($admin_permission))->toBeTrue()
         ->and($authenticated_user->can($admin_permission))->toBeTrue();
 
-    $action = app(ManageAutomaticRoleAction::class);
+    $action = resolve(ManageAutomaticRoleAction::class);
     $action->execute($request);
 });
 
@@ -66,7 +66,7 @@ it('invokes role service with affiliated entities', function () {
     // give the user the permission to administrate access control groups
     assignPermissionToTestUser('administrate access control groups');
 
-    $action = app(ManageAutomaticRoleAction::class);
+    $action = resolve(ManageAutomaticRoleAction::class);
     $action->execute($request);
 });
 
@@ -90,7 +90,7 @@ it('invokes role service with assigned entities', function () {
     // give the user the permission to administrate access control groups
     assignPermissionToTestUser('administrate access control groups');
 
-    $action = app(ManageAutomaticRoleAction::class);
+    $action = resolve(ManageAutomaticRoleAction::class);
     $action->execute($request);
 });
 
@@ -115,6 +115,6 @@ it('updates name of role', function () {
     // give the user the permission to administrate access control groups
     assignPermissionToTestUser('administrate access control groups');
 
-    $action = app(ManageAutomaticRoleAction::class);
+    $action = resolve(ManageAutomaticRoleAction::class);
     $action->execute($request);
 });

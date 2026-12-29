@@ -31,7 +31,7 @@ class AssetSearchScope
     private function handleBuilder(Builder $query): bool
     {
         $query->where(function (Builder $query) {
-            collect(str_getcsv($this->search_query, ' ', '"'))->filter()
+            collect(str_getcsv($this->search_query, ' ', '"', escape: '\\'))->filter()
                 // ilike, because the *_normalized columns keep the casing of the source.
                 ->each(fn (string $term) => $query->orWhereAny([
                     'name_normalized',
@@ -46,7 +46,7 @@ class AssetSearchScope
 
     public function handleAsset(?Asset $item): bool
     {
-        $terms = collect(str_getcsv($this->search_query, ' ', '"'))
+        $terms = collect(str_getcsv($this->search_query, ' ', '"', escape: '\\'))
             ->filter()
             ->map(fn (string $term) => Str::lower($term))
             ->toArray();

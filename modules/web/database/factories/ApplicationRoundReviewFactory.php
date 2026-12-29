@@ -7,6 +7,9 @@ use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\Models\Application;
 use Seatplus\Web\Models\Recruitment\ApplicationRoundReview;
 
+/**
+ * @extends Factory<ApplicationRoundReview>
+ */
 class ApplicationRoundReviewFactory extends Factory
 {
     protected $model = ApplicationRoundReview::class;
@@ -19,7 +22,7 @@ class ApplicationRoundReviewFactory extends Factory
             'role_id' => null,
             'causer_type' => User::class,
             'causer_id' => User::factory(),
-            'decision' => $this->faker->randomElement(['accepted', 'rejected']),
+            'decision' => fake()->randomElement(['accepted', 'rejected']),
             'comment' => null,
         ];
     }

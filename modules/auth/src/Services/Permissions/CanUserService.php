@@ -129,7 +129,7 @@ class CanUserService
     private function validateIds(User $user, array $ids_to_validate, array $permissions, array $corporation_roles): bool
     {
 
-        $data = app(Pipeline::class)
+        $data = resolve(Pipeline::class)
             ->send([
                 'ids_to_validate' => $ids_to_validate,
                 'user_permissions' => $this->getUserPermissionObject($user),

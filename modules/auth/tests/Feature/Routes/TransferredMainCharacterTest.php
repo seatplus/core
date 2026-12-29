@@ -21,7 +21,7 @@ function ownCharacter(User $user, int $days_ago, ?int $character_id = null): int
 {
     return CharacterUser::factory()->create([
         'user_id' => $user->id,
-        'created_at' => now()->startOfDay()->subDays($days_ago),
+        'created_at' => today()->subDays($days_ago),
         ...($character_id ? ['character_id' => $character_id] : []),
     ])->character_id;
 }

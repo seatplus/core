@@ -35,8 +35,8 @@ test('an unresolved location is flagged as a manual location', function () {
     $station = Location::factory()->for(Station::factory(), 'locatable')->create();
     $station = Location::with(['locatable' => ['system']])->find($station->location_id);
 
-    expect((new LocationRessource($unknown))->resolve()['is_manual_location'])->toBeTrue()
-        ->and((new LocationRessource($station))->resolve()['is_manual_location'])->toBeFalse();
+    expect(new LocationRessource($unknown)->resolve()['is_manual_location'])->toBeTrue()
+        ->and(new LocationRessource($station)->resolve()['is_manual_location'])->toBeFalse();
 });
 
 test('one can submit suggestion', function () {

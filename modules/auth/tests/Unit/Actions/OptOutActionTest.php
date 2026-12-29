@@ -16,7 +16,7 @@ it('executes opt out action successfully', function () {
 
     $user = User::factory()->create();
 
-    $action = app(OptOutAction::class);
+    $action = resolve(OptOutAction::class);
     $action->execute(1, $user->id);
 });
 
@@ -28,7 +28,7 @@ it('throws exception if user not found during opt out', function () {
         }));
     });
 
-    $action = app(OptOutAction::class);
+    $action = resolve(OptOutAction::class);
 
     expect(fn () => $action->execute(1, 999))->toThrow(ModelNotFoundException::class);
 });

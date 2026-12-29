@@ -26,7 +26,7 @@ it('calls alliance info action', function () {
         'type' => 'default',
     ];
 
-    (new UpdateOrCreateSsoSettings($request))->execute();
+    new UpdateOrCreateSsoSettings($request)->execute();
 
     Bus::assertDispatched(AllianceInfoJob::class);
 });
@@ -51,7 +51,7 @@ it('calls corporation info action', function () {
         'type' => 'default',
     ];
 
-    (new UpdateOrCreateSsoSettings($request))->execute();
+    new UpdateOrCreateSsoSettings($request)->execute();
 
     Bus::assertDispatched(CorporationInfoJob::class);
 
@@ -177,7 +177,7 @@ it('creates sso settings', function () {
         'morphable_id' => 1_184_675_423,
     ]);
 
-    (new UpdateOrCreateSsoSettings($request))->execute();
+    new UpdateOrCreateSsoSettings($request)->execute();
 
     \Pest\Laravel\assertDatabaseHas('sso_scopes', [
         'morphable_id' => 1_184_675_423,
@@ -196,7 +196,7 @@ it('does not hijack the row of another morphable type sharing the id', function 
         'selected_scopes' => ['esi-skills.read_skills.v1'],
     ]);
 
-    (new UpdateOrCreateSsoSettings([
+    new UpdateOrCreateSsoSettings([
         'selectedEntities' => [
             [
                 'id' => 1_184_675_423,
@@ -205,7 +205,7 @@ it('does not hijack the row of another morphable type sharing the id', function 
         ],
         'selectedScopes' => ['esi-assets.read_assets.v1'],
         'type' => 'default',
-    ]))->execute();
+    ])->execute();
 
     expect(SsoScopes::query()->where('morphable_id', 1_184_675_423)->count())->toBe(2)
         ->and($alliance_scopes->fresh()->type)->toBe('user')
@@ -215,11 +215,11 @@ it('does not hijack the row of another morphable type sharing the id', function 
 it('keeps the installation-wide list on its own row', function () {
     Bus::fake();
 
-    (new UpdateOrCreateSsoSettings([
+    new UpdateOrCreateSsoSettings([
         'selectedEntities' => [],
         'selectedScopes' => ['esi-assets.read_assets.v1'],
         'type' => 'global',
-    ]))->execute();
+    ])->execute();
 
     $row = SsoScopes::query()->whereNull('morphable_id')->sole();
 
@@ -227,11 +227,11 @@ it('keeps the installation-wide list on its own row', function () {
         ->and($row->selected_scopes)->toBe(['esi-assets.read_assets.v1']);
 
     // Saving again updates that row rather than adding a second one.
-    (new UpdateOrCreateSsoSettings([
+    new UpdateOrCreateSsoSettings([
         'selectedEntities' => [],
         'selectedScopes' => ['esi-skills.read_skills.v1'],
         'type' => 'global',
-    ]))->execute();
+    ])->execute();
 
     expect(SsoScopes::query()->whereNull('morphable_id')->count())->toBe(1)
         ->and(SsoScopes::query()->whereNull('morphable_id')->sole()->selected_scopes)

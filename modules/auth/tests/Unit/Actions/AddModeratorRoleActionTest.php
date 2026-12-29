@@ -10,7 +10,7 @@ it('adds a moderator role', function () {
         $mock->shouldReceive('execute')->with(1, 2, true)->once();
     });
 
-    $action = app(AddModeratorRoleAction::class);
+    $action = resolve(AddModeratorRoleAction::class);
 
     $action->execute(1, 2);
 });

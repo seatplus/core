@@ -70,7 +70,7 @@ class ManualLocationController extends Controller
     {
         $validated = $request->validate([
             'location_id' => ['required'],
-            'id' => ['required', Rule::in(ManualLocation::where('location_id', $request->get('location_id'))->pluck('id')->toArray())],
+            'id' => ['required', Rule::in(ManualLocation::where('location_id', $request->input('location_id'))->pluck('id')->toArray())],
         ]);
 
         $suggestion = ManualLocation::find($validated['id']);

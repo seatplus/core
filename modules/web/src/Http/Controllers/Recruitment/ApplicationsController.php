@@ -170,7 +170,7 @@ class ApplicationsController extends Controller
         // round and, on final acceptance, is hired as its own Employment. Ungrouped applications are a
         // group of one. Each member gates on the round's control group and records its own decision log.
         $groupService->groupFor($application)->each(
-            fn (Application $member) => $action->execute($member, $request->get('decision'), $request->get('explanation')),
+            fn (Application $member) => $action->execute($member, $request->input('decision'), $request->input('explanation')),
         );
 
         return to_route('recruitment.reviews')
@@ -178,7 +178,7 @@ class ApplicationsController extends Controller
                 User::class => 'User',
                 CharacterInfo::class => 'Character',
                 default => 'Applicant',
-            }, $request->get('decision')));
+            }, $request->input('decision')));
     }
 
     public function addComment(string $application_id, Request $request, CreateApplicationLogEntryAction $action): RedirectResponse
@@ -187,7 +187,7 @@ class ApplicationsController extends Controller
 
         $action->setApplicationId($application_id)
             ->setType('comment')
-            ->setComment($request->get('comment'))
+            ->setComment($request->input('comment'))
             ->execute();
 
         return back()->with('success', 'comment created');

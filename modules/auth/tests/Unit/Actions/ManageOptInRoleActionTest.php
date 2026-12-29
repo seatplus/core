@@ -44,7 +44,7 @@ it('executes manage on request role action successfully', function () {
     assignPermissionToTestUser('administrate access control groups');
     $this->actingAs($this->test_user->refresh());
 
-    $action = app(ManageOptInRoleAction::class);
+    $action = resolve(ManageOptInRoleAction::class);
     $action->execute($request);
 });
 
@@ -64,7 +64,7 @@ it('throws exception if user does not have permission', function () {
         'name' => 'New Role Name',
     ]);
 
-    $action = app(ManageOptInRoleAction::class);
+    $action = resolve(ManageOptInRoleAction::class);
 
     expect(fn () => $action->execute($request))->toThrow(HttpException::class);
 });
