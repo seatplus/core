@@ -23,12 +23,12 @@ it('breaks the loop on successful resolution', function () {
     $locationId = 12345;
 
     // Mock the Location model
-    $locationMock = mock(Location::class)->makePartial();
+    $locationMock = Mockery::mock(Location::class)->makePartial();
     $locationMock->shouldReceive('with')->andReturnSelf();
     $locationMock->shouldReceive('firstOrNew')->andReturn($locationMock);
 
     // Mock the ResolverInterface
-    $resolverMock = mock(ResolverInterface::class, function (MockInterface $mock) {
+    $resolverMock = Mockery::mock(ResolverInterface::class, function (MockInterface $mock) {
         $mock->shouldReceive('handle')->once()->andReturn(true);
     });
 

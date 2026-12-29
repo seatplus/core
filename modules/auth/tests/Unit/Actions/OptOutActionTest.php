@@ -9,7 +9,7 @@ use Seatplus\Auth\Services\Roles\OnRequestRoleService;
 it('executes opt out action successfully', function () {
     $this->mock(BaseRoleService::class, function ($mock) {
         $mock->shouldReceive('for')->with(1)->andReturnSelf();
-        $mock->shouldReceive('onRequest')->andReturn(mock(OnRequestRoleService::class, function ($mock) {
+        $mock->shouldReceive('onRequest')->andReturn(Mockery::mock(OnRequestRoleService::class, function ($mock) {
             $mock->shouldReceive('removeApplication')->once();
         }));
     });
@@ -23,7 +23,7 @@ it('executes opt out action successfully', function () {
 it('throws exception if user not found during opt out', function () {
     $this->mock(BaseRoleService::class, function ($mock) {
         $mock->shouldReceive('for')->with(1)->andReturnSelf();
-        $mock->shouldReceive('onRequest')->andReturn(mock(OnRequestRoleService::class, function ($mock) {
+        $mock->shouldReceive('onRequest')->andReturn(Mockery::mock(OnRequestRoleService::class, function ($mock) {
             $mock->shouldReceive('removeApplication')->never();
         }));
     });

@@ -82,7 +82,7 @@ test('contact has label', function () {
         'label_id' => 1,
     ]);
 
-    $this->assertNotNull(ContactLabel::first()->label_name);
+    expect(ContactLabel::first()->label_name)->toBe($label->label_name);
 });
 
 it('has has affiliation relationship', function (string $contactType) {

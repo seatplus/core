@@ -136,11 +136,11 @@ describe('is potential structure', function () {
             'location_id' => $locationId,
         ]);
 
-        $mockedRefreshTokenFinder = mock(StructureRefreshTokenFinder::class)
+        $mockedRefreshTokenFinder = Mockery::mock(StructureRefreshTokenFinder::class);
+        $mockedRefreshTokenFinder
             ->shouldReceive('findValidToken')
             ->once()
-            ->andReturnNull()
-            ->getMock();
+            ->andReturnNull();
 
         $resolveStructurePipe = new StructureResolver($mockedRefreshTokenFinder);
 
@@ -192,7 +192,7 @@ describe('is potential structure', function () {
             'location_id' => $locationId,
         ]);
 
-        $mockedRefreshTokenFinder = mock(StructureRefreshTokenFinder::class)->makePartial();
+        $mockedRefreshTokenFinder = Mockery::mock(StructureRefreshTokenFinder::class)->makePartial();
 
         $mockedRefreshTokenFinder
             ->shouldReceive('findValidToken')

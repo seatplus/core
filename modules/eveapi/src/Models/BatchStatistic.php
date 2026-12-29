@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * @property Carbon $started_at
- * @property Carbon $finished_at
+ * @property Carbon|null $finished_at
  */
 #[Appends(['duration'])]
 #[Unguarded]

@@ -22,6 +22,7 @@ use Seatplus\Web\Services\Query\TypeWatchListScope;
  */
 class GetLocationTopLevelAssetsAction
 {
+    /** @return LengthAwarePaginator<int, Asset> */
     public function execute(int $locationId, array $validated): LengthAwarePaginator
     {
         $characterIds = $validated['character_ids'];

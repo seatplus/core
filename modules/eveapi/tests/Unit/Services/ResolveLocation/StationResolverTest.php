@@ -172,7 +172,7 @@ describe('is potential station', function () {
 });
 
 it('returns false if location is not a potential station', function () {
-    $location = mock(Location::class, function (MockInterface $mock) {
+    $location = Mockery::mock(Location::class, function (MockInterface $mock) {
         $mock->shouldReceive('getAttribute')
             ->with('location_id')
             ->andReturn(59_000_000);

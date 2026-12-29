@@ -187,6 +187,7 @@ it('never misses the batch while a chain hands over to its next job', function (
     $connection->setEventDispatcher(resolve('events'));
     $checking = false;
     Event::listen(CommandExecuted::class, function () use (&$checks, &$checking) {
+        // @phpstan-ignore booleanOr.leftAlwaysFalse (changed by reference)
         if ($checking || BatchedTestJob::$handled === 2) {
             return;
         }

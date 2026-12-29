@@ -82,6 +82,7 @@ class CorporationWalletController extends Controller
         ]);
     }
 
+    /** @return Builder<WalletJournal> */
     private function journalQuery(int $corporation_id, int $division_id): Builder
     {
         return WalletJournal::where('wallet_journable_id', $corporation_id)
@@ -90,6 +91,7 @@ class CorporationWalletController extends Controller
             ->orderByDesc('date');
     }
 
+    /** @return Collection<int, WalletJournal> */
     private function balanceData(int $corporation_id, int $division_id): Collection
     {
         return WalletJournal::query()
@@ -102,6 +104,7 @@ class CorporationWalletController extends Controller
             ->get();
     }
 
+    /** @return Builder<WalletTransaction> */
     private function transactionQuery(int $corporation_id, int $division_id): Builder
     {
         return WalletTransaction::where('wallet_transactionable_id', $corporation_id)

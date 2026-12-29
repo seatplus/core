@@ -452,7 +452,7 @@ rules:
     - PHPStan\Rules\Methods\MissingMethodReturnTypehintRule
 ```
 
-The rule fires the `missingType.generics` error at level 4; its two other identifiers (`missingType.return`, `missingType.iterableValue`) are level-6 concerns this package has not adopted and are ignored with `reportUnmatched: false`. All 145 findings are annotated, so the rule ships with **no per-site exceptions** — a new untyped relation fails `composer test:types` naming the method.
+The rule fires the `missingType.generics` error at level 5, which applies to all modules and their tests. Its identifier `missingType.iterableValue` is a level-6 concern that is not adopted and is ignored. All 145 findings are annotated, so the rule ships with **no per-site exceptions** — a new untyped relation fails `composer test:types` naming the method.
 
 `TDeclaringModel` is always `$this`. `MorphTo` — the polymorphic parent — is `MorphTo<Model, $this>`, matching what `HasRelationships::morphTo()` itself returns.
 

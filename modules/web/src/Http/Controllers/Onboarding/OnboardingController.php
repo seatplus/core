@@ -48,6 +48,8 @@ class OnboardingController extends Controller
     /**
      * The authenticated user's open applications (account-wide or per owned
      * character), grouped by corporation_id.
+     *
+     * @return Collection<int|string, covariant Collection<int, Application>>
      */
     private function openApplicationsByCorporation(): Collection
     {

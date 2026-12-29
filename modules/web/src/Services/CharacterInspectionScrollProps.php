@@ -6,6 +6,7 @@ namespace Seatplus\Web\Services;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -262,6 +263,7 @@ class CharacterInspectionScrollProps
 
     /**
      * @param  array<string, mixed>  $filter
+     * @return ScrollProp<LengthAwarePaginator<int, array<string, mixed>>>
      */
     private function assetLocations(array $filter, string $pageName): ScrollProp
     {
@@ -293,6 +295,7 @@ class CharacterInspectionScrollProps
         return $props;
     }
 
+    /** @return Builder<WalletJournal> */
     private function journalQuery(int $characterId): Builder
     {
         return WalletJournal::query()
@@ -301,6 +304,7 @@ class CharacterInspectionScrollProps
             ->orderByDesc('date');
     }
 
+    /** @return Builder<WalletTransaction> */
     private function transactionQuery(int $characterId): Builder
     {
         return WalletTransaction::query()
@@ -309,6 +313,7 @@ class CharacterInspectionScrollProps
             ->orderByDesc('date');
     }
 
+    /** @return Collection<int, Balance> */
     private function balanceData(int $characterId): Collection
     {
         $balancePart = Balance::query()

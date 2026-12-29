@@ -50,6 +50,7 @@ it('clears more entries than one scan returns', function () {
 
     Cache::flush();
 
+    // @phpstan-ignore method.notFound (the redis cache driver uses the PrefixedRedisStore)
     expect(Cache::getStore()->connection()->keys('*'))->toBe([]);
 });
 

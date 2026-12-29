@@ -1,7 +1,6 @@
 <?php
 
 use Illuminate\Support\Facades\Queue;
-use Mockery\MockInterface;
 use Seatplus\Eveapi\Events\UniverseConstellationCreated;
 use Seatplus\Eveapi\Jobs\Universe\ResolveUniverseRegionByRegionIdJob;
 use Seatplus\Eveapi\Listeners\DispatchGetRegionById;
@@ -14,7 +13,7 @@ beforeEach(function () {
 it('dispatches job when region is null', function () {
     $constellation = Constellation::factory()->noRegion()->make();
 
-    $event = mock(UniverseConstellationCreated::class, fn ($mock) => $mock->constellation = $constellation);
+    $event = new UniverseConstellationCreated($constellation);
 
     $listener = new DispatchGetRegionById;
     $listener->handle($event);
@@ -23,9 +22,7 @@ it('dispatches job when region is null', function () {
 });
 
 it('does not dispatch job when region already exists', function () {
-    $event = mock(UniverseConstellationCreated::class, function (MockInterface $mock) {
-        $mock->constellation = Constellation::factory()->make();
-    })->makePartial();
+    $event = new UniverseConstellationCreated(Constellation::factory()->make());
 
     $listener = new DispatchGetRegionById;
     $listener->handle($event);

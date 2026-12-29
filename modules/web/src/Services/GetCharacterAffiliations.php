@@ -31,6 +31,7 @@ use Seatplus\EsiClient\EsiClient;
 
 class GetCharacterAffiliations
 {
+    /** @return Collection<int, object> */
     public function execute(EsiClient $esi, array $character_ids): Collection
     {
         $response = $esi->invoke(

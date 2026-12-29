@@ -3,8 +3,8 @@
 use Carbon\Carbon;
 
 it('throws error if not enough arguments are provided', function () {
-    setting(['test']);
-})->expectExceptionMessage('Must provide a name and value when setting a setting.');
+    expect(fn () => setting(['test']))->toThrow('Must provide a name and value when setting a setting.');
+});
 
 it('carbon returns now when called without argument', function () {
     expect(carbon())->toBeInstanceOf(Carbon::class);

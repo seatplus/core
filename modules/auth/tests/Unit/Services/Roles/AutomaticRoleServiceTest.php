@@ -8,9 +8,8 @@ use Seatplus\Auth\Services\Roles\AutomaticRoleService;
 use Seatplus\Auth\Services\Roles\DTO\CriteriaData;
 
 beforeEach(function () {
-    // Spatie annotates Role::create() as RoleContract|SpatieRole, so the subclass is lost.
-    /** @var Role $role */
-    $role = Role::create(['name' => 'test']);
+    // Spatie annotates Role::query()->create() as RoleContract|SpatieRole, so the subclass is lost.
+    $role = Role::query()->create(['name' => 'test']);
     $this->role = $role->refresh();
     $this->service = new AutomaticRoleService($this->role);
 });
@@ -77,7 +76,7 @@ describe('handling Members', function () {
 
     it('works also with role in constructor', function () {
         /** @var Role $role */
-        $role = Role::create(['name' => 'constructor test']);
+        $role = Role::query()->create(['name' => 'constructor test']);
 
         $service = new AutomaticRoleService($role);
 

@@ -38,6 +38,7 @@ class GetNamesFromIdsService
         $this->result = collect();
     }
 
+    /** @return Collection<int, object> */
     public function execute(EsiClient $esi, array $ids): Collection
     {
         $ids_to_resolve = collect($ids)->filter(function (int $id) {

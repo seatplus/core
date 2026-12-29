@@ -56,6 +56,7 @@ class ManualLocation extends Model implements LocatableInterface
         return $this->belongsTo(System::class, 'solar_system_id', 'system_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id', 'id');

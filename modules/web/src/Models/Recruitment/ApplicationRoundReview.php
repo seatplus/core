@@ -17,11 +17,13 @@ class ApplicationRoundReview extends Model
     /** @var array<string> */
     protected $guarded = [];
 
+    /** @return BelongsTo<Application, $this> */
     public function application(): BelongsTo
     {
         return $this->belongsTo(Application::class, 'application_id', 'id');
     }
 
+    /** @return MorphTo<Model, $this> */
     public function causer(): MorphTo
     {
         return $this->morphTo();

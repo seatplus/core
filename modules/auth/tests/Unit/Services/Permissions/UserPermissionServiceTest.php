@@ -50,8 +50,8 @@ it('builds permission_roles from user', function () {
     // Arrange
     $user = $this->test_user;
 
-    $role1 = Role::create(['name' => Str::random()]);
-    $role2 = Role::create(['name' => Str::random()]);
+    $role1 = Role::query()->create(['name' => Str::random()]);
+    $role2 = Role::query()->create(['name' => Str::random()]);
 
     // create 3 permissions
     $permissions = collect([

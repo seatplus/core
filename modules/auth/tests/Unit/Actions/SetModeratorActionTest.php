@@ -27,7 +27,7 @@ it('sets moderator role', function () {
         $mock->shouldReceive('for')->with(1);
         $mock->shouldReceive('canModerate')->andReturn(true);
         $mock->shouldReceive('getTypeService')->andReturn(
-            mock(OnRequestRoleService::class, function (MockInterface $mock) {
+            Mockery::mock(OnRequestRoleService::class, function (MockInterface $mock) {
                 $mock->shouldReceive('setModerator')->once()->andReturn();
             })
         );
@@ -45,7 +45,7 @@ it('throws exception if role type is not manual or on request', function () {
         $mock->shouldReceive('for')->with(1);
         $mock->shouldReceive('canModerate')->andReturn(true);
         $mock->shouldReceive('getTypeService')->andReturn(
-            mock(AutomaticRoleService::class)
+            Mockery::mock(AutomaticRoleService::class)
         );
     });
 

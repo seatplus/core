@@ -108,7 +108,7 @@ it('asks another pilot after ESI refused the first one', function (int $status) 
     resolveLookedUpStructure();
 
     expect(structureLookupRecord($pilotB))->resolved->toBeTrue()->attempts->toBe(0)
-        ->and(Location::find(LOOKED_UP_STRUCTURE_ID)->locatable->name)->toBe('Pilot B can dock');
+        ->and(Location::find(LOOKED_UP_STRUCTURE_ID)->locatable)->toBeInstanceOf(Structure::class)->name->toBe('Pilot B can dock');
 })->with([403, 404]);
 
 it('records a successful lookup and updates an old structure', function () {

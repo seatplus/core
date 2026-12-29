@@ -37,7 +37,7 @@ describe('handle batching', function () {
 
     test('cancelled', function () {
 
-        $job = mock(CorporationWalletJournalJob::class, [testCharacter()->corporation_id], function (MockInterface $mock) {
+        $job = Mockery::mock(CorporationWalletJournalJob::class, [testCharacter()->corporation_id], function (MockInterface $mock) {
             $mock->shouldReceive('batching')->andReturnTrue();
             $mock->shouldReceive('batch->cancelled')->once()->andReturnTrue();
         })->makePartial();
@@ -47,7 +47,7 @@ describe('handle batching', function () {
 
     test('adding to batch', function () {
 
-        $job = mock(CorporationWalletJournalJob::class, [testCharacter()->corporation_id], function (MockInterface $mock) {
+        $job = Mockery::mock(CorporationWalletJournalJob::class, [testCharacter()->corporation_id], function (MockInterface $mock) {
             $mock->shouldReceive('batching')->andReturnTrue();
             $mock->shouldReceive('batch->cancelled')->once()->andReturnFalse();
             $mock->shouldReceive('batch->add')->once();

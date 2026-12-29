@@ -176,7 +176,7 @@ it('keeps a user with a deleted alt compliant and in the role', function () {
     createRefreshTokenWithScopes(['esi-skills.read_skills.v1']);
     $this->test_user->changeMainCharacter($this->test_character->character_id);
     $alt = CharacterUser::factory()->create(['user_id' => $this->test_user->id]);
-    $role = Role::create(['name' => 'role', 'type' => RoleType::MANUAL]);
+    $role = Role::query()->create(['name' => 'role', 'type' => RoleType::MANUAL]);
     new ManualRoleService($role)->addMember($this->test_user);
     $this->test_user->assignRole($role);
     // EVE revokes the token of a deleted character.

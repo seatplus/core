@@ -69,7 +69,7 @@ it('middleware passes job through when rate-limit is healthy', function (): void
             return 'characters';
         }
 
-        public function rateLimitCharacterId(): ?int
+        public function rateLimitCharacterId(): int
         {
             return 12345678;
         }
@@ -100,7 +100,7 @@ it('middleware releases job when rate-limit is critically low', function (): voi
             return 'characters';
         }
 
-        public function rateLimitCharacterId(): ?int
+        public function rateLimitCharacterId(): int
         {
             return 12345678;
         }
@@ -132,7 +132,7 @@ it('middleware passes job through when no rate-limit state exists for that bucke
             return 'characters';
         }
 
-        public function rateLimitCharacterId(): ?int
+        public function rateLimitCharacterId(): int
         {
             return 99999999;
         }
@@ -180,7 +180,7 @@ it('middleware uses public as charId when rateLimitCharacterId() returns null', 
             return 'alliances';
         }
 
-        public function rateLimitCharacterId(): ?int
+        public function rateLimitCharacterId(): null
         {
             return null;
         }
@@ -244,7 +244,7 @@ it('computeReleaseDelay returns 0 when Redis state has limit=0', function (): vo
             return 'characters';
         }
 
-        public function rateLimitCharacterId(): ?int
+        public function rateLimitCharacterId(): null
         {
             return null;
         }
@@ -340,7 +340,7 @@ it('does not throttle when remaining is healthy against the real (small) endpoin
             return 'char-wallet';
         }
 
-        public function rateLimitCharacterId(): ?int
+        public function rateLimitCharacterId(): int
         {
             return 95725047;
         }
@@ -377,7 +377,7 @@ it('ages the stored snapshot by refill so a genuine dip self-heals after one rel
             return 'char-wallet';
         }
 
-        public function rateLimitCharacterId(): ?int
+        public function rateLimitCharacterId(): int
         {
             return 95725047;
         }

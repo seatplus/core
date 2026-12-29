@@ -254,6 +254,7 @@ it('ends the chain of a batch that 5.2.0-rc.4 has started', function () {
     $callback = Closure::bind(function (Batch $batch) use ($characterId) {
         BatchUpdate::where('batch_id', $batch->id)->update(['finished_at' => now()]);
         CharacterBatchJob::dispatch($characterId, 'default', reschedule: true)
+            // @phpstan-ignore outOfClass.self (the closure is bound to the job)
             ->delay(now()->addMinutes(self::REFRESH_DELAY_MINUTES));
     }, null, CharacterBatchJob::class);
     $options = ['queue' => 'default', 'allowFailures' => true, 'finally' => [new SerializableClosure($callback)]];

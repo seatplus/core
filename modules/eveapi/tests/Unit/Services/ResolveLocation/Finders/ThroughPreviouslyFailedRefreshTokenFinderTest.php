@@ -17,7 +17,7 @@ it('returns null when no valid record is found', function () {
     expect($result)->toBeNull();
 });
 
-function createLocationRefreshToken(int $attempts)
+function createLocationRefreshToken(int $attempts): LocationRefreshToken
 {
     $mock = Mockery::mock(LocationRefreshToken::class);
     $mock->shouldReceive('getAttribute')

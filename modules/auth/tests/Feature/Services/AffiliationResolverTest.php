@@ -15,7 +15,7 @@ use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 beforeEach(function () {
     Event::fake();
 
-    $this->role = Role::create(['name' => 'resolver-test']);
+    $this->role = Role::query()->create(['name' => 'resolver-test']);
 });
 
 function affiliate(int $entityId, string $type, AffiliationType $affiliationType): void

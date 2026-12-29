@@ -32,6 +32,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
@@ -40,11 +41,13 @@ use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Seatplus\Auth\Models\Permissions\Role;
 use Seatplus\Auth\Services\Permissions\CanUserService;
 use Seatplus\Eveapi\Models\Application;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Spatie\Permission\Traits\HasRoles;
 
+/** @property-read Collection<int, Role> $roles */
 #[Fillable([
     'main_character_id', 'character_owner_hash', 'active', 'locale',
 ])]
@@ -105,6 +108,10 @@ class User extends Authenticatable
         return $this->hasOne(CharacterInfo::class, 'character_id', 'main_character_id');
     }
 
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
     #[Scope]
     protected function search(Builder $query, string $query_string): Builder
     {

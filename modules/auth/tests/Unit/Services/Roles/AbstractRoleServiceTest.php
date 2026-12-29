@@ -12,9 +12,8 @@ use Seatplus\Auth\Services\Roles\DTO\CriteriaData;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 
 beforeEach(function () {
-    // Spatie annotates Role::create() as RoleContract|SpatieRole, so the subclass is lost.
-    /** @var Role $role */
-    $role = Role::create(['name' => 'test']);
+    // Spatie annotates Role::query()->create() as RoleContract|SpatieRole, so the subclass is lost.
+    $role = Role::query()->create(['name' => 'test']);
     $this->role = $role->refresh();
     $this->service = new class($this->role) extends AbstractRoleService
     {

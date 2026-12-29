@@ -16,7 +16,7 @@ use function Pest\Laravel\post;
 
 describe('middleware checks permission and affiliation', function () {
     beforeEach(function () {
-        $this->role = Role::create(['name' => faker()->name]);
+        $this->role = Role::query()->create(['name' => faker()->name]);
         $this->permission_name = faker()->name;
         $this->permission = Permission::create(['name' => $this->permission_name]);
         $this->role->givePermissionTo($this->permission);
@@ -291,7 +291,7 @@ describe('middleware checks permission and affiliation', function () {
 
 describe('middleware checks permission or corporation role test', function () {
     beforeEach(function () {
-        $this->role = Role::create(['name' => faker()->name]);
+        $this->role = Role::query()->create(['name' => faker()->name]);
         $this->permission_name = faker()->streetName();
         $this->permission = Permission::create(['name' => $this->permission_name]);
 

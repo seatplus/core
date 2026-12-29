@@ -65,6 +65,7 @@ class HelperController extends Controller
         return $token ? 1 : 0;
     }
 
+    /** @return Collection<int, object> */
     public function esiSearch(Request $request, EsiClient $esi): Collection
     {
         $validated_data = $request->validate([
@@ -81,6 +82,7 @@ class HelperController extends Controller
         return (new GetNamesFromIdsService)->execute($esi, collect($ids)->flatten()->take(15)->toArray());
     }
 
+    /** @return Response|Collection<int, covariant array<string, mixed>> */
     public function typesOrGroupsOrCategories(): Response|Collection
     {
         $term = request()->input('search');
