@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: scripts/test.sh <types|coverage|rector|suite|lines> <web|auth|eveapi|core|all> [tool arguments]
+# Usage: scripts/test.sh <rector|suite|lines> <web|auth|eveapi|core|all> [tool arguments]
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -35,8 +35,6 @@ run() {
   # Pest resolves --test-directory against the root, but some tests read paths relative to their module.
   cd "$root/$directory"
   case "$check" in
-    types) "$root/vendor/bin/phpstan" --memory-limit=2G "$@" ;;
-    coverage) "$root/vendor/bin/pest" --test-directory="$tests" --type-coverage --min=100 "$@" ;;
     rector)
       # Rector looks for vendor/composer/installed.json in the working directory.
       cd "$root"

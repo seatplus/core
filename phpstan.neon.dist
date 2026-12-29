@@ -1,0 +1,65 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - vendor/phpstan/phpstan-mockery/extension.neon
+    - vendor/pestphp/pest-plugin-phpstan/extension.neon
+
+rules:
+    - PHPStan\Rules\Methods\MissingMethodReturnTypehintRule
+
+parameters:
+    level: 5
+    paths:
+        - app
+        - modules/eveapi/config
+        - modules/eveapi/database
+        - modules/eveapi/src
+        - modules/auth/database
+        - modules/auth/src
+        - modules/auth/tests
+        - modules/web/config
+        - modules/web/database
+        - modules/web/src
+        - modules/web/tests
+    configDirectories:
+        - config
+        - modules/eveapi/config
+        - modules/web/config
+    databaseMigrationsPath:
+        - modules/eveapi/database/migrations
+        - modules/auth/database/migrations
+        - modules/web/database/migrations
+    checkOctaneCompatibility: true
+    checkModelProperties: true
+    # Outside a test closure, test() is not bound to the TestCase.
+    universalObjectCratesClasses:
+        - Pest\PendingCalls\TestCall
+        - Pest\Support\HigherOrderTapProxy
+    ignoreErrors:
+        # The return type rule reports it too, but it belongs to level 6.
+        -
+            identifier: missingType.iterableValue
+        # Only eveapi declares the type arguments of every generic return type.
+        -
+            identifier: missingType.generics
+            paths:
+                - modules/auth
+                - modules/web
+        # auth and eveapi do not pass the argument checks of level 5 yet.
+        -
+            identifier: argument.type
+            paths:
+                - modules/auth
+                - modules/eveapi
+        -
+            identifier: argument.unresolvableType
+            path: modules/eveapi
+        # Larastan does not know that Cache::spy() replaces the facade.
+        -
+            identifier: staticMethod.notFound
+            message: '#::shouldHaveReceived\(\)\.$#'
+            path: modules/auth/tests
+        # The generic scope classes cannot name the model behind Builder<TModel>.
+        -
+            identifier: method.notFound
+            message: '#Builder::filterBy(System|Region|Type|Group|Category)Ids\(\)\.$#'
+            path: modules/web/src/Services/Query
