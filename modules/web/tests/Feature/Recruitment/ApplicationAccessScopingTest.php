@@ -5,8 +5,11 @@ use Seatplus\Auth\Models\Permissions\Permission;
 use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\Models\Alliance\AllianceInfo;
 use Seatplus\Eveapi\Models\Application;
+use Seatplus\Eveapi\Models\Assets\Asset;
+use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 use Seatplus\Web\Models\Recruitment\Enlistment;
+use Seatplus\Web\Services\Recruitment\ApplicationGroupService;
 use Seatplus\Web\Tests\TestCase;
 
 /**
@@ -341,6 +344,87 @@ test('a recruiter reaches applications to sister corporations that share no alli
             ->get(route('get.application', ['application_id' => $application->id]))
             ->assertOk();
     }
+});
+
+describe('the items of a location', function () {
+    beforeEach(function () {
+        $this->recruiter = recruiterForTheirOwnCorporation($this, $this->superuser);
+        $this->corporation_id = $this->recruiter->characters->first()->corporation->corporation_id;
+
+        foreach ([$this->recruiter->characters->first(), $this->secondary_character] as $character) {
+            Asset::factory()->create([
+                'assetable_id' => $character->character_id,
+                'location_id' => 60_000_001,
+                'root_location_id' => 60_000_001,
+            ]);
+        }
+
+        $this->applyWith = fn (User|CharacterInfo $applicant, ?int $corporation_id = null): Application => Application::factory()->create([
+            'corporation_id' => $corporation_id ?? $this->corporation_id,
+            'applicationable_type' => $applicant::class,
+            'applicationable_id' => $applicant->getKey(),
+            'status' => 'open',
+        ]);
+
+        $this->getItems = fn (Application $application, array $query = []) => $this->actingAs($this->recruiter)
+            ->getJson(route('get.application.location', ['application_id' => $application->id, 'location_id' => 60_000_001, ...$query]));
+    });
+
+    test('are those of the applicant and not of the recruiter', function (string $kind) {
+        $application = ($this->applyWith)($kind === 'user' ? $this->secondary_user : $this->secondary_character);
+
+        ($this->getItems)($application)
+            ->assertOk()
+            ->assertJsonPath('data.*.owner_id', [$this->secondary_character->character_id]);
+    })->with(['user', 'character']);
+
+    test('cover every character of a grouped application', function () {
+        $covered = Event::fakeFor(fn () => User::factory()->create())->characters->first();
+        Asset::factory()->create([
+            'assetable_id' => $covered->character_id,
+            'location_id' => 60_000_001,
+            'root_location_id' => 60_000_001,
+        ]);
+        $applications = collect([$this->secondary_character, $covered])->map(fn (CharacterInfo $character) => ($this->applyWith)($character));
+        (new ApplicationGroupService)->create($applications->pluck('id')->all());
+
+        ($this->getItems)($applications->first())
+            ->assertOk()
+            ->assertJsonPath('meta.total', 2);
+    });
+
+    test('ignore character_ids from the request', function () {
+        ($this->getItems)(($this->applyWith)($this->secondary_user), ['character_ids' => [$this->recruiter->characters->first()->character_id]])
+            ->assertOk()
+            ->assertJsonPath('data.*.owner_id', [$this->secondary_character->character_id]);
+    });
+
+    test('are narrowed by the watchlist', function () {
+        $watched = Asset::factory()->create([
+            'assetable_id' => $this->secondary_character->character_id,
+            'location_id' => 60_000_001,
+            'root_location_id' => 60_000_001,
+            'item_id' => 100,
+            'root_item_id' => 100,
+            'type_id' => 1,
+        ]);
+
+        ($this->getItems)(($this->applyWith)($this->secondary_user), ['types' => [1]])
+            ->assertOk()
+            ->assertJsonPath('data.*.item_id', [$watched->item_id]);
+    });
+
+    test('are forbidden for a corporation the recruiter does not recruit for', function () {
+        ($this->getItems)(($this->applyWith)($this->secondary_user, $this->test_character->corporation->corporation_id))
+            ->assertForbidden();
+    });
+
+    test('are forbidden once the application is decided', function (string $status) {
+        $application = ($this->applyWith)($this->secondary_user);
+        $application->update(['status' => $status]);
+
+        ($this->getItems)($application)->assertForbidden();
+    })->with(['accepted', 'rejected']);
 });
 
 // Helpers

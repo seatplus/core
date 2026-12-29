@@ -46,8 +46,8 @@
       class="space-y-4"
     >
       <AssetTab
-        :character-ids="characterIds"
         :watchlist="watchlist"
+        :location-url="locationUrl"
       />
     </div>
     <div
@@ -151,6 +151,11 @@ const props = defineProps({
         type: Object,
         required: false,
         default: null
+    },
+    // (location_id, options) => URL of the location's items, scoped to the inspected characters.
+    locationUrl: {
+        type: Function,
+        required: true
     }
 });
 

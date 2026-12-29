@@ -57,6 +57,7 @@ Route::controller(ApplicationsController::class)->group(function () {
     Route::middleware(CheckAffiliationForApplication::class.':can accept or deny applications')
         ->group(function () {
             Route::get('/application/{application_id}', 'getApplication')->name('get.application');
+            Route::get('/application/{application_id}/assets/location/{location_id}', 'location')->name('get.application.location');
             Route::post('/application/{application_id}', 'reviewApplication')->name('review.application');
             Route::put('/application/{application_id}', 'addComment')->name('comment.application');
         });

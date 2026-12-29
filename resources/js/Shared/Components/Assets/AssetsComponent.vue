@@ -1,10 +1,10 @@
 <template>
   <div class="relative">
-    <!-- Native Inertia v3 infinite scroll over the page-level `assets` scroll prop
-         (locations paginated with pageName 'assets'). Replaces the axios/Ziggy
+    <!-- Native Inertia v3 infinite scroll over the page-level scroll prop named by `scrollKey`
+         (locations paginated with the same pageName). Replaces the axios/Ziggy
          InfiniteLoadingHelper + useInfinityScrolling loader. -->
     <InfiniteScroll
-      data="assets"
+      :data="scrollKey"
       items-element="#assets-body"
       :buffer="750"
       preserve-url
@@ -21,6 +21,7 @@
           :context="context"
           :compact="compact"
           :filter="filter"
+          :location-url="locationUrl"
         />
       </div>
 
@@ -91,7 +92,12 @@ import { computed } from "vue";
 import { InfiniteScroll, usePage } from "@inertiajs/vue3";
 import LocationComponent from "./LocationComponent.vue";
 
-defineProps({
+const props = defineProps({
+    scrollKey: {
+        required: false,
+        type: String,
+        default: 'assets'
+    },
     context: {
         required: false,
         type: String,
@@ -112,10 +118,15 @@ defineProps({
         required: false,
         type: Object,
         default: () => ({})
+    },
+    locationUrl: {
+        required: false,
+        type: Function,
+        default: undefined
     }
 });
 
 const page = usePage();
 
-const locations = computed(() => page.props.assets?.data ?? [])
+const locations = computed(() => page.props[props.scrollKey]?.data ?? [])
 </script>

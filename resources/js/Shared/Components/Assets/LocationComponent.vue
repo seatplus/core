@@ -117,6 +117,11 @@ const props = defineProps({
         type: Object,
         default: () => ({}),
     },
+    locationUrl: {
+        required: false,
+        type: Function,
+        default: (location_id, options) => locationAction.url({ location_id }, options),
+    },
 });
 
 const openModal = ref(false);
@@ -138,10 +143,7 @@ const fetchPage = async (page) => {
     }
     loading.value = true;
 
-    const url = locationAction.url(
-        { location_id: props.location.location_id },
-        { query: { ...props.filter, items: page } },
-    );
+    const url = props.locationUrl(props.location.location_id, { query: { ...props.filter, items: page } });
 
     try {
         const response = await getJson(url);

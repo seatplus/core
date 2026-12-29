@@ -1,6 +1,9 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Seatplus\Eveapi\Models\Character\CharacterAffiliation;
+use Seatplus\Eveapi\Models\Universe\Location;
+use Seatplus\Eveapi\Models\Universe\Station;
 
 require_once __DIR__.'/helpers.php';
 
@@ -45,4 +48,33 @@ it('observation — a director inspects a member', function (string $device) {
     $page->waitForText('Inspect');
 
     snap($page, "observation-inspect-{$device}");
+})->with(['desktop', 'iphone']);
+
+it('observation — the assets of a member are not those of the director', function (string $device) {
+    $character = actingAsCharacter();
+    makeObserverOfCorporation($character);
+    seedObservableCorporation($character);
+    $user = makeOnboardedUser('Jane Member');
+    $memberCharacter = $user->characters()->firstOrFail();
+    CharacterAffiliation::query()
+        ->where('character_id', $memberCharacter->character_id)
+        ->update(['corporation_id' => $character->corporation_id]);
+
+    $location = Location::factory()->for(Station::factory(), 'locatable')->create();
+    makeCharacterAsset($character, $location->location_id, $location->location_id, ['name' => 'Director Ship']);
+    makeCharacterAsset($memberCharacter, $location->location_id, $location->location_id, ['name' => 'Member Ship']);
+    cache()->flush();
+
+    $page = deviceVisit($device, "/employment/{$character->corporation_id}/member/{$user->getKey()}");
+    $page->waitForText('Inspect');
+    if ($device === 'iphone') {
+        $page->select('#tabs', 'Assets');
+    } else {
+        $page->click('[data-tab="Assets"]');
+    }
+
+    assetTextVisible($page, 'Member Ship');
+    $page->assertDontSee('Director Ship');
+    $page->assertNoSmoke();
+    snap($page, "observation-inspect-assets-{$device}");
 })->with(['desktop', 'iphone']);

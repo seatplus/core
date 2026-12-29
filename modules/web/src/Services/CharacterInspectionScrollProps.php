@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
+use Inertia\ScrollProp;
 use Seatplus\Eveapi\Models\Alliance\AllianceInfo;
 use Seatplus\Eveapi\Models\Character\CharacterAffiliation;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
@@ -49,7 +50,7 @@ class CharacterInspectionScrollProps
     public function build(array $characterIds, Request $request, array $watchlist = []): array
     {
         return array_merge(
-            $this->assetProps($characterIds, $request),
+            $this->assetProps($characterIds, $request, $watchlist),
             $this->walletProps($characterIds),
             $this->skillProps($characterIds),
             $this->contactProps($characterIds),
@@ -239,20 +240,36 @@ class CharacterInspectionScrollProps
 
     /**
      * @param  array<int, int>  $characterIds
+     * @param  array<string, mixed>  $watchlist
      * @return array<string, mixed>
      */
-    private function assetProps(array $characterIds, Request $request): array
+    private function assetProps(array $characterIds, Request $request, array $watchlist): array
     {
         $validated = $request->only(['search', 'systems', 'regions', 'types', 'groups', 'categories', 'only_unknown_locations']);
         $validated['character_ids'] = $characterIds;
 
-        return [
-            'assets' => Inertia::scroll(fn () => $this->assetAction->execute($validated)
-                ->through(fn (Location $location): array => json_decode(
-                    (string) json_encode((new LocationRessource($location))->resolve()),
-                    true,
-                ))),
+        $props = [
+            'assets' => $this->assetLocations($validated, 'assets'),
+            'unknown_assets' => $this->assetLocations([...$validated, 'only_unknown_locations' => true], 'unknown_assets'),
         ];
+
+        if ($this->hasWatchlistCriteria($watchlist)) {
+            $props['watchlist_assets'] = $this->assetLocations([...$watchlist, 'character_ids' => $characterIds], 'watchlist_assets');
+        }
+
+        return $props;
+    }
+
+    /**
+     * @param  array<string, mixed>  $filter
+     */
+    private function assetLocations(array $filter, string $pageName): ScrollProp
+    {
+        return Inertia::scroll(fn () => $this->assetAction->execute($filter, $pageName)
+            ->through(fn (Location $location): array => json_decode(
+                (string) json_encode((new LocationRessource($location))->resolve()),
+                true,
+            )));
     }
 
     /**

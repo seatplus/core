@@ -6,6 +6,8 @@ use Seatplus\Eveapi\Models\Application;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Character\CorporationHistory;
 use Seatplus\Eveapi\Models\Recruitment\ApplicationLogs;
+use Seatplus\Eveapi\Models\Universe\Location;
+use Seatplus\Eveapi\Models\Universe\Station;
 use Seatplus\Eveapi\Models\Wallet\WalletJournal;
 use Seatplus\Web\Models\Recruitment\Enlistment;
 
@@ -295,6 +297,12 @@ it('reviews — the inspection tabs render the applicant\'s data', function (str
             'corporation_id' => $applicantCharacter->corporation->corporation_id,
         ]);
     makeCharacterContracts($applicantCharacter, 3);
+    // Both hold an item at the same place, so the recruiter's own item must not show up.
+    $known = Location::factory()->for(Station::factory(), 'locatable')->create();
+    $unknown = Location::factory()->create();
+    makeCharacterAsset($character, $known->location_id, $known->location_id, ['name' => 'Recruiter Ship']);
+    makeCharacterAsset($applicantCharacter, $known->location_id, $known->location_id, ['name' => 'Applicant Ship']);
+    makeCharacterAsset($applicantCharacter, $unknown->location_id, $unknown->location_id, ['name' => 'Hidden Ship']);
     cache()->flush();
 
     $page = deviceVisit($device, "/recruitment/application/{$application->id}");
@@ -326,8 +334,22 @@ it('reviews — the inspection tabs render the applicant\'s data', function (str
 
     // Assets tab — renders through the shared inspection scroll props.
     $switchTab('Assets');
+    assetTextVisible($page, 'Applicant Ship');
+    assetTextVisible($page, 'Hidden Ship');
+    $page->assertSee($known->locatable->name);
+    $page->assertDontSee('Recruiter Ship');
     $page->assertNoSmoke();
     snap($page, "recruitment-review-tab-assets-{$device}");
+
+    // The mobile sub-tab <select> only listens to clicks on its options, which Playwright cannot send.
+    if ($device === 'desktop') {
+        $page->click('nav[aria-label="Tabs"] > div:last-child');
+        assertAssetsScript($page, "!document.body.innerText.includes('Applicant Ship')");
+        assetTextVisible($page, 'Hidden Ship');
+        $page->assertDontSee($known->locatable->name);
+        $page->assertNoSmoke();
+        snap($page, "recruitment-review-tab-unknown-assets-{$device}");
+    }
 
     // Corporation History tab — migrated from the axios InfiniteLoadingHelper to a native
     // <InfiniteScroll> over the per-character corporation_history_<id> scroll prop. Assert the
@@ -344,6 +366,39 @@ it('reviews — the inspection tabs render the applicant\'s data', function (str
     $page->assertNoSmoke();
     $page->assertScript("document.querySelectorAll('#contracts-body-{$applicantCharacter->character_id} > *').length >= 1");
     snap($page, "recruitment-review-tab-contracts-{$device}");
+})->with(['desktop', 'iphone']);
+
+it('reviews — the watchlist narrows the locations and their items', function (string $device) {
+    $character = actingAsCharacter();
+    makeRecruiterOfCorporation($character, 'can accept or deny applications');
+    openPostingWithStages($character->corporation_id, [['label' => 'Open', 'role' => null]]);
+    $application = seedApplicantAtStage($character->corporation_id, 'Jane Applicant', stage: 0);
+
+    $applicantCharacter = CharacterInfo::query()->firstWhere('name', 'Jane Applicant');
+    [$watched, $other] = Location::factory()->count(2)->sequence(fn () => [
+        'locatable_id' => Station::factory(),
+        'locatable_type' => Station::class,
+    ])->create()->all();
+    $watchedShip = makeCharacterAsset($applicantCharacter, $watched->location_id, $watched->location_id, ['name' => 'Watched Ship']);
+    $watchedShip->update(['root_item_id' => $watchedShip->item_id]);
+    makeCharacterAsset($applicantCharacter, $watched->location_id, $watched->location_id, ['name' => 'Boring Ship', 'type_id' => 1]);
+    makeCharacterAsset($applicantCharacter, $other->location_id, $other->location_id, ['name' => 'Distant Ship', 'type_id' => 1]);
+    Enlistment::query()->findOrFail($character->corporation_id)->types()->attach($watchedShip->type_id);
+    cache()->flush();
+
+    $page = deviceVisit($device, "/recruitment/application/{$application->id}");
+    $page->waitForText('Jane Applicant');
+    if ($device === 'iphone') {
+        $page->select('#tabs', 'Assets');
+    } else {
+        $page->click('[data-tab="Assets"]');
+    }
+
+    assetTextVisible($page, 'Watched Ship');
+    $page->assertDontSee('Boring Ship');
+    $page->assertDontSee($other->locatable->name);
+    $page->assertNoSmoke();
+    snap($page, "recruitment-review-tab-watchlisted-assets-{$device}");
 })->with(['desktop', 'iphone']);
 
 it('reviews — a reviewer dispatches an on-demand character update (fetch, no axios)', function (string $device) {
