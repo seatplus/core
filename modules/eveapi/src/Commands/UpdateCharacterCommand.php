@@ -12,7 +12,7 @@ class UpdateCharacterCommand extends Command
 {
     protected $signature = 'seatplus:update-character {character_id : The character_id to force an update for}';
 
-    protected $description = 'Force-dispatch a high-priority update batch for a single character (bypasses the 30-minute schedule).';
+    protected $description = 'Force-dispatch a high-priority update batch for a single character without waiting for its hourly update.';
 
     public function handle(): int
     {
