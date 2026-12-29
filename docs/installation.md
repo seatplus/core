@@ -19,9 +19,6 @@ You need:
    chmod 755 seatplus.sh
    ```
 
-   Until 5.2.0 is released, use `release=https://github.com/seatplus/core/releases/download/5.2.0-rc.7`. After the
-   release, set `SEATPLUS_IMAGE=ghcr.io/seatplus/seatplus:5` in `.env` to get updates.
-
 2. Create `.env` with new secrets:
 
    ```bash
@@ -90,9 +87,6 @@ you set the old version in `SEATPLUS_IMAGE` and run `docker compose up -d`.
 `update` also replaces `compose.yaml` and `seatplus.sh` with the files of the new version. It never changes `.env`. Put
 your own settings for Compose into `compose.override.yaml`, which stays as it is. If you changed `compose.yaml` itself,
 `update` keeps your file and saves the new one as `compose.yaml.new`.
-
-Release candidates up to 5.2.0-rc.4 cannot do this yet. There, first repeat step 1 in the same directory, without the
-`mkdir` line.
 
 ## Backup and restore
 
