@@ -13,6 +13,13 @@ Seatplus 5.2 is the first supported 5.x release.
 - **Update with `./seatplus.sh update`.** If the database upgrade fails, the old version keeps running. After a plain
   `docker compose up -d`, Seatplus would be down in that case.
 
+## [5.2.0](https://github.com/seatplus/core/compare/5.2.0-rc.7...5.2.0) (2026-12-29)
+
+
+### Bug Fixes
+
+* release 5.2 as stable ([ce08109](https://github.com/seatplus/core/commit/ce0810993c84764dad9d1474ce1093a5dd58002d))
+
 ## [5.2.0-rc.7](https://github.com/seatplus/core/compare/5.2.0-rc.6...5.2.0-rc.7) (2026-12-28)
 
 
