@@ -15,7 +15,6 @@ use Seatplus\Eveapi\Models\Wallet\WalletJournal;
 use Seatplus\Web\Http\Resources\CharacterInfoRessource;
 use Seatplus\Web\Http\Resources\CorporationInfoRessource;
 use Seatplus\Web\Services\GetAffiliatedIds;
-use Seatplus\Web\Services\GetRecruitIdsService;
 
 /**
  * Single source of truth for the entity-picker's affiliated character/corporation lists. Both the
@@ -47,25 +46,14 @@ class GetAffiliatedEntitiesAction
             return CharacterInfoRessource::collection([]);
         }
 
-        $ownedCharacterIds = auth()->user()->characters->pluck('character_id')->toArray();
-        $recruitIds = GetRecruitIdsService::get();
-
-        // The affiliated branch is composed as a subquery (never materialising the affiliated set);
-        // the recruit + owned branches are already small bounded arrays.
-        $affiliatedQuery = CharacterInfo::query()
-            ->when($search, fn (Builder $query) => $query->where('character_infos.name', 'like', "%{$search}%"))
-            ->orderBy('character_infos.name');
-        $this->getAffiliatedIds->constrainToAffiliated($affiliatedQuery, 'character_id', $permission);
-
-        $query = $affiliatedQuery
-            ->union($this->characterInfoQuery($recruitIds, $search))
-            ->union($this->characterInfoQuery($ownedCharacterIds, $search))
-            ->distinct()
+        $query = CharacterInfo::query()
             ->with(['corporation', 'alliance'])
             ->has($relation)
-            ->get();
+            ->when($search, fn (Builder $query) => $query->where('character_infos.name', 'like', "%{$search}%"))
+            ->orderBy('character_infos.name');
+        $this->getAffiliatedIds->constrainToAffiliated($query, 'character_id', $permission);
 
-        return CharacterInfoRessource::collection($query);
+        return CharacterInfoRessource::collection($query->get());
     }
 
     /**
@@ -88,13 +76,5 @@ class GetAffiliatedEntitiesAction
             self::RELATIONS,
             fn (string $relation, string $model): bool => config("eveapi.permissions.{$model}") === $permission,
         );
-    }
-
-    private function characterInfoQuery(array $ids, ?string $search = null): Builder
-    {
-        return CharacterInfo::query()
-            ->whereIn('character_id', $ids)
-            ->when($search, fn (Builder $query) => $query->where('character_infos.name', 'like', "%{$search}%"))
-            ->orderBy('character_infos.name');
     }
 }

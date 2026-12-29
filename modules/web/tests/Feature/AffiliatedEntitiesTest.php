@@ -8,11 +8,13 @@ use Seatplus\Auth\Models\Permissions\Affiliation;
 use Seatplus\Auth\Models\Permissions\Permission;
 use Seatplus\Auth\Models\Permissions\Role;
 use Seatplus\Auth\Models\User;
+use Seatplus\Eveapi\Models\Application;
 use Seatplus\Eveapi\Models\Assets\Asset;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 use Seatplus\Eveapi\Models\RefreshToken;
 use Seatplus\Eveapi\Models\Wallet\WalletJournal;
+use Seatplus\Web\Services\GetRecruitIdsService;
 
 function affiliatedEntities(array $input): mixed
 {
@@ -49,6 +51,39 @@ it('lists the characters that have data for the permission', function (string $p
     ['assets', Asset::class, 'assetable'],
     ['wallet_journals', WalletJournal::class, 'wallet_journable'],
 ]);
+
+it('does not list own characters without data for the permission', function () {
+    expect(affiliatedEntities(['permission' => 'assets']))->toBe([]);
+});
+
+it('does not list applicants, because the character pages do not show them', function () {
+    $applicant = Event::fakeFor(fn () => User::factory()->create())->characters->first();
+    Asset::factory()->create([
+        'assetable_id' => $applicant->character_id,
+        'assetable_type' => CharacterInfo::class,
+    ]);
+    Application::factory()->create([
+        'corporation_id' => $this->test_character->corporation->corporation_id,
+        'applicationable_type' => CharacterInfo::class,
+        'applicationable_id' => $applicant->character_id,
+        'status' => 'open',
+    ]);
+
+    $recruiters = Role::query()->create(['name' => 'Recruiters']);
+    $recruiters->givePermissionTo(Permission::findOrCreate('can accept or deny applications'));
+    Affiliation::query()->create([
+        'role_id' => $recruiters->id,
+        'affiliatable_id' => $this->test_character->corporation->corporation_id,
+        'affiliatable_type' => CorporationInfo::class,
+        'type' => AffiliationType::ALLOWED->value,
+    ]);
+    $this->test_user->assignRole($recruiters);
+
+    $this->actingAs($this->test_user);
+
+    expect(GetRecruitIdsService::get())->toContain($applicant->character_id)
+        ->and(affiliatedEntities(['permission' => 'assets']))->toBe([]);
+});
 
 it('takes a permission name literally', function () {
     $foreign = Event::fakeFor(fn () => User::factory()->create())->characters->first();
