@@ -50,12 +50,13 @@ it('clears more entries than one scan returns', function () {
 
     Cache::flush();
 
+    // @phpstan-ignore method.notFound (the redis cache driver uses the PrefixedRedisStore)
     expect(Cache::getStore()->connection()->keys('*'))->toBe([]);
 });
 
 it('treats glob characters in the prefix literally', function () {
-    $store = new PrefixedRedisStore(app('redis'), 'a[b]*?', 'cache');
-    $other = new PrefixedRedisStore(app('redis'), 'ab-other', 'cache');
+    $store = new PrefixedRedisStore(resolve('redis'), 'a[b]*?', 'cache');
+    $other = new PrefixedRedisStore(resolve('redis'), 'ab-other', 'cache');
     $store->put('entry', 'value', 60);
     $other->put('entry', 'value', 60);
 
@@ -78,5 +79,5 @@ it('clears locks but keeps queued jobs on the same connection', function () {
 });
 
 it('refuses to clear locks that share the connection of the cache', function () {
-    new PrefixedRedisStore(app('redis'), 'prefix', 'cache')->setLockConnection('cache')->flushLocks();
+    new PrefixedRedisStore(resolve('redis'), 'prefix', 'cache')->setLockConnection('cache')->flushLocks();
 })->throws(RuntimeException::class);

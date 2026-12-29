@@ -44,7 +44,7 @@ class ApplicationObserver
 
         $application_type = $application->applicationable_type;
 
-        throw_unless(in_array($application_type, [User::class, CharacterInfo::class]), new \Exception('Applicationable type not supported'));
+        throw_unless(in_array($application_type, [User::class, CharacterInfo::class]), \Exception::class, 'Applicationable type not supported');
 
         $user_id = match ($application_type) {
             User::class => $application->applicationable_id,

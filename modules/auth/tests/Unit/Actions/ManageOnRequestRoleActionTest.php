@@ -14,9 +14,9 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 it('executes manage on request role action successfully', function () {
 
-    $role = Role::create(['name' => 'Role Name']);
+    $role = Role::query()->create(['name' => 'Role Name']);
 
-    $request = mock(RoleRequest::class, function (MockInterface $mock) use ($role) {
+    $request = Mockery::mock(RoleRequest::class, function (MockInterface $mock) use ($role) {
 
         $mock->shouldReceive('validated')->once()->andReturn([
             'role_id' => $role->refresh()->id,
@@ -31,7 +31,7 @@ it('executes manage on request role action successfully', function () {
             ->with($role->id)
             ->andReturn($mock);
 
-        $mock->shouldReceive('onRequest')->andReturn(mock(OnRequestRoleService::class, function ($mock) {
+        $mock->shouldReceive('onRequest')->andReturn(Mockery::mock(OnRequestRoleService::class, function ($mock) {
             $mock->shouldReceive('setRoleType')->with(RoleType::ON_REQUEST)->once();
             $mock->shouldReceive('updateRoleName')->once();
             $mock->shouldReceive('syncAffiliateManyEntities')->once()->withArgs(fn (AffiliationData $entity) => $entity->entity_id === 1 && $entity->entity_type === 'corporation' && $entity->affiliation_type === AffiliationType::ALLOWED);
@@ -44,7 +44,7 @@ it('executes manage on request role action successfully', function () {
     assignPermissionToTestUser('administrate access control groups');
     $this->actingAs($this->test_user->refresh());
 
-    $action = app(ManageOnRequestRoleAction::class);
+    $action = resolve(ManageOnRequestRoleAction::class);
     $action->execute($request);
 });
 
@@ -64,7 +64,7 @@ it('throws exception if user does not have permission', function () {
         'name' => 'New Role Name',
     ]);
 
-    $action = app(ManageOnRequestRoleAction::class);
+    $action = resolve(ManageOnRequestRoleAction::class);
 
     expect(fn () => $action->execute($request))->toThrow(HttpException::class);
 });

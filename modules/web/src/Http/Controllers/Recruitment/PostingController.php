@@ -117,7 +117,7 @@ class PostingController extends Controller
      *
      * This is not posting-local state. sso_scopes holds at most one row per corporation — both
      * CorporationInfo::ssoScopes() and every reader treat it as a morphOne — and that row is shared
-     * with Configuration -> Scopes, member compliance and Observation. A posting save therefore
+     * with Server Settings -> SSO Setting, member compliance and Observation. A posting save therefore
      * carries the configured requirement level ('type') over rather than forcing it back to
      * 'default', which used to silently downgrade a stricter 'user' requirement.
      *
@@ -140,11 +140,11 @@ class PostingController extends Controller
             return;
         }
 
-        (new UpdateOrCreateSsoSettings([
+        new UpdateOrCreateSsoSettings([
             'selectedScopes' => $selectedScopes,
             'selectedEntities' => [['id' => $corporation_id, 'category' => 'corporation']],
             'type' => $existing instanceof SsoScopes ? $existing->type : 'default',
-        ]))->execute();
+        ])->execute();
     }
 
     private function authorizeCorporation(int $corporationId): void

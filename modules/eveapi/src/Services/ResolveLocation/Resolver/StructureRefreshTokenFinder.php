@@ -105,6 +105,7 @@ class StructureRefreshTokenFinder
             ->get();
     }
 
+    /** @param Collection<int, LocationRefreshToken> $tracings */
     private function findRefreshToken(Collection $tracings, array $classes): ?RefreshToken
     {
         foreach ($classes as $class) {

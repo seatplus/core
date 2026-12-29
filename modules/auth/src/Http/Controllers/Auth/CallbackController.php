@@ -70,7 +70,7 @@ class CallbackController
         $update_refresh_token_action($eve_data);
 
         if (! $this->authenticationService->loginUser($user)) {
-            return redirect()->back()
+            return back()
                 ->with('error', 'Login failed. Please contact your administrator.');
         }
 

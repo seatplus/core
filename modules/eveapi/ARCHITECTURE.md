@@ -445,14 +445,14 @@ So an interface declaring these scopes forces them public, which is precisely th
 `CharacterInfo::contacts(): MorphMany` with no `@return` tag is valid PHP and analyses clean at level 4, but a consumer reading `$character->contacts->first()->contact_id` gets *"Access to an undefined property `Illuminate\Database\Eloquent\Model::$contact_id`"* — with no type arguments, `MorphMany`'s `TRelatedModel` falls back to its bound, `Model`. That is #723 and #725: four declarations were fixed by hand in 5.1.1, nine more were reported a release later, and a sweep of `src` found **99** relation methods in the same state plus **46** other generic returns (`Builder`, `Collection`, `Attribute`, `EsiResult`, `Factory`). Fixing the reported ones by hand is what produced the second report.
 
 ### Decision
-Every method whose return type is a generic class declares its type arguments, and `phpstan.neon.dist` registers exactly one extra rule to keep it that way:
+Every method whose return type is a generic class declares its type arguments, and the `phpstan.neon.dist` in the root of seatplus/core registers exactly one extra rule to keep it that way:
 
 ```neon
 rules:
     - PHPStan\Rules\Methods\MissingMethodReturnTypehintRule
 ```
 
-The rule fires the `missingType.generics` error at level 4; its two other identifiers (`missingType.return`, `missingType.iterableValue`) are level-6 concerns this package has not adopted and are ignored with `reportUnmatched: false`. All 145 findings are annotated, so the rule ships with **no per-site exceptions** — a new untyped relation fails `composer test:types` naming the method.
+The rule fires the `missingType.generics` error at level 5, which applies to all modules and their tests. Its identifier `missingType.iterableValue` is a level-6 concern that is not adopted and is ignored. All 145 findings are annotated, so the rule ships with **no per-site exceptions** — a new untyped relation fails `composer test:types` naming the method.
 
 `TDeclaringModel` is always `$this`. `MorphTo` — the polymorphic parent — is `MorphTo<Model, $this>`, matching what `HasRelationships::morphTo()` itself returns.
 

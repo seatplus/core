@@ -105,13 +105,9 @@
         ],
         "lint": "pint",
         "test:lint": "pint --test",
-        "test:types": "scripts/test.sh types all",
-        "test:type-coverage": "scripts/test.sh coverage all",
-        "test:rector": [
-            "scripts/test.sh rector eveapi",
-            "scripts/test.sh rector auth",
-            "scripts/test.sh rector web"
-        ],
+        "test:types": "phpstan analyse --memory-limit=2G",
+        "test:type-coverage": "pest --type-coverage --min=100",
+        "test:rector": "rector process --dry-run",
         "test:suites": "scripts/test.sh suite all",
         "test": [
             "Composer\\Config::disableProcessTimeout",

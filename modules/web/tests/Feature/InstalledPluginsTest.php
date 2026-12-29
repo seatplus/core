@@ -12,7 +12,7 @@ beforeEach(function () {
 
 afterEach(function () {
     File::deleteDirectory($this->packages);
-    InstalledVersions::reload(require dirname((string) (new ReflectionClass(InstalledVersions::class))->getFileName()).'/installed.php');
+    InstalledVersions::reload(require dirname((string) new ReflectionClass(InstalledVersions::class)->getFileName()).'/installed.php');
 });
 
 /** @param array<string, string> $packages composer.json contents by package name */

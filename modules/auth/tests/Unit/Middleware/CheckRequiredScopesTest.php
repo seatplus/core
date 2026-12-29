@@ -361,7 +361,7 @@ it('redirects when user is not compliant', function () {
             ]]);
     });
 
-    $middleware = new CheckRequiredScopes(app(IsUserCompliantService::class));
+    $middleware = new CheckRequiredScopes(resolve(IsUserCompliantService::class));
     $request = Mockery::mock(Request::class);
     $request->shouldReceive('user')->andReturn(new User);
 
@@ -378,7 +378,7 @@ it('redirects when user is not compliant', function () {
 // Helpers
 function mockRequest(): void
 {
-    test()->request = mock(Request::class, function ($mock) {
+    test()->request = Mockery::mock(Request::class, function ($mock) {
         $mock->shouldReceive('user')->andReturn(test()->test_user);
     });
 

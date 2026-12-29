@@ -69,6 +69,25 @@ it('renders both the assignee and the acceptor for an accepted contract', functi
     snap($page, "character-contracts-assignee-acceptor-{$device}");
 })->with(['desktop', 'iphone']);
 
+it('shows the corporation as issuer of a corporation contract', function (string $device) {
+    $character = actingAsCharacter();
+
+    makeCharacterContracts($character, 1, [
+        'for_corporation' => true,
+        // The character's own corporation resolves from the database, without a live ESI call.
+        'issuer_corporation_id' => $character->corporation->corporation_id,
+        // Without an assignee, the corporation can only appear as issuer.
+        'assignee_id' => 0,
+    ]);
+
+    $page = deviceVisit($device, '/character/contracts');
+    $page->assertNoSmoke();
+    $page->waitForText('Character Contracts');
+    $page->assertScript("[...document.querySelectorAll('#contracts-body-{$character->character_id} h3')].some((name) => name.textContent.trim() === ".json_encode($character->corporation->name).')');
+
+    snap($page, "character-contracts-corporation-issuer-{$device}");
+})->with(['desktop', 'iphone']);
+
 it('renders a contracts list for every character the user owns', function (string $device) {
     $mainCharacter = actingAsCharacter();
     $secondCharacter = attachOwnedCharacter($mainCharacter);

@@ -29,7 +29,7 @@ final class CharacterAffiliationJob extends EsiJob
     public function __construct(int|array $characterIds)
     {
         $this->setManualIds($characterIds);
-        throw_unless(count($this->manualIds) <= 1000, new \Exception('Character ids must not exceed 1000'));
+        throw_unless(count($this->manualIds) <= 1000, \Exception::class, 'Character ids must not exceed 1000');
         $this->characterAffiliations = collect();
     }
 

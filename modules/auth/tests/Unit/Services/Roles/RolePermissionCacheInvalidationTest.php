@@ -14,7 +14,7 @@ use Seatplus\Auth\Services\Roles\AutomaticRoleService;
 use Seatplus\Auth\Services\Roles\DTO\AffiliationData;
 
 it('dispatches cache invalidation when a role\'s affiliations change', function () {
-    $role = Role::create(['name' => 'test'])->refresh();
+    $role = Role::query()->create(['name' => 'test'])->refresh();
 
     new AutomaticRoleService($role)->syncAffiliateManyEntities(
         new AffiliationData($this->test_character->corporation_id, 'corporation', AffiliationType::ALLOWED),
@@ -27,7 +27,7 @@ it('dispatches cache invalidation when a role\'s affiliations change', function 
 });
 
 it('forgets a holder\'s cached permissions when their role is revoked', function () {
-    $role = Role::create(['name' => 'test'])->refresh();
+    $role = Role::query()->create(['name' => 'test'])->refresh();
 
     $user = $this->test_user;
     $user->assignRole($role);

@@ -7,7 +7,7 @@ use Seatplus\Auth\Models\User;
 use Seatplus\Auth\Services\Roles\ManualRoleService;
 
 beforeEach(function () {
-    $this->role = Role::create(['name' => 'test']);
+    $this->role = Role::query()->create(['name' => 'test']);
     $this->role = $this->role->refresh();
 
     $this->service = new ManualRoleService($this->role);

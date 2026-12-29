@@ -4,14 +4,18 @@ namespace Seatplus\Web\Http\Controllers\Employment;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 use Seatplus\Eveapi\Models\Corporation\CorporationMemberTracking;
+use Seatplus\Web\Http\Actions\Character\Asset\GetLocationTopLevelAssetsAction;
 use Seatplus\Web\Http\Actions\Corporation\Recruitment\WatchlistArrayAction;
 use Seatplus\Web\Http\Controllers\Controller;
+use Seatplus\Web\Http\Resources\AssetResource;
 use Seatplus\Web\Http\Resources\EmploymentObservationResource;
 use Seatplus\Web\Models\Employment\Employment;
 use Seatplus\Web\Services\CharacterInspectionScrollProps;
@@ -40,7 +44,7 @@ class ObservationController extends Controller
             ->where(fn (Builder $query) => $query->has('ssoScopes')->orHas('alliance.ssoScopes'))
             ->unless(
                 $user->can('superuser'),
-                fn (Builder $query) => (new GetAffiliatedIds($user))->constrainToAffiliated(
+                fn (Builder $query) => new GetAffiliatedIds($user)->constrainToAffiliated(
                     query: $query,
                     column: 'corporation_infos.corporation_id',
                     permissions: self::PERMISSION,
@@ -95,16 +99,8 @@ class ObservationController extends Controller
      */
     public function member(int $corporation_id, User $user, WatchlistArrayAction $watchlist, CharacterInspectionScrollProps $inspection): Response
     {
-        $this->authorizeCorporation($corporation_id);
-
-        $user->loadMissing([
-            'mainCharacter',
-            'characters' => fn (Relation $query) => $query->whereHas('corporation', fn (Builder $query) => $query->where('corporation_infos.corporation_id', $corporation_id)),
-        ]);
-
-        $characterIds = $user->characters->pluck('character_id')->map(fn (mixed $id): int => (int) $id)->all();
-
-        abort_if($characterIds === [] && ! auth()->user()?->can('superuser'), 404);
+        $characterIds = $this->authorizedCharacterIds($corporation_id, $user);
+        $user->loadMissing('mainCharacter');
 
         $watchlistArray = $watchlist->execute($corporation_id);
 
@@ -113,6 +109,34 @@ class ObservationController extends Controller
             'watchlist' => $watchlistArray,
             'targetCorporation' => CorporationInfo::find($corporation_id),
         ], $inspection->build($characterIds, request(), $watchlistArray)));
+    }
+
+    public function location(int $corporation_id, User $user, int $location_id, Request $request, GetLocationTopLevelAssetsAction $action): JsonResponse
+    {
+        return AssetResource::collection($action->execute($location_id, [
+            ...$request->only(['types', 'groups', 'categories']),
+            'character_ids' => $this->authorizedCharacterIds($corporation_id, $user),
+        ]))->response();
+    }
+
+    /**
+     * Loads only the member's characters in this corporation onto the user.
+     *
+     * @return array<int, int>
+     */
+    private function authorizedCharacterIds(int $corporation_id, User $user): array
+    {
+        $this->authorizeCorporation($corporation_id);
+
+        $user->loadMissing([
+            'characters' => fn (Relation $query) => $query->whereHas('corporation', fn (Builder $query) => $query->where('corporation_infos.corporation_id', $corporation_id)),
+        ]);
+
+        $characterIds = $user->characters->pluck('character_id')->map(fn (mixed $id): int => (int) $id)->all();
+
+        abort_if($characterIds === [] && ! auth()->user()?->can('superuser'), 404);
+
+        return $characterIds;
     }
 
     private function authorizeCorporation(int $corporation_id): void
@@ -124,7 +148,7 @@ class ObservationController extends Controller
             return;
         }
 
-        $mayObserve = (new GetAffiliatedIds($user))->coversCorporation(
+        $mayObserve = new GetAffiliatedIds($user)->coversCorporation(
             corporationId: $corporation_id,
             permissions: self::PERMISSION,
             corporationRoles: 'director',

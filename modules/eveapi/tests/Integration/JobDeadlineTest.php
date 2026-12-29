@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Redis;
 use Seatplus\EsiClient\EsiClient;
@@ -35,7 +36,7 @@ beforeEach(function () {
 
 afterEach(function () {
     FakeEsi::stop();
-    unlink($this->failedJobs);
+    File::delete($this->failedJobs);
 });
 
 class WaitingJob extends EsiJob

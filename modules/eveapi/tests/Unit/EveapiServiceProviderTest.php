@@ -75,7 +75,7 @@ it('tests horizon auth with user', function () {
 
     $requestWithUser = new Request;
     $requestWithUser->setUserResolver(function () {
-        $user = mock(User::class, function ($mock) {
+        $user = Mockery::mock(User::class, function ($mock) {
             $mock->shouldReceive('can')->with('queue.manager')->andReturn(true);
         });
 
@@ -107,7 +107,7 @@ it('returns null when exception is caught', function () {
     // assert
 
     // expect no schedule to be added
-    expect(app(Schedule::class)->events())->toBeArray();
+    expect(resolve(Schedule::class)->events())->toBeArray();
 });
 
 it('has no limits for character_batch if queue is high', function () {
@@ -171,7 +171,7 @@ function assertJobRanSuccessfully($testJob)
     $testJob::$handled = false;
     $instance = new CallQueuedHandler(new Dispatcher(app()), app());
 
-    $job = mock(Job::class, function ($mock) {
+    $job = Mockery::mock(Job::class, function ($mock) {
         $mock->shouldReceive('hasFailed')->once()->andReturn(false);
         $mock->shouldReceive('isReleased')->andReturn(false);
         $mock->shouldReceive('isDeletedOrReleased')->once()->andReturn(false);
@@ -182,6 +182,7 @@ function assertJobRanSuccessfully($testJob)
         'command' => serialize($testJob),
     ]);
 
+    // @phpstan-ignore pest.expectation.impossible (call() runs the job)
     expect($testJob::$handled)->toBeTrue();
 }
 
@@ -190,7 +191,7 @@ function assertJobWasReleased($testJob)
     $testJob::$handled = false;
     $instance = new CallQueuedHandler(new Dispatcher(app()), app());
 
-    $job = mock(Job::class, function ($mock) {
+    $job = Mockery::mock(Job::class, function ($mock) {
         $mock->shouldReceive('hasFailed')->once()->andReturn(false);
         $mock->shouldReceive('release');
         $mock->shouldReceive('isReleased')->andReturn(true);

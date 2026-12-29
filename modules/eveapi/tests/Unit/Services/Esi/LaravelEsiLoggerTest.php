@@ -38,6 +38,7 @@ function esiLogLines(): array
 {
     return array_map(
         fn (LogRecord $record) => "{$record->level->name}: {$record->message}",
+        // @phpstan-ignore method.notFound (the channel is a Monolog logger)
         Log::channel('esi-test')->getLogger()->getHandlers()[0]->getRecords(),
     );
 }

@@ -12,6 +12,7 @@ use Seatplus\Eveapi\Tests\Support\FakeCcp;
 $packageAutoloader = __DIR__.'/../../vendor/autoload.php';
 require is_file($packageAutoloader) ? $packageAutoloader : __DIR__.'/../../../../vendor/autoload.php';
 
+// @phpstan-ignore variable.undefined (PHP sets it on the command line)
 [, $characterId, $config] = $argv;
 
 $app = Application::create(options: ['extra' => ['dont-discover' => ['*']]]);

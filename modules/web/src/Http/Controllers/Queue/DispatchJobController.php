@@ -93,6 +93,7 @@ class DispatchJobController extends Controller
         return $batch_id;
     }
 
+    /** @return LengthAwarePaginator<int, covariant array<string, mixed>> */
     public function getEntities(Request $request): LengthAwarePaginator
     {
         $validated_data = $request->validate([
@@ -171,11 +172,12 @@ class DispatchJobController extends Controller
      * @template TRow of array<string, mixed>
      *
      * @param  Collection<int, TRow>  $items
+     * @return LengthAwarePaginator<int, TRow>
      */
     private function paginate(Collection $items, Request $request): LengthAwarePaginator
     {
-        $per_page = (int) $request->get('per_page', 10);
-        $page = (int) $request->get('page', 1);
+        $per_page = (int) $request->input('per_page', 10);
+        $page = (int) $request->input('page', 1);
 
         return new LengthAwarePaginator(
             $items->forPage($page, $per_page)->values(),

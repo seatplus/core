@@ -91,7 +91,7 @@ abstract class WalletTransactionBase extends EsiJob
             ->each(fn (Collection $chunk) => WalletTransaction::upsert($chunk->all(), ['transaction_id'])));
         $this->dispatchFollowUpJobs();
         if (app()->bound('queue.worker')) {
-            app('queue.worker')->shouldQuit = true;
+            resolve('queue.worker')->shouldQuit = true;
         }
     }
 

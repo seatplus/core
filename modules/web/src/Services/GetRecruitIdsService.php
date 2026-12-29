@@ -49,9 +49,7 @@ class GetRecruitIdsService
 
     public static function get(?GetAffiliatedIds $getAffiliatedIds = null): array
     {
-        if (self::$instance === null) {
-            self::$instance = new self($getAffiliatedIds ?? new GetAffiliatedIds);
-        }
+        self::$instance ??= new self($getAffiliatedIds ?? new GetAffiliatedIds);
 
         return self::$instance->fetchRecruits();
     }

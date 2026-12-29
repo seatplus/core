@@ -21,6 +21,7 @@
           :watchlist="watchlist"
           :application="application"
           :target-corporation="application.corporation"
+          :location-url="locationUrl"
         />
       </li>
 
@@ -171,7 +172,7 @@ import TabComponent from "@/Shared/Components/CharacterInspection/TabComponent.v
 import {IdentificationIcon} from '@heroicons/vue/24/outline'
 import UpdateCharacterComponent from "@/Shared/Components/CharacterInspection/UpdateCharacterComponent.vue";
 import ImpersonateRecruit from "@/actions/Seatplus/Web/Http/Controllers/Recruitment/ImpersonateRecruit";
-import { reviewApplication } from "@/actions/Seatplus/Web/Http/Controllers/Recruitment/ApplicationsController";
+import { location, reviewApplication } from "@/actions/Seatplus/Web/Http/Controllers/Recruitment/ApplicationsController";
 
 const props = defineProps({
     recruit: {
@@ -200,6 +201,10 @@ const form = reactive({
 const characters = computed(() => _.map(props.recruit.characters, (character) => character.name).join(', '))
 
 const canImpersonate = computed(() => props.recruit.id && props.application.status === 'open')
+
+function locationUrl(location_id, options) {
+    return location.url({ application_id: props.application.id, location_id }, options)
+}
 
 function impersonate() {
     return router.post(ImpersonateRecruit.url(props.application.id))

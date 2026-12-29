@@ -24,12 +24,15 @@ class Employment extends Model
     /**
      * The observed subject: a whole User (account-wide) or a single CharacterInfo, mirroring the
      * application's applicationable.
+     *
+     * @return MorphTo<Model, $this>
      */
     public function subject(): MorphTo
     {
         return $this->morphTo();
     }
 
+    /** @return BelongsTo<CorporationInfo, $this> */
     public function corporation(): BelongsTo
     {
         return $this->belongsTo(CorporationInfo::class, 'corporation_id', 'corporation_id');
@@ -38,18 +41,28 @@ class Employment extends Model
     /**
      * The application this hire originated from. Null for pre-existing members reconciled from
      * corporation membership.
+     *
+     * @return BelongsTo<Application, $this>
      */
     public function application(): BelongsTo
     {
         return $this->belongsTo(Application::class, 'application_id', 'id');
     }
 
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
     #[Scope]
     protected function active(Builder $query): Builder
     {
         return $query->where('status', EmploymentStatus::Active);
     }
 
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
     #[Scope]
     protected function alumni(Builder $query): Builder
     {

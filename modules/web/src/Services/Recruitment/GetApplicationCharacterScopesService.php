@@ -38,7 +38,7 @@ class GetApplicationCharacterScopesService
         private readonly bool $withApplicationScopes = true,
         private ?GlobalSsoScopesService $globalSsoScopesService = null
     ) {
-        $this->globalSsoScopesService = $this->globalSsoScopesService ?? new GlobalSsoScopesService;
+        $this->globalSsoScopesService ??= new GlobalSsoScopesService;
     }
 
     /**

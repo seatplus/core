@@ -37,7 +37,7 @@ class RoleDetailResource extends JsonResource
     public function toArray(Request $request): array
     {
         return array_merge(
-            (new RoleRessource($this->resource))->toArray($request),
+            new RoleRessource($this->resource)->toArray($request),
             [
                 'capabilities' => RoleTypeMetadata::for($this->type),
                 'permissions' => $this->permissions->pluck('name'),

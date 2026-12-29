@@ -21,7 +21,7 @@ final class CorporationDivisionsJob extends EsiJob
     public function getRefreshToken(): RefreshToken
     {
         $token = (new FindCorporationRefreshToken)($this->corporationId, 'esi-corporations.read_divisions.v1', 'Director');
-        throw_unless($token, new \Exception("No eligible refresh token found for corporation {$this->corporationId}"));
+        throw_unless($token, \Exception::class, "No eligible refresh token found for corporation {$this->corporationId}");
 
         return $token;
     }

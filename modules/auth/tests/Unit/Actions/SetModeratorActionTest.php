@@ -14,7 +14,7 @@ it('throws exception cannot moderate', function () {
         $mock->shouldReceive('canModerate')->andReturn(false);
     });
 
-    $action = app(SetModeratorAction::class);
+    $action = resolve(SetModeratorAction::class);
 
     $action->execute(1, 1, true);
 
@@ -27,13 +27,13 @@ it('sets moderator role', function () {
         $mock->shouldReceive('for')->with(1);
         $mock->shouldReceive('canModerate')->andReturn(true);
         $mock->shouldReceive('getTypeService')->andReturn(
-            mock(OnRequestRoleService::class, function (MockInterface $mock) {
+            Mockery::mock(OnRequestRoleService::class, function (MockInterface $mock) {
                 $mock->shouldReceive('setModerator')->once()->andReturn();
             })
         );
     });
 
-    $action = app(SetModeratorAction::class);
+    $action = resolve(SetModeratorAction::class);
 
     $action->execute(1, $this->test_user->id, true);
 });
@@ -45,11 +45,11 @@ it('throws exception if role type is not manual or on request', function () {
         $mock->shouldReceive('for')->with(1);
         $mock->shouldReceive('canModerate')->andReturn(true);
         $mock->shouldReceive('getTypeService')->andReturn(
-            mock(AutomaticRoleService::class)
+            Mockery::mock(AutomaticRoleService::class)
         );
     });
 
-    $action = app(SetModeratorAction::class);
+    $action = resolve(SetModeratorAction::class);
 
     $action->execute(1, 1, true);
 })->throws(Exception::class, 'This action is not allowed');

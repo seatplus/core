@@ -97,10 +97,10 @@ it('lets a login win over a refresh that is running in another process', functio
     $processes = requestAccessTokenInProcesses($this->character_id, 1);
     waitForRedis('test:refreshes', 1, $processes);
 
-    app(RefreshTokenGrantService::class)->store($this->character_id, 'login-refresh', 'login-access', 1200, ['public']);
+    resolve(RefreshTokenGrantService::class)->store($this->character_id, 'login-refresh', 'login-access', 1200, ['public']);
     $processes[0]->wait();
 
     expect($processes[0]->getExitCode())->toBe(0, $processes[0]->getErrorOutput())
         ->and(RefreshToken::findOrFail($this->character_id)->refresh_token)->toBe('login-refresh')
-        ->and(app(AccessTokenProvider::class)->get($this->character_id))->toBe('login-access');
+        ->and(resolve(AccessTokenProvider::class)->get($this->character_id))->toBe('login-access');
 });

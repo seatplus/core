@@ -9,9 +9,9 @@ use SocialiteProviders\Eveonline\Provider;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
 beforeEach(function () {
-    $this->serviceMock = mock(GlobalSsoScopesService::class);
-    $this->authenticationServiceMock = mock(AuthenticationService::class);
-    $this->socialiteMock = mock(Socialite::class);
+    $this->serviceMock = Mockery::mock(GlobalSsoScopesService::class);
+    $this->authenticationServiceMock = Mockery::mock(AuthenticationService::class);
+    $this->socialiteMock = Mockery::mock(Socialite::class);
     $this->controller = new RedirectSSOController($this->serviceMock, $this->authenticationServiceMock);
 });
 
@@ -25,7 +25,7 @@ it('redirects to Eve Online authentication page when user is not authenticated',
     $this->serviceMock->shouldReceive('get')->andReturn(['scope1', 'scope2']);
     $this->socialiteMock->shouldReceive('driver')
         ->with('eveonline')
-        ->andReturn(mock(Provider::class, function (MockInterface $mock) {
+        ->andReturn(Mockery::mock(Provider::class, function (MockInterface $mock) {
             $mock->shouldReceive('scopes')->andReturnSelf();
             $mock->shouldReceive('redirect')->andReturn(new RedirectResponse('http://example.com/redirect'));
         }));
@@ -42,7 +42,7 @@ it('redirects to Eve Online authentication page even when already authenticated 
     $this->serviceMock->shouldReceive('get')->andReturn(['scope1', 'scope2']);
     $this->socialiteMock->shouldReceive('driver')
         ->with('eveonline')
-        ->andReturn(mock(Provider::class, function (MockInterface $mock) {
+        ->andReturn(Mockery::mock(Provider::class, function (MockInterface $mock) {
             $mock->shouldReceive('scopes')->andReturnSelf();
             $mock->shouldReceive('redirect')->andReturn(new RedirectResponse('http://example.com/redirect'));
         }));

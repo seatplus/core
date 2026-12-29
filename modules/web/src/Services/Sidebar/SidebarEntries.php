@@ -44,6 +44,7 @@ class SidebarEntries
         $this->permissionChecker = new SidebarPermissionChecker($this->user);
     }
 
+    /** @return Collection<int, covariant array<string, mixed>> */
     public function getFilteredEntries(): Collection
     {
         return collect(resolve(Sidebar::class)->categories())->map(function (array $entries, string $category) {

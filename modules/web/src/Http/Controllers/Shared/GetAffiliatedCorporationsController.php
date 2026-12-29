@@ -37,7 +37,7 @@ class GetAffiliatedCorporationsController extends Controller
         return $action->corporations(
             $permission,
             explode(',', $corporationRoles),
-            $this->request->get('search'),
+            $this->request->input('search'),
         );
     }
 }

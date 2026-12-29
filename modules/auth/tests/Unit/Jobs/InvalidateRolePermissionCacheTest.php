@@ -9,7 +9,7 @@ use Seatplus\Auth\Models\User;
 use Seatplus\Auth\Services\Permissions\CanUserService;
 
 it('forgets the cached permission object of every user holding the role', function () {
-    $role = Role::create(['name' => 'test'])->refresh();
+    $role = Role::query()->create(['name' => 'test'])->refresh();
 
     $holder = $this->test_user;
     $holder->assignRole($role);

@@ -12,7 +12,7 @@ use SocialiteProviders\Manager\OAuth2\User as SocialiteUser;
 it('redirects back with error message on login failure', function () {
 
     /** @var SocialiteUser&MockInterface $socialite_user */
-    $socialite_user = mock(SocialiteUser::class, function (MockInterface $mock) {
+    $socialite_user = Mockery::mock(SocialiteUser::class, function (MockInterface $mock) {
         $mock->makePartial();
     });
 
@@ -27,19 +27,19 @@ it('redirects back with error message on login failure', function () {
         'scp' => ['esi-skills.read_skills.v1', 'esi-skills.read_skillqueue.v1'],
     ];
 
-    $social = mock(Socialite::class, function (MockInterface $social) use ($socialite_user) {
+    $social = Mockery::mock(Socialite::class, function (MockInterface $social) use ($socialite_user) {
         $social->shouldReceive('driver->user')->andReturn($socialite_user);
     });
 
-    $find_or_create_user_action = mock(FindOrCreateUserAction::class, function (MockInterface $mock) {
-        $mock->shouldReceive('__invoke')->andReturn(mock(User::class));
+    $find_or_create_user_action = Mockery::mock(FindOrCreateUserAction::class, function (MockInterface $mock) {
+        $mock->shouldReceive('__invoke')->andReturn(Mockery::mock(User::class));
     });
 
-    $update_refresh_token_action = mock(UpdateRefreshTokenAction::class, function (MockInterface $mock) {
+    $update_refresh_token_action = Mockery::mock(UpdateRefreshTokenAction::class, function (MockInterface $mock) {
         $mock->shouldReceive('__invoke')->andReturnNull();
     });
 
-    $authenticationService = mock(AuthenticationService::class, function (MockInterface $mock) {
+    $authenticationService = Mockery::mock(AuthenticationService::class, function (MockInterface $mock) {
         $mock->shouldReceive('isUserAuthenticated')->andReturnFalse();
         $mock->shouldReceive('getSessionValue')->with('step_up')->andReturnNull();
         $mock->shouldReceive('loginUser')->andReturnFalse();
@@ -54,7 +54,7 @@ it('redirects back with error message on login failure', function () {
 
 it('redirects back if different character id is provided', function () {
     /** @var SocialiteUser&MockInterface $socialite_user */
-    $socialite_user = mock(SocialiteUser::class, function (MockInterface $mock) {
+    $socialite_user = Mockery::mock(SocialiteUser::class, function (MockInterface $mock) {
         $mock->makePartial();
     });
 
@@ -69,19 +69,19 @@ it('redirects back if different character id is provided', function () {
         'scp' => ['esi-skills.read_skills.v1', 'esi-skills.read_skillqueue.v1'],
     ];
 
-    $social = mock(Socialite::class, function (MockInterface $social) use ($socialite_user) {
+    $social = Mockery::mock(Socialite::class, function (MockInterface $social) use ($socialite_user) {
         $social->shouldReceive('driver->user')->andReturn($socialite_user);
     });
 
-    $find_or_create_user_action = mock(FindOrCreateUserAction::class, function (MockInterface $mock) {
-        $mock->shouldReceive('__invoke')->andReturn(mock(User::class));
+    $find_or_create_user_action = Mockery::mock(FindOrCreateUserAction::class, function (MockInterface $mock) {
+        $mock->shouldReceive('__invoke')->andReturn(Mockery::mock(User::class));
     });
 
-    $update_refresh_token_action = mock(UpdateRefreshTokenAction::class, function (MockInterface $mock) {
+    $update_refresh_token_action = Mockery::mock(UpdateRefreshTokenAction::class, function (MockInterface $mock) {
         $mock->shouldReceive('__invoke')->andReturnNull();
     });
 
-    $authenticationService = mock(AuthenticationService::class, function (MockInterface $mock) {
+    $authenticationService = Mockery::mock(AuthenticationService::class, function (MockInterface $mock) {
         $mock->shouldReceive('isUserAuthenticated')->andReturnTrue();
         $mock->shouldReceive('getSessionValue')->with('sso_scopes')->andReturn(['esi-skills.read_skills.v1', 'esi-skills.read_skillqueue.v1']);
         $mock->shouldReceive('getSessionValue')->with('step_up')->andReturn(2);
@@ -102,7 +102,7 @@ it('sets the stored return url as the intended url on a fresh login', function (
     session(['rurl' => '/some/return/path']);
 
     /** @var SocialiteUser&MockInterface $socialite_user */
-    $socialite_user = mock(SocialiteUser::class, function (MockInterface $mock) {
+    $socialite_user = Mockery::mock(SocialiteUser::class, function (MockInterface $mock) {
         $mock->makePartial();
     });
 
@@ -117,21 +117,21 @@ it('sets the stored return url as the intended url on a fresh login', function (
         'scp' => ['esi-skills.read_skills.v1', 'esi-skills.read_skillqueue.v1'],
     ];
 
-    $social = mock(Socialite::class, function (MockInterface $social) use ($socialite_user) {
+    $social = Mockery::mock(Socialite::class, function (MockInterface $social) use ($socialite_user) {
         $social->shouldReceive('driver->user')->andReturn($socialite_user);
     });
 
-    $find_or_create_user_action = mock(FindOrCreateUserAction::class, function (MockInterface $mock) {
+    $find_or_create_user_action = Mockery::mock(FindOrCreateUserAction::class, function (MockInterface $mock) {
         $mock->shouldReceive('__invoke')->andReturn($this->test_user);
     });
 
-    $update_refresh_token_action = mock(UpdateRefreshTokenAction::class, function (MockInterface $mock) {
+    $update_refresh_token_action = Mockery::mock(UpdateRefreshTokenAction::class, function (MockInterface $mock) {
         $mock->shouldReceive('__invoke')->andReturnNull();
     });
 
     // Not authenticated + no step_up => this is not an add-character flow, so the stored
     // return url must be handed to the intended url (CallbackController line 50-52).
-    $authenticationService = mock(AuthenticationService::class, function (MockInterface $mock) {
+    $authenticationService = Mockery::mock(AuthenticationService::class, function (MockInterface $mock) {
         $mock->shouldReceive('isUserAuthenticated')->andReturnFalse();
         $mock->shouldReceive('getSessionValue')->with('step_up')->andReturnNull();
         $mock->shouldReceive('setIntendedUrl')->once()->with('/some/return/path')->andReturnNull();

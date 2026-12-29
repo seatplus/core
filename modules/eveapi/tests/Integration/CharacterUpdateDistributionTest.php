@@ -177,7 +177,7 @@ it('runs the planned update even if the hourly limit is used up', function () {
         workOnce();
 
         expect(BatchUpdate::sole())->batch_id->not->toBeNull()->batchable_id->toBe($characterId);
-        Queue::connection('redis')->clear('default');
+        Artisan::call('queue:clear', ['connection' => 'redis', '--queue' => 'default', '--force' => true]);
     }
 });
 
@@ -191,14 +191,14 @@ it('keeps the hourly limit for other updates in the default queue', function () 
         workOnce();
 
         expect(DB::table('job_batches')->count())->toBe($batches);
-        Queue::connection('redis')->clear('default');
+        Artisan::call('queue:clear', ['connection' => 'redis', '--queue' => 'default', '--force' => true]);
     }
 });
 
 it('starts a backlog of planned runs one per minute', function () {
     useRedisQueue();
     createRefreshTokens(3);
-    $event = collect(app(Schedule::class)->events())->first(fn ($event) => $event->description === UpdateCharacter::class);
+    $event = collect(resolve(Schedule::class)->events())->first(fn ($event) => $event->description === UpdateCharacter::class);
     foreach (range(1, 3) as $hour) {
         $event->run(app());
         $this->travel(61)->minutes();
@@ -209,7 +209,7 @@ it('starts a backlog of planned runs one per minute', function () {
     }
     expect(BatchUpdate::count())->toBe(1);
 
-    Queue::connection('redis')->clear('default');
+    Artisan::call('queue:clear', ['connection' => 'redis', '--queue' => 'default', '--force' => true]);
     $this->travel(1)->minutes();
     $event->run(app());
     workOnce();
@@ -254,6 +254,7 @@ it('ends the chain of a batch that 5.2.0-rc.4 has started', function () {
     $callback = Closure::bind(function (Batch $batch) use ($characterId) {
         BatchUpdate::where('batch_id', $batch->id)->update(['finished_at' => now()]);
         CharacterBatchJob::dispatch($characterId, 'default', reschedule: true)
+            // @phpstan-ignore outOfClass.self (the closure is bound to the job)
             ->delay(now()->addMinutes(self::REFRESH_DELAY_MINUTES));
     }, null, CharacterBatchJob::class);
     $options = ['queue' => 'default', 'allowFailures' => true, 'finally' => [new SerializableClosure($callback)]];

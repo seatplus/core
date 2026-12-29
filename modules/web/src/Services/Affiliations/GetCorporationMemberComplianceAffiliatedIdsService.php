@@ -18,6 +18,7 @@ class GetCorporationMemberComplianceAffiliatedIdsService
         return new self(new GetAffiliatedIds(auth()->user()));
     }
 
+    /** @return Builder<CharacterUser> */
     public function getQuery(): Builder
     {
         // Find users who have at least one character in the affiliated set (composed as a subquery,

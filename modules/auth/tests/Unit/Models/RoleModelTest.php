@@ -32,9 +32,8 @@ use Seatplus\Auth\Models\Permissions\Role;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 
 beforeEach(function () {
-    // Spatie annotates Role::create() as RoleContract|SpatieRole, so the subclass is lost.
-    /** @var Role $role */
-    $role = Role::create(['name' => 'derp']);
+    // Spatie annotates Role::query()->create() as RoleContract|SpatieRole, so the subclass is lost.
+    $role = Role::query()->create(['name' => 'derp']);
     $this->role = $role;
 });
 

@@ -36,7 +36,7 @@ class ListUserController extends Controller
 {
     public function __invoke(): AnonymousResourceCollection
     {
-        $name_lookup = request()->get('name');
+        $name_lookup = request()->input('name');
 
         // Wrap in a light camelCase resource (mainCharacter + characters) so the picker gets a
         // stable shape instead of a raw model dump — without over-fetching or lazy loading.

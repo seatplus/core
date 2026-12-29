@@ -203,7 +203,7 @@ it('deletes a revoked token after repeated refreshes through the real services',
 
         $job = new TestableEsiJob;
         $job->refreshToken = $refreshToken;
-        app()->call([$job, 'handle']);
+        app()->call($job->handle(...));
 
         expect($job->failedWith)->toBeInstanceOf(InvalidRefreshTokenException::class);
     }
@@ -219,7 +219,7 @@ it('never deletes a token because CCP is down or the client is misconfigured', f
     foreach (range(1, InvalidTokenThrottleService::MAX_FAILURES + 1) as $attempt) {
         $job = new TestableEsiJob;
         $job->refreshToken = $refreshToken;
-        expect(fn () => app()->call([$job, 'handle']))->toThrow(RequestFailedException::class);
+        expect(fn () => app()->call($job->handle(...)))->toThrow(RequestFailedException::class);
     }
 
     expect(RefreshToken::find($refreshToken->character_id))->not->toBeNull();
@@ -252,7 +252,7 @@ it('soft-deletes the token when failure count reaches the threshold', function (
 
     $refreshToken = testCharacter()->refreshToken;
 
-    $tokenService = Mockery::mock(app(AccessTokenProvider::class))->makePartial();
+    $tokenService = Mockery::mock(resolve(AccessTokenProvider::class))->makePartial();
     $tokenService->shouldReceive('get')
         ->once()
         ->andThrow(new InvalidRefreshTokenException('Token is invalid', 400, rejectedCiphertext: $refreshToken->getRawOriginal('refresh_token')));
@@ -262,6 +262,7 @@ it('soft-deletes the token when failure count reaches the threshold', function (
 
     $job = new TestableEsiJob;
     $job->refreshToken = $refreshToken;
+    // @phpstan-ignore argument.type (a mock of an instance loses its type)
     $job->handle($esi, $tokenService, $throttle);
 
     expect($job->failed)->toBeTrue();

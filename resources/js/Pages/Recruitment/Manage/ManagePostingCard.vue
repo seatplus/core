@@ -190,7 +190,7 @@
             This edits the corporation's SSO requirement, not a posting-only setting.
           </p>
           <p class="text-xs text-amber-800">
-            The same record is used by Configuration &rarr; Scopes (superuser only), by member
+            The same record is used by Server Settings &rarr; SSO Setting (superuser only), by member
             compliance and by Observation. Characters must have granted these ESI scopes to be
             compliant for this corporation, so changes here apply to
             <span class="font-medium">every</span> character in it, not only to applicants.
@@ -198,7 +198,7 @@
           <p class="text-xs text-amber-800">
             Applies to: <span class="font-medium">{{ scopeTypeLabel }}</span>
             <template v-if="posting.required_scopes_type">
-              &mdash; kept as configured; only Configuration &rarr; Scopes can change the level.
+              &mdash; kept as configured; only Server Settings &rarr; SSO Setting can change the level.
             </template>
           </p>
         </div>
@@ -278,7 +278,7 @@ import CharacterScopes from "@/Pages/Configuration/Scopes/CharacterScopes.vue";
 import CorporationScopes from "@/Pages/Configuration/Scopes/CorporationScopes.vue";
 import ModalWithFooter from "@/Shared/Modals/ModalWithFooter.vue";
 
-// How far a configured requirement reaches, in the words of Configuration -> Scopes.
+// How far a configured requirement reaches, in the words of Server Settings -> SSO Setting.
 const SCOPE_TYPE_LABELS = {
   default: "only the characters in this corporation",
   user: "every character of an account with a character in this corporation",

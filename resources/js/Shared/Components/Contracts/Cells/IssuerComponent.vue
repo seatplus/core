@@ -1,7 +1,7 @@
 <template>
   <EntityByIdBlock
-    :id="contract.for_corporation === 1 ? contract.issuer_corporation_id : contract.issuer_id"
-    :key="contract.for_corporation === 1 ? contract.issuer_corporation_id : contract.issuer_id"
+    :id="contract.for_corporation ? contract.issuer_corporation_id : contract.issuer_id"
+    :key="contract.for_corporation ? contract.issuer_corporation_id : contract.issuer_id"
     :image-size="10"
     name-font-size="sm"
   />

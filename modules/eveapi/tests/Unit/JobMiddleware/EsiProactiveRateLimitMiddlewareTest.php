@@ -1,6 +1,6 @@
 <?php
 
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Redis;
 use Seatplus\EsiClient\EsiClient;
 use Seatplus\Eveapi\Jobs\Middleware\EsiProactiveRateLimitMiddleware;
@@ -12,7 +12,7 @@ use Seatplus\Eveapi\Services\Esi\RecordingEsiClient;
 // ---------------------------------------------------------------------------
 
 it('RecordingEsiClient is bound as EsiClient in the service container', function (): void {
-    expect(app(EsiClient::class))->toBeInstanceOf(RecordingEsiClient::class);
+    expect(resolve(EsiClient::class))->toBeInstanceOf(RecordingEsiClient::class);
 });
 
 it('RecordingEsiClient extends EsiClient', function (): void {
@@ -69,7 +69,7 @@ it('middleware passes job through when rate-limit is healthy', function (): void
             return 'characters';
         }
 
-        public function rateLimitCharacterId(): ?int
+        public function rateLimitCharacterId(): int
         {
             return 12345678;
         }
@@ -100,7 +100,7 @@ it('middleware releases job when rate-limit is critically low', function (): voi
             return 'characters';
         }
 
-        public function rateLimitCharacterId(): ?int
+        public function rateLimitCharacterId(): int
         {
             return 12345678;
         }
@@ -132,7 +132,7 @@ it('middleware passes job through when no rate-limit state exists for that bucke
             return 'characters';
         }
 
-        public function rateLimitCharacterId(): ?int
+        public function rateLimitCharacterId(): int
         {
             return 99999999;
         }
@@ -180,7 +180,7 @@ it('middleware uses public as charId when rateLimitCharacterId() returns null', 
             return 'alliances';
         }
 
-        public function rateLimitCharacterId(): ?int
+        public function rateLimitCharacterId(): null
         {
             return null;
         }
@@ -244,7 +244,7 @@ it('computeReleaseDelay returns 0 when Redis state has limit=0', function (): vo
             return 'characters';
         }
 
-        public function rateLimitCharacterId(): ?int
+        public function rateLimitCharacterId(): null
         {
             return null;
         }
@@ -340,7 +340,7 @@ it('does not throttle when remaining is healthy against the real (small) endpoin
             return 'char-wallet';
         }
 
-        public function rateLimitCharacterId(): ?int
+        public function rateLimitCharacterId(): int
         {
             return 95725047;
         }
@@ -361,7 +361,7 @@ it('does not throttle when remaining is healthy against the real (small) endpoin
 
 it('ages the stored snapshot by refill so a genuine dip self-heals after one release', function (): void {
     clearTestRedis();
-    Carbon::setTestNow(now());
+    Date::setTestNow(now());
 
     // Genuinely low: 5/150 = 3.3% (threshold is 15). Refill = 150/900 = 1 token / 6s.
     EsiProactiveRateLimitMiddleware::recordResponse(5, 150, 900, 'char-wallet', '95725047');
@@ -377,7 +377,7 @@ it('ages the stored snapshot by refill so a genuine dip self-heals after one rel
             return 'char-wallet';
         }
 
-        public function rateLimitCharacterId(): ?int
+        public function rateLimitCharacterId(): int
         {
             return 95725047;
         }
@@ -397,7 +397,7 @@ it('ages the stored snapshot by refill so a genuine dip self-heals after one rel
 
     // After that delay the aged snapshot has refilled to the threshold — job passes,
     // instead of re-checking a frozen value and exhausting its retries.
-    Carbon::setTestNow(now()->addSeconds(60));
+    Date::setTestNow(now()->addSeconds(60));
     $second = $makeJob();
     $passed = false;
     (new EsiProactiveRateLimitMiddleware)->handle($second, function () use (&$passed): void {
@@ -407,7 +407,7 @@ it('ages the stored snapshot by refill so a genuine dip self-heals after one rel
     expect($passed)->toBeTrue()
         ->and($second->released)->toBeFalse();
 
-    Carbon::setTestNow();
+    Date::setTestNow();
 });
 
 it('EsiJob derives the real quota from the operation class constants', function (): void {

@@ -113,7 +113,7 @@ it('finds a job that moves from running to delayed during the check', function (
     $batchId = dispatchCharacterBatch();
     $job = popBatchedJob();
     $this->travel(61)->minutes();
-    Redis::connection('default')->setEventDispatcher(app('events'));
+    Redis::connection('default')->setEventDispatcher(resolve('events'));
     // Only separate reads fire this event, so it fails once the transaction is removed.
     Event::listen(CommandExecuted::class, function (CommandExecuted $event) use ($job) {
         if (strtolower($event->command) === 'zrange' && $event->parameters[0] === 'queues:default:delayed' && ! $job->isReleased()) {
@@ -173,9 +173,9 @@ it('never touches an old batch that still has a job in the queue', function (str
 })->with([
     'waiting' => ['default', fn () => null],
     'waiting on high' => ['high', fn () => null],
-    'running' => ['default', fn () => popBatchedJob()],
+    'running' => ['default', popBatchedJob(...)],
     'released with a delay' => ['default', fn () => popBatchedJob()->release(60)],
-    'next job of the chain' => ['default', fn () => workOnce()],
+    'next job of the chain' => ['default', workOnce(...)],
 ]);
 
 it('never misses the batch while a chain hands over to its next job', function () {
@@ -184,9 +184,10 @@ it('never misses the batch while a chain hands over to its next job', function (
     $checks = 0;
     // Runs the check after every Redis command of the worker, which includes the hand-over.
     $connection = Redis::connection('default');
-    $connection->setEventDispatcher(app('events'));
+    $connection->setEventDispatcher(resolve('events'));
     $checking = false;
     Event::listen(CommandExecuted::class, function () use (&$checks, &$checking) {
+        // @phpstan-ignore booleanOr.leftAlwaysFalse (changed by reference)
         if ($checking || BatchedTestJob::$handled === 2) {
             return;
         }
@@ -255,7 +256,7 @@ it('skips a late maintenance job of a pruned batch', function (string $class) {
 });
 
 it('is scheduled', function (string $name, string $expression) {
-    $event = collect(app(Schedule::class)->events())->first(fn ($event) => $event->description === $name);
+    $event = collect(resolve(Schedule::class)->events())->first(fn ($event) => $event->description === $name);
 
     expect($event?->expression)->toBe($expression);
 })->with([

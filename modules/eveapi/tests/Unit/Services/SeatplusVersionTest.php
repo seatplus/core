@@ -1,6 +1,7 @@
 <?php
 
 use Composer\InstalledVersions;
+use Illuminate\Support\Facades\File;
 use Seatplus\Eveapi\Services\SeatplusVersion;
 
 it('resolves the version', function (array $installed, string $expected) {
@@ -29,7 +30,7 @@ it('prefers the VERSION file of the image', function (string $package, ?string $
     try {
         expect(SeatplusVersion::fromFile(['name' => $package, 'install_path' => $directory]))->toBe($expected);
     } finally {
-        array_map(unlink(...), glob("{$directory}/*"));
+        array_map(File::delete(...), glob("{$directory}/*"));
         rmdir($directory);
     }
 })->with([

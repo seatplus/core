@@ -23,11 +23,12 @@ class GetCharacterAssetLocationAction
 {
     private array $validated = [];
 
-    public function execute(array $validated): LengthAwarePaginator
+    /** @return LengthAwarePaginator<int, Location> */
+    public function execute(array $validated, string $pageName = 'assets'): LengthAwarePaginator
     {
         $this->validated = $validated;
 
-        $results = $this->getPaginatedLocations();
+        $results = $this->getPaginatedLocations($pageName);
         $locationCollection = $results->getCollection();
         $total = $results->total();
 
@@ -46,11 +47,12 @@ class GetCharacterAssetLocationAction
             $total,
             $results->perPage(),
             $results->currentPage(),
-            ['path' => request()->url(), 'query' => request()->query(), 'pageName' => 'assets']
+            ['path' => request()->url(), 'query' => request()->query(), 'pageName' => $pageName]
         );
     }
 
-    public function getPaginatedLocations(): LengthAwarePaginator
+    /** @return LengthAwarePaginator<int, Location> */
+    public function getPaginatedLocations(string $pageName): LengthAwarePaginator
     {
         return Location::query()
             ->with(['locatable' => ['system']])
@@ -65,7 +67,7 @@ class GetCharacterAssetLocationAction
             )
             ->tap(new LocationWatchListScope($this->validated))
             ->orderBy('location_id')
-            ->paginate(pageName: 'assets');
+            ->paginate(pageName: $pageName);
     }
 
     private function getAssetQuery(): \Closure

@@ -34,16 +34,16 @@ class TypeWatchListScope
 
     private function handleBuilder(Builder $query): bool
     {
-        $model_class = get_class($query->getModel());
+        $model_class = $query->getModel()::class;
 
         if (! new $model_class instanceof TypeWatchListInterface) {
             return false;
         }
 
         $query->where(function (Builder $query) {
-            $query->when($this->type_ids, fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query->filterByTypeIds($this->type_ids)));
-            $query->when($this->group_ids, fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query->filterByGroupIds($this->group_ids)));
-            $query->when($this->category_ids, fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query->filterByCategoryIds($this->category_ids)));
+            $query->when($this->type_ids, fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query->scopes(['filterByTypeIds' => [$this->type_ids]])));
+            $query->when($this->group_ids, fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query->scopes(['filterByGroupIds' => [$this->group_ids]])));
+            $query->when($this->category_ids, fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query->scopes(['filterByCategoryIds' => [$this->category_ids]])));
         });
 
         return true;
@@ -62,12 +62,6 @@ class TypeWatchListScope
             return true;
         }
 
-        foreach ($propertyMapping as $requestProperty => $assetProperty) {
-            if ($this->$requestProperty && in_array($asset->$assetProperty, $this->$requestProperty)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($propertyMapping, fn (string $assetProperty, string $requestProperty): bool => $this->$requestProperty && in_array($asset->$assetProperty, $this->$requestProperty));
     }
 }

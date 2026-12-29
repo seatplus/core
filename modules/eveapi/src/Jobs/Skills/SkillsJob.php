@@ -6,6 +6,7 @@ namespace Seatplus\Eveapi\Jobs\Skills;
 
 use Seatplus\EsiClient\EsiClient;
 use Seatplus\EsiSchema\Resources\Skills\GetCharactersCharacterIdSkills;
+use Seatplus\EsiSchema\Responses\CharactersSkillsSkill;
 use Seatplus\Eveapi\Jobs\EsiJob;
 use Seatplus\Eveapi\Jobs\Universe\ResolveUniverseTypeByIdJob;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
@@ -38,7 +39,7 @@ final class SkillsJob extends EsiJob
             return;
         }
 
-        $skills = collect($response->skills)->map(fn (object $skill) => [
+        $skills = collect($response->skills)->map(fn (CharactersSkillsSkill $skill): array => [
             'character_id' => $this->characterId,
             'skill_id' => $skill->skill_id,
             'active_skill_level' => $skill->active_skill_level,

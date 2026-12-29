@@ -50,6 +50,7 @@ class ManualLocationController extends Controller
         ]);
     }
 
+    /** @return Collection<int, ManualLocation> */
     private function getSuggestions(): Collection
     {
         // Prune suggestions whose location has since been resolved to a real structure/station.
@@ -70,7 +71,7 @@ class ManualLocationController extends Controller
     {
         $validated = $request->validate([
             'location_id' => ['required'],
-            'id' => ['required', Rule::in(ManualLocation::where('location_id', $request->get('location_id'))->pluck('id')->toArray())],
+            'id' => ['required', Rule::in(ManualLocation::where('location_id', $request->input('location_id'))->pluck('id')->toArray())],
         ]);
 
         $suggestion = ManualLocation::find($validated['id']);
@@ -91,6 +92,7 @@ class ManualLocationController extends Controller
         return to_route('manage.manual_locations');
     }
 
+    /** @return Collection<string, covariant string>|ManualLocation|null */
     public function getLocation(int $location_id): Collection|ManualLocation|null
     {
         if ($location_id === 2004) {
@@ -122,7 +124,12 @@ class ManualLocationController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string'],
-            'location_id' => ['required', 'unique:universe_locations,location_id'],
+            'location_id' => [
+                'required',
+                // Unresolved locations have a row too, so only a station or structure may block a suggestion.
+                Rule::unique(Location::class, 'location_id')
+                    ->whereIn('locatable_type', [Station::class, Structure::class]),
+            ],
             'solar_system_id' => ['required'],
         ]);
 

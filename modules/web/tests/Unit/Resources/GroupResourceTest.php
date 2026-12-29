@@ -15,5 +15,5 @@ test('correct data is returned in response', function () {
 test('exposes the category_id', function () {
     $group = Event::fakeFor(fn () => Group::factory()->create(['category_id' => 6]));
 
-    expect((new GroupResource($group))->resolve()['category_id'])->toBe(6);
+    expect(new GroupResource($group)->resolve()['category_id'])->toBe(6);
 });

@@ -19,15 +19,15 @@ class LocationWatchListScope
 
     public function __invoke(Builder $query): void
     {
-        $model_class = get_class($query->getModel());
+        $model_class = $query->getModel()::class;
 
         if (! new $model_class instanceof LocationWatchListInterface) {
             return;
         }
 
         $query->where(function (Builder $query) {
-            $query->when($this->system_ids, fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query->filterBySystemIds($this->system_ids)));
-            $query->when($this->region_ids, fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query->filterByRegionIds($this->region_ids)));
+            $query->when($this->system_ids, fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query->scopes(['filterBySystemIds' => [$this->system_ids]])));
+            $query->when($this->region_ids, fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query->scopes(['filterByRegionIds' => [$this->region_ids]])));
         });
     }
 }

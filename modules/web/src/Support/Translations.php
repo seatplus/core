@@ -17,7 +17,7 @@ class Translations
      */
     public static function gather(array $groups, ?string $locale = null): array
     {
-        $locale = $locale ?? app()->getLocale();
+        $locale ??= app()->getLocale();
         $fallback = (string) config('app.fallback_locale');
 
         $bag = [];

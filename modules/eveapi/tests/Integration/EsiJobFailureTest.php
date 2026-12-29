@@ -39,8 +39,8 @@ it('fails with the real error after three attempts', function (Throwable $throwa
     workEveryMinute(10);
 
     expect($this->failures)->toHaveCount(1)
-        ->and($this->failures[0])->toBeInstanceOf($throwable::class)
-        ->and($this->failures[0]->getMessage())->toBe($throwable->getMessage());
+        ->sequence(fn ($failure) => $failure->toBeInstanceOf($throwable::class)
+            ->and($failure->value->getMessage())->toBe($throwable->getMessage()));
     Exceptions::assertReportedCount(3);
 })->with([
     'a bug' => fn () => new ErrorException('Object of class stdClass could not be converted to float'),

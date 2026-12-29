@@ -1,6 +1,8 @@
 <?php
 
 use Inertia\DeferProp;
+use Inertia\ScrollProp;
+use Seatplus\Eveapi\Models\Assets\Asset;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Character\CorporationHistory;
 use Seatplus\Eveapi\Models\Contracts\Contract;
@@ -92,4 +94,66 @@ it('omits the watchlist-contracts prop when the posting has no watchlist', funct
 
     expect($props)->toHaveKey("contracts_{$character->character_id}")
         ->and($props)->not->toHaveKey("watchlist_contracts_{$character->character_id}");
+});
+
+describe('the asset props', function () {
+    beforeEach(function () {
+        $this->character = CharacterInfo::factory()->create();
+        [$this->watched, $this->known] = Location::factory()->count(2)->sequence(fn () => [
+            'locatable_id' => Station::factory(),
+            'locatable_type' => Station::class,
+        ])->create()->all();
+        $this->unknown = Location::factory()->create();
+
+        foreach ([$this->watched, $this->known, $this->unknown] as $index => $location) {
+            Asset::factory()->create([
+                'assetable_id' => $this->character->character_id,
+                'location_id' => $location->location_id,
+                'root_location_id' => $location->location_id,
+                'type_id' => $index + 1,
+            ]);
+        }
+
+        $this->locationIds = fn (ScrollProp $prop): array => $prop()->pluck('location_id')->sort()->values()->all();
+    });
+
+    it('list all, the unknown and the watchlisted locations', function (array $watchlist) {
+        $watchlist = $watchlist ?: ['systems' => [$this->watched->locatable->system_id]];
+
+        $props = resolve(CharacterInspectionScrollProps::class)->build([$this->character->character_id], request(), $watchlist);
+
+        expect($props)->toHaveKeys(['assets', 'unknown_assets', 'watchlist_assets'])
+            ->and(($this->locationIds)($props['assets']))->toBe(collect([$this->watched, $this->known, $this->unknown])->pluck('location_id')->sort()->values()->all())
+            ->and(($this->locationIds)($props['unknown_assets']))->toBe([$this->unknown->location_id])
+            ->and(($this->locationIds)($props['watchlist_assets']))->toBe([$this->watched->location_id]);
+    })->with([
+        'by system' => [[]],
+        'by type' => [['types' => [1]]],
+    ]);
+
+    it('omit the watchlist without criteria', function (array $watchlist) {
+        $props = resolve(CharacterInspectionScrollProps::class)->build([$this->character->character_id], request(), $watchlist);
+
+        expect($props)->toHaveKeys(['assets', 'unknown_assets'])
+            ->not->toHaveKey('watchlist_assets');
+    })->with([
+        'no watchlist' => [[]],
+        'empty watchlist' => [['systems' => [], 'types' => []]],
+    ]);
+
+    it('paginate independently of each other', function () {
+        Location::factory()->count(15)->create()->each(fn (Location $location) => Asset::factory()->create([
+            'assetable_id' => $this->character->character_id,
+            'location_id' => $location->location_id,
+            'root_location_id' => $location->location_id,
+            'type_id' => 1,
+        ]));
+        request()->merge(['unknown_assets' => 2]);
+
+        $props = resolve(CharacterInspectionScrollProps::class)->build([$this->character->character_id], request(), ['types' => [1]]);
+
+        expect($props['assets']())->currentPage()->toBe(1)->getPageName()->toBe('assets')
+            ->and($props['unknown_assets']())->currentPage()->toBe(2)->getPageName()->toBe('unknown_assets')
+            ->and($props['watchlist_assets']())->currentPage()->toBe(1)->getPageName()->toBe('watchlist_assets');
+    });
 });

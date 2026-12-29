@@ -32,6 +32,7 @@ use Seatplus\Eveapi\Models\SsoScopes;
 
 class GetSsoScopeEntries
 {
+    /** @return Collection<int, covariant array<string, mixed>> */
     public function execute(): Collection
     {
         return SsoScopes::with('morphable')->get()->map(function (SsoScopes $scope) {

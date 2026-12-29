@@ -43,7 +43,7 @@ final class ResolveUniverseStructureByIdJob extends EsiJob
                 ->by('esiratelimit')
                 ->backoff(5)
                 ->report(),
-            new RecordStructureAccess(app(StructureAccess::class)),
+            new RecordStructureAccess(resolve(StructureAccess::class)),
         ];
     }
 

@@ -7,9 +7,8 @@ use Seatplus\Auth\Services\Roles\BaseRoleService;
 use Spatie\Permission\Exceptions\RoleDoesNotExist;
 
 beforeEach(function () {
-    // Spatie annotates Role::create() as RoleContract|SpatieRole, so the subclass is lost.
-    /** @var Role $role */
-    $role = Role::create(['name' => faker()->name()]);
+    // Spatie annotates Role::query()->create() as RoleContract|SpatieRole, so the subclass is lost.
+    $role = Role::query()->create(['name' => faker()->name()]);
     $this->role = $role->refresh();
     $this->service = new BaseRoleService;
 });

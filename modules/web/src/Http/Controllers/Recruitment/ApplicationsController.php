@@ -27,8 +27,10 @@
 namespace Seatplus\Web\Http\Controllers\Recruitment;
 
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Inertia\Response;
 use Seatplus\Auth\Models\User;
@@ -37,6 +39,7 @@ use Seatplus\Eveapi\Models\Application;
 use Seatplus\Eveapi\Models\BatchUpdate;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\RefreshToken;
+use Seatplus\Web\Http\Actions\Character\Asset\GetLocationTopLevelAssetsAction;
 use Seatplus\Web\Http\Actions\Corporation\Recruitment\WatchlistArrayAction;
 use Seatplus\Web\Http\Actions\Recruitment\CreateApplicationLogEntryAction;
 use Seatplus\Web\Http\Actions\Recruitment\DeleteCharacterApplicationAction;
@@ -45,6 +48,7 @@ use Seatplus\Web\Http\Actions\Recruitment\ReviewApplicationAction;
 use Seatplus\Web\Http\Actions\Recruitment\WithdrawApplicationsAction;
 use Seatplus\Web\Http\Controllers\Controller;
 use Seatplus\Web\Http\Controllers\Request\ApplicationRequest;
+use Seatplus\Web\Http\Resources\AssetResource;
 use Seatplus\Web\Services\CharacterInspectionScrollProps;
 use Seatplus\Web\Services\Recruitment\ApplicationGroupService;
 use Seatplus\Web\Support\Translations;
@@ -93,32 +97,17 @@ class ApplicationsController extends Controller
             ->findOrFail($application_id);
 
         $applicationable = $application->applicationable;
+        $characters = $this->inspectedCharacters($application, $groupService);
 
-        if ($applicationable instanceof User) {
-            $recruit = $applicationable;
-            $characterIds = $applicationable->characters->pluck('character_id')->map(fn (mixed $id): int => (int) $id)->all();
-        } elseif ($applicationable instanceof CharacterInfo) {
-            // A single-character application may cover several characters as one group — review them all
-            // together: the recruit's characters are every covered character, not just the opened one.
-            $coveredCharacterIds = $groupService->groupFor($application)
-                ->pluck('applicationable_id')
-                ->map(fn (mixed $id): int => (int) $id);
-
-            $characters = CharacterInfo::query()
-                ->whereIn('character_id', $coveredCharacterIds)
-                ->with('batchUpdate')
-                ->get();
-
+        $recruit = match (true) {
+            $applicationable instanceof User => $applicationable,
             // snake_case to match the User-model branch (and the Vue read `recruit.main_character`).
-            $recruit = collect([
+            $applicationable instanceof CharacterInfo => collect([
                 'main_character' => $applicationable,
                 'characters' => $characters,
-            ]);
-            $characterIds = $characters->pluck('character_id')->map(fn (mixed $id): int => (int) $id)->all();
-        } else {
-            $recruit = collect([]);
-            $characterIds = [];
-        }
+            ]),
+            default => collect([]),
+        };
 
         $watchlist = $action->execute($application->corporation_id);
 
@@ -128,7 +117,44 @@ class ApplicationsController extends Controller
             'watchlist' => $watchlist,
             'activeSidebarElement' => 'recruitment.reviews',
             'pageTranslations' => Translations::gather(['web::wallet_journal']),
-        ], $inspectionProps->build($characterIds, request(), $watchlist)));
+        ], $inspectionProps->build($this->characterIds($characters), request(), $watchlist)));
+    }
+
+    public function location(string $application_id, int $location_id, Request $request, ApplicationGroupService $groupService, GetLocationTopLevelAssetsAction $action): JsonResponse
+    {
+        $characters = $this->inspectedCharacters(Application::findOrFail($application_id), $groupService);
+
+        return AssetResource::collection($action->execute($location_id, [
+            ...$request->only(['types', 'groups', 'categories']),
+            'character_ids' => $this->characterIds($characters),
+        ]))->response();
+    }
+
+    /**
+     * @return Collection<int, CharacterInfo>
+     */
+    private function inspectedCharacters(Application $application, ApplicationGroupService $groupService): Collection
+    {
+        $applicationable = $application->applicationable;
+
+        return match (true) {
+            $applicationable instanceof User => $applicationable->characters,
+            // A single-character application may cover several characters as one group, reviewed together.
+            $applicationable instanceof CharacterInfo => CharacterInfo::query()
+                ->whereIn('character_id', $groupService->groupFor($application)->pluck('applicationable_id')->map(fn (mixed $id): int => (int) $id))
+                ->with('batchUpdate')
+                ->get(),
+            default => collect(),
+        };
+    }
+
+    /**
+     * @param  Collection<int, CharacterInfo>  $characters
+     * @return array<int, int>
+     */
+    private function characterIds(Collection $characters): array
+    {
+        return $characters->pluck('character_id')->map(fn (mixed $id): int => (int) $id)->all();
     }
 
     public function reviewApplication(Request $request, string $application_id, ReviewApplicationAction $action, ApplicationGroupService $groupService): RedirectResponse
@@ -144,7 +170,7 @@ class ApplicationsController extends Controller
         // round and, on final acceptance, is hired as its own Employment. Ungrouped applications are a
         // group of one. Each member gates on the round's control group and records its own decision log.
         $groupService->groupFor($application)->each(
-            fn (Application $member) => $action->execute($member, $request->get('decision'), $request->get('explanation')),
+            fn (Application $member) => $action->execute($member, $request->input('decision'), $request->input('explanation')),
         );
 
         return to_route('recruitment.reviews')
@@ -152,7 +178,7 @@ class ApplicationsController extends Controller
                 User::class => 'User',
                 CharacterInfo::class => 'Character',
                 default => 'Applicant',
-            }, $request->get('decision')));
+            }, $request->input('decision')));
     }
 
     public function addComment(string $application_id, Request $request, CreateApplicationLogEntryAction $action): RedirectResponse
@@ -161,7 +187,7 @@ class ApplicationsController extends Controller
 
         $action->setApplicationId($application_id)
             ->setType('comment')
-            ->setComment($request->get('comment'))
+            ->setComment($request->input('comment'))
             ->execute();
 
         return back()->with('success', 'comment created');

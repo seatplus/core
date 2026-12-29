@@ -9,26 +9,26 @@ use Seatplus\Auth\Services\Roles\OptInRoleService;
 it('executes join action successfully', function () {
     $this->mock(BaseRoleService::class, function ($mock) {
         $mock->shouldReceive('for')->with(1)->andReturnSelf();
-        $mock->shouldReceive('optIn')->andReturn(mock(OptInRoleService::class, function ($mock) {
+        $mock->shouldReceive('optIn')->andReturn(Mockery::mock(OptInRoleService::class, function ($mock) {
             $mock->shouldReceive('joinRole')->once();
         }));
     });
 
     $user = User::factory()->create();
 
-    $action = app(JoinAction::class);
+    $action = resolve(JoinAction::class);
     $action->execute(1, $user->id);
 });
 
 it('throws exception if user not found during join', function () {
     $this->mock(BaseRoleService::class, function ($mock) {
         $mock->shouldReceive('for')->with(1)->andReturnSelf();
-        $mock->shouldReceive('optIn')->andReturn(mock(OptInRoleService::class, function ($mock) {
+        $mock->shouldReceive('optIn')->andReturn(Mockery::mock(OptInRoleService::class, function ($mock) {
             $mock->shouldReceive('joinRole')->never();
         }));
     });
 
-    $action = app(JoinAction::class);
+    $action = resolve(JoinAction::class);
 
     expect(fn () => $action->execute(1, 999))->toThrow(ModelNotFoundException::class);
 });
@@ -40,7 +40,7 @@ it('throws exception if role service not found during join', function () {
 
     $user = User::factory()->create();
 
-    $action = app(JoinAction::class);
+    $action = resolve(JoinAction::class);
 
     expect(fn () => $action->execute(1, $user->id))->toThrow(Exception::class);
 });

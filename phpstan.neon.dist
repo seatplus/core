@@ -1,0 +1,52 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - vendor/phpstan/phpstan-mockery/extension.neon
+    - vendor/pestphp/pest-plugin-phpstan/extension.neon
+
+rules:
+    - PHPStan\Rules\Methods\MissingMethodReturnTypehintRule
+
+parameters:
+    level: 5
+    paths:
+        - app
+        - modules/eveapi/config
+        - modules/eveapi/database
+        - modules/eveapi/src
+        - modules/eveapi/tests
+        - modules/auth/database
+        - modules/auth/src
+        - modules/auth/tests
+        - modules/web/config
+        - modules/web/database
+        - modules/web/src
+        - modules/web/tests
+    configDirectories:
+        - config
+        - modules/eveapi/config
+        - modules/web/config
+    databaseMigrationsPath:
+        - modules/eveapi/database/migrations
+        - modules/auth/database/migrations
+        - modules/web/database/migrations
+    checkOctaneCompatibility: true
+    checkModelProperties: true
+    # Outside a test closure, test() is not bound to the TestCase.
+    universalObjectCratesClasses:
+        - Pest\PendingCalls\TestCall
+        - Pest\Support\HigherOrderTapProxy
+    ignoreErrors:
+        # The return type rule reports it too, but it belongs to level 6.
+        -
+            identifier: missingType.iterableValue
+        # Larastan does not know that spy() replaces the facade.
+        -
+            identifier: staticMethod.notFound
+            message: '#::shouldHaveReceived\(\)\.$#'
+        # An assertion on a declared type still checks the value at runtime.
+        -
+            identifier: pest.expectation.redundant
+        # A missing arm fails the test anyway.
+        -
+            identifier: match.unhandled
+            path: modules/*/tests

@@ -1,27 +1,15 @@
 <template>
   <div>
     <div class="sm:hidden">
-      <label
-        for="tabs"
-        class="sr-only"
-      >
-        <slot name="label">
-          Select a tab
-        </slot>
-
-      </label>
-      <!-- Use an "onChange" listener to redirect the user to the selected tab URL. -->
       <select
-        id="tabs"
-        name="tabs"
+        aria-label="Select a list"
         class="block w-full focus:ring-indigo-500 focus:border-indigo-500 border-gray-300 rounded-md"
-        @select="(tab) => console.log(tab)"
+        @change="select(tabs[$event.target.selectedIndex])"
       >
         <option
           v-for="tab in tabs"
           :key="tab.name"
           :selected="isActive(tab)"
-          @click="select(tab)"
         >
           {{ tab.name }}
         </option>

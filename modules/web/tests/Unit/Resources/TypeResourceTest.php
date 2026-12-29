@@ -18,7 +18,7 @@ it('derives image_variant from the type inventory category', function (int $cate
     $type = Event::fakeFor(fn () => Type::factory()->create(['group_id' => $group->group_id]));
     $type->load('group');
 
-    expect((new TypeResource($type))->resolve()['image_variant'])->toBe($expected);
+    expect(new TypeResource($type)->resolve()['image_variant'])->toBe($expected);
 })->with([
     'ship' => [6, 'render'],
     'blueprint' => [9, 'bp'],

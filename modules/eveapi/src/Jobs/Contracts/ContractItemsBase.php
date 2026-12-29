@@ -7,6 +7,8 @@ namespace Seatplus\Eveapi\Jobs\Contracts;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Seatplus\EsiClient\EsiClient;
 use Seatplus\EsiSchema\EsiResult;
+use Seatplus\EsiSchema\Responses\CharactersCharacterIdContractsContractIdItemsGetItem;
+use Seatplus\EsiSchema\Responses\CorporationsCorporationIdContractsContractIdItemsGetItem;
 use Seatplus\Eveapi\Jobs\EsiJob;
 use Seatplus\Eveapi\Jobs\Universe\ResolveUniverseTypeByIdJob;
 use Seatplus\Eveapi\Models\Contracts\ContractItem;
@@ -15,7 +17,7 @@ abstract class ContractItemsBase extends EsiJob implements ShouldBeUnique
 {
     public int $contractId;
 
-    /** @return EsiResult<covariant array<object>> */
+    /** @return EsiResult<covariant array<CharactersCharacterIdContractsContractIdItemsGetItem|CorporationsCorporationIdContractsContractIdItemsGetItem>> */
     abstract protected function fetchItems(EsiClient $esi): EsiResult;
 
     #[\Override]
@@ -36,7 +38,7 @@ abstract class ContractItemsBase extends EsiJob implements ShouldBeUnique
             return;
         }
 
-        $contractItems = collect($response->data)->map(fn (object $item) => [
+        $contractItems = collect($response->data)->map(fn (object $item): array => [
             'record_id' => $item->record_id,
             'contract_id' => $this->contractId,
             'is_included' => $item->is_included,

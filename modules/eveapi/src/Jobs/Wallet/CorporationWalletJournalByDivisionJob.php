@@ -29,7 +29,7 @@ final class CorporationWalletJournalByDivisionJob extends WalletJournalBase
             head(config('eveapi.scopes.corporation.wallet')),
             ['Accountant', 'Junior_Accountant']
         );
-        throw_unless($token, new \Exception("No eligible refresh token for corporation {$this->corporationId}"));
+        throw_unless($token, \Exception::class, "No eligible refresh token for corporation {$this->corporationId}");
 
         return $token;
     }

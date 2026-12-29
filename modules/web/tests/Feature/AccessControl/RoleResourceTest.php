@@ -25,7 +25,7 @@ function makeRole(RoleType $type = RoleType::MANUAL): Role
 
 function resolveRole(Role $role): array
 {
-    return (new RoleRessource($role->fresh()))->resolve();
+    return new RoleRessource($role->fresh())->resolve();
 }
 
 it('exposes the join-method label and description from the metadata helper', function () {

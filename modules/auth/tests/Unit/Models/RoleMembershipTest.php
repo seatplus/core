@@ -7,7 +7,7 @@ use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 it('has role relationship', function () {
 
     // Arrange
-    $role = Role::create(['name' => 'test role']);
+    $role = Role::query()->create(['name' => 'test role']);
 
     RoleMembership::query()->create([
         'role_id' => $role->id,

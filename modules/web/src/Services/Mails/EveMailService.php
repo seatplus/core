@@ -47,6 +47,7 @@ class EveMailService
         return new self($mail);
     }
 
+    /** @return Collection<int, array<mixed>> */
     public function getThreads(EsiClient $esi): Collection
     {
         $clean_body = $this->stripTags($this->mail->body ?? 'mail body has not been fetched yet.');
@@ -112,6 +113,7 @@ class EveMailService
         return $recipients;
     }
 
+    /** @return Collection<int, object> */
     private function resolveNames(EsiClient $esi): Collection
     {
         return GetIdsFromNamesService::make()->execute($esi, $this->namesToResolve->flatten()->unique()->toArray());

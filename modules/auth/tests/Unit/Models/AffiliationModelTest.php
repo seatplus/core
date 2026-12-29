@@ -10,7 +10,7 @@ use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 beforeEach(function () {
     Event::fake();
 
-    $this->role = Role::create(['name' => 'derp']);
+    $this->role = Role::query()->create(['name' => 'derp']);
 });
 
 dataset('primary entities', [

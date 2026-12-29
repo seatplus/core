@@ -11,7 +11,7 @@ use Seatplus\Eveapi\Services\Esi\RefreshTokenGrantService;
 
 function grantScopes(RefreshToken $refreshToken, array $scopes): void
 {
-    app(RefreshTokenGrantService::class)->store($refreshToken->character_id, 'refresh', 'access', 1200, $scopes);
+    resolve(RefreshTokenGrantService::class)->store($refreshToken->character_id, 'refresh', 'access', 1200, $scopes);
 }
 
 it('generates an event', function () {

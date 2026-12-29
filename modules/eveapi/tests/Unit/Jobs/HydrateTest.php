@@ -22,11 +22,11 @@ use Seatplus\Eveapi\Jobs\Hydrate\Maintenance\GetMissingTypesFromWalletTransactio
 use Seatplus\Eveapi\Models\Mail\Mail;
 
 it('returns early if batch is cancelled', function (string $job) {
-    $job = mock($job)->makePartial();
+    $job = Mockery::mock($job)->makePartial();
 
     $job->shouldReceive('batch->cancelled')->andReturn(true);
 
-    $job->handle();
+    app()->call([$job, 'handle']);
 
     $job->shouldNotHaveReceived('batch->add');
 })->with([
@@ -56,7 +56,7 @@ it('returns null if no refresh token is found', function () {
         Mail::factory()->create();
     });
 
-    $job = mock(GetMissingBodysFromMails::class)->makePartial();
+    $job = Mockery::mock(GetMissingBodysFromMails::class)->makePartial();
 
     $job->shouldReceive('batch->cancelled')->andReturn(false);
     $job->shouldReceive('batch->add')->once()->with([]);

@@ -13,7 +13,7 @@ it('applies role to user successfully', function () {
 
         $mock->shouldReceive('onRequest')
             ->once()
-            ->andReturn(mock(OnRequestRoleService::class, function (MockInterface $mock) {
+            ->andReturn(Mockery::mock(OnRequestRoleService::class, function (MockInterface $mock) {
                 $mock->shouldReceive('onRequest')->andReturnSelf();
                 $mock->shouldReceive('submitApplicationForRole')->once();
             }));
@@ -21,7 +21,7 @@ it('applies role to user successfully', function () {
 
     $user = $this->test_user;
 
-    $action = app(ApplyAction::class);
+    $action = resolve(ApplyAction::class);
 
     $action->execute(1, $user->id);
 
@@ -35,13 +35,13 @@ it('throws exception if user not found', function () {
 
         $mock->shouldReceive('onRequest')
             ->once()
-            ->andReturn(mock(OnRequestRoleService::class, function (MockInterface $mock) {
+            ->andReturn(Mockery::mock(OnRequestRoleService::class, function (MockInterface $mock) {
                 $mock->shouldReceive('onRequest')->andReturnSelf();
                 $mock->shouldReceive('submitApplicationForRole')->never();
             }));
     });
 
-    $action = app(ApplyAction::class);
+    $action = resolve(ApplyAction::class);
 
     expect(fn () => $action->execute(1, 999))->toThrow(ModelNotFoundException::class);
 });
