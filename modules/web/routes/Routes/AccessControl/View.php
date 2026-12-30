@@ -64,9 +64,8 @@ Route::middleware([CheckAuthorization::class.':administrate access control group
     Route::delete('/acl/{role_id}', DeleteControlGroupController::class)->name('acl.delete');
 });
 
-Route::middleware([CheckAuthorization::class.':administrate access control groups'])->group(function () {
-    Route::get('/user', ListUserController::class)->name('list.users');
-});
+// Gates inside the controller: admins and the moderators of manual roles.
+Route::get('/user', ListUserController::class)->name('list.users');
 
 Route::middleware([CheckAuthorization::class.':administrate access control groups'])->group(function () {
     Route::post('/acl/{role_id}/automatic', ManageRoleController::class)->name('acl.update.automatic')->defaults('type', 'automatic');

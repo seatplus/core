@@ -66,6 +66,7 @@
       <RoleMembersSection
         :role-id="role.id"
         :members="members"
+        :can-add="role.type === 'manual'"
       />
       <RoleModeratorsSection
         v-if="role.capabilities.supports_moderators"

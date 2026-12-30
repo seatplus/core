@@ -4,7 +4,10 @@
       {{ trans('web::access_control.sections.members') }}
     </h2>
 
-    <div class="mt-3">
+    <div
+      v-if="canAdd"
+      class="mt-3"
+    >
       <UserPicker @select="(userId) => actions.addMember(roleId, userId)" />
     </div>
 
@@ -51,6 +54,10 @@ defineProps({
     members: {
         type: Array,
         default: () => [],
+    },
+    canAdd: {
+        type: Boolean,
+        default: false,
     },
 });
 

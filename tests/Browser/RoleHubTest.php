@@ -428,6 +428,35 @@ it('members — Enter adds nobody while the answer to a longer name is missing',
     $page->assertDontSee('Alpha Pilot');
 });
 
+it('members — a moderator of a manual group finds and adds a user', function () {
+    $character = actingAsCharacter();
+    $role = makeManualRole('Fleet Wing');
+    addRoleMember($role, userOfCharacter($character->character_id), moderator: true);
+    makeOnboardedUser('Hopeful Pilot');
+
+    $page = visit("/acl/hub/{$role->id}?tab=members");
+    $page->waitForText('Moderators');
+    $page->script("document.querySelector('main section input[role=combobox]').dataset.test = 'member-picker'");
+    $page->type('@member-picker', 'Hopeful');
+    $page->waitForText('Hopeful Pilot');
+    $page->keys('@member-picker', 'Enter');
+
+    waitUntil($page, "[...document.querySelectorAll('main li')].some((row) => row.textContent.includes('Hopeful Pilot') && row.textContent.includes('Remove'))");
+    expect($role->roleMemberships()->count())->toBe(2);
+});
+
+it('members — nobody is added by hand where members join on their own', function () {
+    $character = actingAsCharacter();
+    grantAclAdmin($character->character_id);
+    $role = makeOnRequestRole('Logistics');
+
+    $page = visit("/acl/hub/{$role->id}?tab=members");
+    $page->waitForText('No members yet.');
+
+    // The remaining search belongs to the moderators.
+    $page->assertScript("[...document.querySelectorAll('main section')].filter((section) => section.querySelector('input[role=combobox]')).map((section) => section.querySelector('h2').textContent.trim()).join() === 'Moderators'");
+});
+
 it('configure — a rejected name gets the focus', function () {
     $character = actingAsCharacter();
     grantAclAdmin($character->character_id);
