@@ -46,6 +46,7 @@
                 v-for="character in recruit.characters"
                 :key="character.character_id"
                 :character="character"
+                :application-id="application.id"
               />
               <!--Decision-->
               <div

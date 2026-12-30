@@ -1,11 +1,14 @@
 <?php
 
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Seatplus\Auth\Models\Permissions\Permission;
 use Seatplus\Auth\Models\User;
+use Seatplus\Eveapi\Jobs\Seatplus\UpdateCharacter;
 use Seatplus\Eveapi\Models\Alliance\AllianceInfo;
 use Seatplus\Eveapi\Models\Application;
 use Seatplus\Eveapi\Models\Assets\Asset;
+use Seatplus\Eveapi\Models\BatchUpdate;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Contracts\Contract;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
@@ -483,6 +486,48 @@ describe('the details of a container and a contract', function () {
         ($this->open)('get.application.item', ['item_id' => $container->item_id])->assertForbidden();
         ($this->open)('get.application.contract', ['contract_id' => $contract->contract_id])->assertForbidden();
     });
+});
+
+describe('the update of a character', function () {
+    beforeEach(function () {
+        $this->recruiter = recruiterForTheirOwnCorporation($this, $this->superuser);
+        $this->application = Application::factory()->create([
+            'corporation_id' => $this->recruiter->characters->first()->corporation->corporation_id,
+            'applicationable_type' => User::class,
+            'applicationable_id' => $this->secondary_user->getKey(),
+            'status' => 'open',
+        ]);
+        Queue::fake();
+
+        $this->assertUpdateStatus = function (CharacterInfo $character, int $status): void {
+            BatchUpdate::query()->create(['batchable_id' => $character->character_id, 'batchable_type' => CharacterInfo::class]);
+            $parameters = ['application_id' => $this->application->id, 'character_id' => $character->character_id];
+
+            $this->actingAs($this->recruiter)->getJson(route('get.batch_update', $parameters))->assertStatus($status);
+            $this->actingAs($this->recruiter)->postJson(route('dispatch.batch_update', $parameters))->assertStatus($status);
+            Queue::assertPushed(UpdateCharacter::class, $status === 200 ? 1 : 0);
+        };
+    });
+
+    test('is available for the applicant', function () {
+        ($this->assertUpdateStatus)($this->secondary_character, 200);
+    });
+
+    test('is not available for a character who did not apply', function () {
+        ($this->assertUpdateStatus)($this->test_character, 404);
+    });
+
+    test('is forbidden for a corporation the recruiter does not recruit for', function () {
+        $this->application->update(['corporation_id' => $this->test_character->corporation->corporation_id]);
+
+        ($this->assertUpdateStatus)($this->secondary_character, 403);
+    });
+
+    test('is forbidden once the application is decided', function (string $status) {
+        $this->application->update(['status' => $status]);
+
+        ($this->assertUpdateStatus)($this->secondary_character, 403);
+    })->with(['accepted', 'rejected']);
 });
 
 // Helpers

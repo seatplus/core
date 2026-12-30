@@ -164,6 +164,13 @@ class ApplicationsController extends Controller
         };
     }
 
+    private function abortUnlessInspected(string $application_id, int $character_id, ApplicationGroupService $groupService): void
+    {
+        $characters = $this->inspectedCharacters(Application::findOrFail($application_id), $groupService);
+
+        abort_unless(in_array($character_id, $this->characterIds($characters), true), 404);
+    }
+
     /**
      * @param  Collection<int, CharacterInfo>  $characters
      * @return array<int, int>
@@ -209,8 +216,10 @@ class ApplicationsController extends Controller
         return back()->with('success', 'comment created');
     }
 
-    public function dispatchBatchUpdate(int $character_id): JsonResponse
+    public function dispatchBatchUpdate(string $application_id, int $character_id, ApplicationGroupService $groupService): JsonResponse
     {
+        $this->abortUnlessInspected($application_id, $character_id, $groupService);
+
         $refresh_token = RefreshToken::find($character_id);
 
         abort_if(is_null($refresh_token), 500, 'refresh_token could not be found');
@@ -220,8 +229,10 @@ class ApplicationsController extends Controller
         return response()->json();
     }
 
-    public function getBatchUpdate(int $character_id): string
+    public function getBatchUpdate(string $application_id, int $character_id, ApplicationGroupService $groupService): string
     {
+        $this->abortUnlessInspected($application_id, $character_id, $groupService);
+
         return BatchUpdate::query()
             ->where('batchable_id', $character_id)
             ->first()

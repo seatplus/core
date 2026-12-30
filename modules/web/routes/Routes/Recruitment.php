@@ -48,18 +48,14 @@ Route::controller(ApplicationsController::class)->group(function () {
 // Reviewer actions on a single application (the review detail + its inline controls). The recruiter
 // must be affiliated with the applicant's corporation and hold the review permission.
 Route::controller(ApplicationsController::class)->group(function () {
-    Route::middleware('permission:can accept or deny applications')
-        ->group(function () {
-            Route::get('/application/{character_id}/update', 'getBatchUpdate')->name('get.batch_update');
-            Route::post('/application/{character_id}/update', 'dispatchBatchUpdate')->name('dispatch.batch_update');
-        });
-
     Route::middleware(CheckAffiliationForApplication::class.':can accept or deny applications')
         ->group(function () {
             Route::get('/application/{application_id}', 'getApplication')->name('get.application');
             Route::get('/application/{application_id}/assets/location/{location_id}', 'location')->name('get.application.location');
             Route::get('/application/{application_id}/assets/item/{item_id}', 'item')->name('get.application.item');
             Route::get('/application/{application_id}/contracts/{contract_id}', 'contract')->name('get.application.contract');
+            Route::get('/application/{application_id}/character/{character_id}/update', 'getBatchUpdate')->name('get.batch_update');
+            Route::post('/application/{application_id}/character/{character_id}/update', 'dispatchBatchUpdate')->name('dispatch.batch_update');
             Route::post('/application/{application_id}', 'reviewApplication')->name('review.application');
             Route::put('/application/{application_id}', 'addComment')->name('comment.application');
         });
