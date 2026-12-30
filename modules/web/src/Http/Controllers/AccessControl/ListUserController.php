@@ -60,7 +60,7 @@ class ListUserController extends Controller
                         ->whereHas(
                             'characters',
                             fn (Builder $query) => $query
-                                ->where('name', 'like', "%{$name_lookup}%")
+                                ->whereLike('name', "%{$name_lookup}%")
                         )
                 )
                 ->paginate()

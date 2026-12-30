@@ -121,3 +121,13 @@ it('takes wildcards in the name literally', function () {
         ->assertOk()
         ->assertJsonCount(0, 'data');
 });
+
+it('ignores the case of the name', function () {
+    makeModeratorOf($this->test_user, RoleType::MANUAL);
+    $this->test_character->update(['name' => 'Hopeful Pilot']);
+
+    $this->actingAs($this->test_user)
+        ->getJson(route('list.users', ['name' => 'hopeful']))
+        ->assertOk()
+        ->assertJsonFragment(['id' => $this->test_user->id]);
+});
