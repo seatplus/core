@@ -2,7 +2,8 @@
   <Listbox v-model="selected">
     <ListboxLabel
       v-if="label"
-      class="block text-sm font-medium text-gray-700"
+      :for="label"
+      class="block text-sm font-medium text-content-secondary"
     >
       {{ label }}
     </ListboxLabel>
@@ -11,7 +12,9 @@
       v-model="query"
       type="text"
       :name="label"
-      class="shadow-xs focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md"
+      :aria-label="label ?? placeholder"
+      autocomplete="off"
+      class="mt-1 block w-full rounded-md border-line-strong shadow-xs focus:border-focus focus:ring-focus sm:text-sm"
       :placeholder="placeholder"
       @click="toggle"
       @keyup.delete="handleBackspace"
@@ -19,40 +22,51 @@
     <div v-show="open">
       <div
         class="absolute inset-0 bg-transparent"
-        @click="toggle"
+        @click="open = false"
       />
       <ListboxOptions
         static
-        class="max-h-60 rounded-md py-1 text-base ring-1 ring-black/5 overflow-auto focus:outline-hidden sm:text-sm"
+        class="relative z-10 mt-1 max-h-60 overflow-auto rounded-md bg-surface-overlay py-1 text-base shadow-lg ring-1 ring-line focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus sm:text-sm"
       >
+        <li
+          v-if="! options.length"
+          class="px-3 py-2 text-sm text-content-muted"
+        >
+          No results found
+        </li>
         <ListboxOption
           v-for="option in options"
-          :key="option"
+          :key="`${option.category}-${option.id}`"
           v-slot="{ selected: isSelected }"
           :value="option"
-          class="text-gray-900 hover:text-white hover:bg-indigo-600 cursor-default select-none relative py-2 pl-8 pr-4"
+          class="group relative cursor-default select-none py-2 pl-8 pr-4 text-content hover:bg-accent-solid hover:text-solid-content"
         >
           <EntityBlock
             v-if="option.hasEveImage"
             :entity="option"
             class="block truncate"
             :image-size="5"
-            :name-class="isSelected ? 'font-semibold' : 'font-medium' + ' ' + 'text-sm leading 6 text-gray-900'"
+            :name-class="isSelected ? 'font-semibold' : 'font-normal'"
           />
-          <div v-else>
+          <div
+            v-else
+            :class="isSelected ? 'font-semibold' : 'font-normal'"
+          >
             {{ option.name }}
           </div>
           <span
             v-show="isSelected"
-            class="absolute inset-y-0 left-0 flex items-center pl-1.5"
+            class="absolute inset-y-0 left-0 flex items-center pl-1.5 text-accent group-hover:text-solid-content"
           >
-            <CheckIcon class="h-5 w-5" />
+            <CheckIcon
+              class="h-5 w-5"
+              aria-hidden="true"
+            />
           </span>
-          <ListboxOption />
-        </listboxoption>
+        </ListboxOption>
       </ListboxOptions>
     </div>
-  </listbox>
+  </Listbox>
 </template>
 
 <script setup>
@@ -124,20 +138,14 @@ watch(query, (newQuery) => {
         .then((result) => {
             suggestions.value = result
 
-            // if previously the suggestions were not shown toggle them
-            if (!open.value)
-                toggle()
+            open.value = true
         })
 })
 
 watch(selected, (newValue) => {
-    query.value = _.get(newValue, 'name')
+    query.value = _.get(newValue, 'name', '')
     open.value = false
     emit('selected', _.get(newValue, 'id'))
     emit('selectedObject', newValue)
 })
 </script>
-
-<style scoped>
-
-</style>

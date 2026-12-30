@@ -16,13 +16,15 @@
     <section>
       <button
         type="button"
-        class="flex w-full items-center justify-between px-6 py-3 text-xs font-semibold uppercase tracking-wide text-content-muted hover:bg-surface-muted"
+        class="flex w-full cursor-pointer items-center justify-between px-6 py-3 text-xs font-semibold uppercase tracking-wide text-content-muted hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+        :aria-expanded="showAffiliated"
         @click="showAffiliated = !showAffiliated"
       >
         <span>{{ isCorporationScope ? 'Affiliated corporations' : 'Affiliated characters' }}</span>
         <ChevronDownIcon
           class="h-4 w-4 transition-transform"
           :class="{'rotate-180': showAffiliated}"
+          aria-hidden="true"
         />
       </button>
       <DispatchEntityList

@@ -1,6 +1,5 @@
 <template>
   <div>
-    <!--Background overlay, show/hide based on modal state.-->
     <transition
       enter-active-class="ease-out duration-300"
       enter-from-class="opacity-0"
@@ -13,22 +12,13 @@
         v-if="open"
         class="fixed bottom-0 z-10 inset-x-0 px-4 pb-4 sm:inset-0 sm:flex sm:items-center sm:justify-center"
       >
-        <!--
-          -z-10 keeps the backdrop below the panel. The panel used to rely on the `transform`
-          utility for its stacking context, but Tailwind v4 dropped the standalone `transform`
-          class, so the panel became a non-positioned in-flow box and this fixed-position backdrop
-          painted on top of it. Pushing the backdrop to a negative z-index (within this modal's own
-          z-10 stacking context) restores backdrop-behind-panel without depending on the panel's
-          own classes.
-        -->
+        <!-- The negative z-index keeps the backdrop below the panel, which has no stacking context of its own. -->
         <div class="fixed inset-0 transition-opacity -z-10">
           <div
-            class="absolute inset-0 bg-gray-500 opacity-75"
+            class="absolute inset-0 bg-scrim/75"
             @click="toggle"
           />
         </div>
-
-        <!--Modal panel, show/hide based on modal state.-->
         <transition
           enter-active-class="ease-out duration-300"
           enter-from-class="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
@@ -70,7 +60,3 @@ function toggle() {
     open.value = !open.value
 }
 </script>
-
-<style scoped>
-
-</style>

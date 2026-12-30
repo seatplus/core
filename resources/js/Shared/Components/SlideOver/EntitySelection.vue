@@ -135,7 +135,3 @@ onBeforeUnmount(() => {
     router.get(window.location.pathname, { [`${props.type}_ids`]: selected_ids.value })
 })
 </script>
-
-<style scoped>
-
-</style>

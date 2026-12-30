@@ -20,7 +20,3 @@ import DispatchUpdate from "./DispatchUpdate.vue";
 
 const open = ref(false)
 </script>
-
-<style scoped>
-
-</style>

@@ -8,8 +8,11 @@
     </HeaderButton>
     <span
       v-if="has_selected"
-      class="absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full ring-2 ring-surface-raised bg-amber-400"
-    />
+      class="absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full ring-2 ring-surface-raised bg-accent-solid"
+      data-test="has-selection"
+    >
+      <span class="sr-only">A selection is active</span>
+    </span>
   </span>
   <teleport to="#destination">
     <SlideOver v-model:open="open">
@@ -17,8 +20,8 @@
         Select {{ type }}
       </template>
       <div class="relative overflow-y-auto">
-        <div class="z-10 sticky top-0">
-          <div class="ml-3 mb-3 relative rounded-md bg-surface-raised shadow-xs">
+        <div class="z-10 sticky top-0 bg-surface-overlay px-6 pt-1 pb-3">
+          <div class="relative rounded-md shadow-xs">
             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
               <MagnifyingGlassIcon
                 class="h-5 w-5 text-content-subtle"
@@ -32,6 +35,7 @@
               name="search"
               class="focus:ring-focus focus:border-focus block w-full pl-10 sm:text-sm border-line-strong rounded-md"
               :placeholder="`${type} name`"
+              :aria-label="`Search by ${type} name`"
             >
           </div>
         </div>
@@ -84,7 +88,3 @@ function openSlideOver() {
     open.value = true
 }
 </script>
-
-<style scoped>
-
-</style>

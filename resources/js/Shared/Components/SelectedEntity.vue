@@ -1,15 +1,16 @@
 <template>
   <div
-    v-if="selectedIds"
-    class="grid gap-1 grid-flow-col-dense auto-cols-auto"
+    v-if="selectedIds.length"
+    class="space-y-2"
   >
-    <label>Selected Entities</label>
-    <div
-      v-for="id in selectedIds"
-      :key="id"
-    >
+    <p class="text-sm font-medium text-content-secondary">
+      Selected Entities
+    </p>
+    <div class="flex flex-wrap gap-x-6 gap-y-2">
       <EntityByIdBlock
+        v-for="id in selectedIds"
         :id="id"
+        :key="id"
         :image-size="5"
         name-font-size="sm"
         :with-sub-text="false"
@@ -35,7 +36,3 @@ const selectedIds = computed(() => {
     return _.map(selectedCharacterIds, (id) => parseInt(id))
 })
 </script>
-
-<style scoped>
-
-</style>

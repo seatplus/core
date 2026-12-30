@@ -208,7 +208,7 @@ it('aligns the first header button with the page title on a phone', function () 
     $page = deviceVisit('iphone', '/character/wallets');
     $page->assertSee('Character Wallets');
 
-    $offset = $page->script('('.buttonLabelled('Select Character').").getBoundingClientRect().left - [...document.querySelectorAll('h2')].find((title) => title.textContent.includes('Character Wallets')).getBoundingClientRect().left");
+    $offset = $page->script('('.buttonLabelled('Select Character').").getBoundingClientRect().left - [...document.querySelectorAll('h1')].find((title) => title.textContent.includes('Character Wallets')).getBoundingClientRect().left");
 
     expect(abs($offset))->toBeLessThanOrEqual(1);
 });
@@ -235,3 +235,64 @@ it('never cuts off the digits of a large amount', function (int $width) {
 
     expect($page->script("{$cells}.filter((cell) => cell.scrollWidth > cell.clientWidth).map((cell) => cell.innerText)"))->toBe([]);
 })->with(['phone' => 375, 'tablet with sidebar' => 768]);
+
+/** Opens the wallets of $character with 15 of 16 donations and the only bounty on a later page. */
+function visitWalletWithBounty(CharacterInfo $character): mixed
+{
+    WalletJournal::factory()
+        ->count(17)
+        ->sequence(fn ($sequence) => [
+            'date' => now()->subHours($sequence->index * 6),
+            'ref_type' => $sequence->index === 16 ? 'bounty' : 'player_donation',
+        ])
+        ->create([
+            'wallet_journable_id' => $character->character_id,
+            'wallet_journable_type' => CharacterInfo::class,
+        ]);
+
+    $page = visit('/character/wallets');
+    waitUntil($page, "document.querySelectorAll('#journal-body-{$character->character_id} > li').length === 15");
+
+    return $page;
+}
+
+const WALLET_FILTER = "document.getElementById('wallet-ref-type-filter')";
+
+const WALLET_FILTER_OPTIONS = "[...document.querySelectorAll('[role=option]')].map((option) => option.innerText.trim()).join()";
+
+it('filters the wallet journal with the keyboard', function () {
+    $character = actingAsCharacter();
+    $page = visitWalletWithBounty($character);
+
+    tabToWithVisibleFocus($page, WALLET_FILTER);
+    $page->assertScript(WALLET_FILTER.".getAttribute('role')", 'combobox');
+    $page->assertScript(WALLET_FILTER.".getAttribute('aria-expanded')", 'false');
+
+    $page->typeSlowly('wallet-ref-type-filter', 'boun', 20);
+    waitUntil($page, WALLET_FILTER_OPTIONS." === 'bounty'");
+    $page->assertScript(WALLET_FILTER.".getAttribute('aria-expanded')", 'true');
+
+    pressOnFocused($page, 'ArrowDown');
+    pressOnFocused($page, 'Enter');
+
+    waitUntil($page, "document.querySelectorAll('#journal-body-{$character->character_id} > li').length === 1");
+    waitUntil($page, WALLET_FILTER.".getAttribute('aria-expanded') === 'false'");
+    $page->assertNoSmoke();
+});
+
+it('closes the wallet filter with Escape without selecting', function () {
+    $character = actingAsCharacter();
+    $page = visitWalletWithBounty($character);
+
+    $page->typeSlowly('wallet-ref-type-filter', 'boun', 20);
+    waitUntil($page, WALLET_FILTER_OPTIONS." === 'bounty'");
+
+    pressOnFocused($page, 'ArrowDown');
+    pressOnFocused($page, 'Escape');
+
+    waitUntil($page, WALLET_FILTER_OPTIONS." === '' && ".WALLET_FILTER.".getAttribute('aria-expanded') === 'false'");
+    // A selection would reload the journal within this time.
+    $page->wait(1);
+    $page->assertCount("#journal-body-{$character->character_id} > li", 15);
+    $page->assertScript("window.location.search.includes('ref_type')", false);
+});

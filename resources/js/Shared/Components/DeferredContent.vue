@@ -19,7 +19,7 @@
         <p>This could not be loaded.</p>
         <button
           type="button"
-          class="mt-2 font-medium text-accent hover:text-accent-hover disabled:opacity-50"
+          class="mt-2 font-medium text-accent hover:text-accent-hover rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
           :disabled="reloading"
           @click="retry"
         >

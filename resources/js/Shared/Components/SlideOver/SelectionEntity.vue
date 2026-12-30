@@ -1,36 +1,29 @@
 <template>
   <li
-    class="px-6 py-5 relative cursor-pointer"
+    class="relative"
     @click="toggle"
   >
-    <div class="group flex justify-between items-center space-x-2">
-      <div class="-m-1 p-1 block">
-        <span class="absolute inset-0 group-hover:bg-surface-muted" />
-        <EntityBlock
-          :entity="entity"
-          class="flex-1 flex items-center min-w-0 relative"
-        />
-      </div>
-      <div class="relative inline-block text-left">
-        <svg
-          v-if="isSelected"
-          class="h-8 w-8 text-emerald-400"
-          fill="none"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-      </div>
-    </div>
+    <button
+      type="button"
+      class="flex w-full cursor-pointer items-center justify-between gap-2 px-6 py-5 text-left hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+      :aria-pressed="isSelected"
+    >
+      <EntityBlock
+        :entity="entity"
+        class="min-w-0 flex-1"
+      />
+      <CheckCircleIcon
+        v-if="isSelected"
+        class="h-8 w-8 shrink-0 text-success-icon"
+        aria-hidden="true"
+      />
+    </button>
   </li>
 </template>
 
 <script setup>
 import { computed } from "vue";
+import { CheckCircleIcon } from "@heroicons/vue/24/outline";
 import EntityBlock from "@/Shared/Layout/Eve/EntityBlock.vue";
 
 const props = defineProps({
@@ -49,21 +42,8 @@ const emit = defineEmits(['update:modelValue']);
 const isSelected = computed(() => props.modelValue.includes(props.entity.id))
 
 function toggle() {
-    const entity = props.entity
-    let selected = props.modelValue
-    let index = selected.indexOf(entity.id)
-
-
-    if(index >= 0) {
-        selected = _.remove(selected, (select) => select !== entity.id)
-    } else {
-        selected.push(entity.id)
-    }
-
-    emit('update:modelValue', selected)
+    emit('update:modelValue', isSelected.value
+        ? props.modelValue.filter((id) => id !== props.entity.id)
+        : [...props.modelValue, props.entity.id])
 }
 </script>
-
-<style scoped>
-
-</style>

@@ -12,7 +12,7 @@
       v-slot="{ checked }"
       :value="option.value"
       :data-test="`theme-${option.value}`"
-      class="flex-1 cursor-pointer rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
+      class="flex-1 cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       <span :class="[checked ? 'bg-surface-overlay text-content shadow-xs' : 'text-content-muted hover:text-content', 'flex items-center justify-center gap-2 rounded-sm py-1.5 text-sm font-medium']">
         <component

@@ -16,7 +16,8 @@
                would duplicate a parent-provided field label); sr-only hides it visually. -->
           <ListboxLabel
             v-if="label"
-            :class="showLabel ? 'block text-sm font-medium text-gray-700' : 'sr-only'"
+            :for="label"
+            :class="showLabel ? 'block text-sm font-medium text-content-secondary' : 'sr-only'"
           >
             {{ label }}
           </ListboxLabel>
@@ -34,22 +35,22 @@
           >
             <div class="mt-2 text-sm">
               <div
-                class="border-l-4 border-yellow-400 bg-yellow-50 p-4"
+                class="border-l-4 border-warning-line bg-warning-surface p-4"
               >
                 <div class="flex">
                   <div class="shrink-0">
                     <ExclamationTriangleIcon
-                      class="h-5 w-5 text-yellow-400"
+                      class="h-5 w-5 text-warning-icon"
                       aria-hidden="true"
                     />
                   </div>
                   <div class="ml-3">
-                    <p class="text-sm text-yellow-700">
+                    <p class="text-sm text-warning-content">
                       You have no character refresh token with required scope.
                       {{ ' ' }}
                       <Link
                         :href="enableEsiSearchUrl"
-                        class="font-medium text-yellow-700 underline hover:text-yellow-600"
+                        class="rounded-sm font-medium underline hover:text-warning-content-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                       >
                         Upgrade one token to be able to use this search.
                       </Link>
@@ -68,12 +69,11 @@
         />
         <ListboxOptions
           static
-          class="relative z-10 mt-1 max-h-60 overflow-auto rounded-md bg-white py-1 text-base shadow-lg ring-1 ring-black/5 focus:outline-hidden sm:text-sm"
+          class="relative z-10 mt-1 max-h-60 overflow-auto rounded-md bg-surface-overlay py-1 text-base shadow-lg ring-1 ring-line focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus sm:text-sm"
         >
-          <!-- Loading: pulsing skeleton rows while the search runs -->
           <template v-if="http.processing">
-            <div class="flex items-center gap-2 px-3 py-2 text-xs font-medium text-gray-400">
-              <span class="h-2 w-2 animate-pulse rounded-full bg-indigo-500" />
+            <div class="flex items-center gap-2 px-3 py-2 text-xs font-medium text-content-muted">
+              <span class="h-2 w-2 animate-pulse rounded-full bg-accent-solid" />
               Searching…
             </div>
             <div
@@ -81,46 +81,50 @@
               :key="`skeleton-${n}`"
               class="flex items-center gap-3 px-3 py-2"
             >
-              <div class="h-5 w-5 animate-pulse rounded-full bg-gray-200" />
-              <div class="h-3 w-2/3 animate-pulse rounded bg-gray-200" />
+              <div class="h-5 w-5 animate-pulse rounded-full bg-surface-strong" />
+              <div class="h-3 w-2/3 animate-pulse rounded bg-surface-strong" />
             </div>
           </template>
 
-          <!-- Results grouped by category -->
           <template v-else>
             <div
               v-for="group in groupedOptions"
               :key="group.category"
             >
-              <div class="bg-gray-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
+              <div class="bg-surface-muted px-3 py-1 text-xs font-semibold uppercase tracking-wide text-content-muted">
                 {{ categoryLabel(group.category) }}
               </div>
               <ListboxOption
                 v-for="option in group.items"
                 :key="option.id"
-                v-slot="{ active, selected: isSelected }"
+                v-slot="{ selected: isSelected }"
                 :value="option"
                 as="template"
               >
                 <li
-                  class="relative cursor-default select-none py-2 pl-8 pr-4"
-                  :class="active ? 'bg-indigo-600 text-white' : 'text-gray-900'"
+                  class="group relative cursor-default select-none py-2 pl-8 pr-4 text-content hover:bg-accent-solid hover:text-solid-content"
                 >
                   <EntityBlock
                     v-if="option.has_image"
                     :entity="option"
                     class="block truncate"
                     :image-size="5"
-                    :name-class="isSelected ? 'font-semibold' : 'font-medium'"
+                    :name-class="isSelected ? 'font-semibold' : 'font-normal'"
                   />
-                  <div v-else>
+                  <div
+                    v-else
+                    :class="isSelected ? 'font-semibold' : 'font-normal'"
+                  >
                     {{ option.name }}
                   </div>
                   <span
                     v-show="isSelected"
-                    class="absolute inset-y-0 left-0 flex items-center pl-1.5"
+                    class="absolute inset-y-0 left-0 flex items-center pl-1.5 text-accent group-hover:text-solid-content"
                   >
-                    <CheckIcon class="h-5 w-5" />
+                    <CheckIcon
+                      class="h-5 w-5"
+                      aria-hidden="true"
+                    />
                   </span>
                 </li>
               </ListboxOption>
@@ -128,7 +132,7 @@
 
             <div
               v-if="! groupedOptions.length"
-              class="px-3 py-2 text-sm text-gray-400"
+              class="px-3 py-2 text-sm text-content-muted"
             >
               No results found
             </div>
@@ -303,9 +307,12 @@ const categoryLabels = {
     corporation: 'Corporations',
     alliance: 'Alliances',
     type: 'Types',
+    inventory_type: 'Types',
+    solar_system: 'Solar systems',
+    region: 'Regions',
 };
 
-const categoryLabel = (category) => categoryLabels[category] ?? _.upperFirst(category);
+const categoryLabel = (category) => categoryLabels[category] ?? _.upperFirst(_.lowerCase(category));
 
 const showWarning = computed(() => {
 

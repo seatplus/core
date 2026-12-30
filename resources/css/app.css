@@ -24,7 +24,7 @@
   --content: var(--color-gray-900);
   --content-secondary: var(--color-gray-700);
   --content-muted: color-mix(in oklab, var(--color-gray-500) 60%, var(--color-gray-600));
-  --content-subtle: var(--color-gray-400);
+  --content-subtle: color-mix(in oklab, var(--color-gray-400) 50%, var(--color-gray-500));
 
   --line: var(--color-gray-200);
   --line-strong: var(--color-gray-300);
@@ -190,7 +190,7 @@
   }
 
   /* The forms plugin hardcodes a white background, on which the light text would vanish. */
-  .dark :is([type='text'], [type='search'], [type='number'], [type='email'], [type='url'], [type='date'], textarea, select) {
+  .dark :where(input:not([type='file'], [type='range'], [type='color'], [type='image'], [type='button'], [type='submit'], [type='reset']), textarea, select) {
     background-color: var(--surface);
   }
 

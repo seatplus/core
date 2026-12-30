@@ -6,20 +6,23 @@
       multiple
       by="id"
     >
-      <ComboboxLabel class="block text-sm font-medium leading-5 text-gray-700">
+      <ComboboxLabel class="block text-sm font-medium leading-5 text-content-secondary">
         {{ label }}
       </ComboboxLabel>
       <div class="mt-1 relative z-20">
         <ComboboxInput
           :id="inputId"
-          class="w-full bg-white border border-gray-300 rounded-md shadow-xs pl-3 pr-10 py-2 text-left focus:outline-hidden focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+          class="block w-full rounded-md border-line-strong pr-10 shadow-xs focus:border-focus focus:ring-focus sm:text-sm"
           :placeholder="placeholder"
           :display-value="() => ''"
           autocomplete="off"
           @change="query = $event.target.value"
         />
         <ComboboxButton class="absolute inset-y-0 right-0 flex items-center pr-2">
-          <ChevronUpDownIcon class="h-5 w-5 text-gray-400" />
+          <ChevronUpDownIcon
+            class="h-5 w-5 text-content-subtle"
+            aria-hidden="true"
+          />
         </ComboboxButton>
 
         <transition
@@ -28,12 +31,12 @@
           leave-to-class="opacity-0"
           @after-leave="query = ''"
         >
-          <ComboboxOptions class="absolute z-20 mt-1 w-full bg-white shadow-lg max-h-56 rounded-md py-1 text-base ring-1 ring-black/5 overflow-auto focus:outline-hidden sm:text-sm">
+          <ComboboxOptions class="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-md bg-surface-overlay py-1 text-base shadow-lg ring-1 ring-line sm:text-sm">
             <div
               v-if="! filteredOptions.length"
-              class="px-3 py-2 text-sm text-gray-500 select-none"
+              class="px-3 py-2 text-sm text-content-muted select-none"
             >
-              {{ options.length ? 'no match' : emptyLabel }}
+              {{ options.length ? 'No match' : emptyLabel }}
             </div>
             <ComboboxOption
               v-for="option in filteredOptions"
@@ -42,15 +45,18 @@
               :value="option"
               as="template"
             >
-              <li :class="[active ? 'text-white bg-indigo-600' : 'text-gray-900', 'cursor-default select-none relative py-2 pl-8 pr-4']">
+              <li :class="[active ? 'bg-accent-solid text-solid-content' : 'text-content', 'cursor-default select-none relative py-2 pl-8 pr-4']">
                 <span :class="[isSelected ? 'font-semibold' : 'font-normal', 'block truncate']">
                   {{ option.name }}
                 </span>
                 <span
                   v-if="isSelected"
-                  :class="[active ? 'text-white' : 'text-indigo-600', 'absolute inset-y-0 left-0 flex items-center pl-1.5']"
+                  :class="[active ? 'text-solid-content' : 'text-accent', 'absolute inset-y-0 left-0 flex items-center pl-1.5']"
                 >
-                  <CheckIcon class="h-5 w-5" />
+                  <CheckIcon
+                    class="h-5 w-5"
+                    aria-hidden="true"
+                  />
                 </span>
               </li>
             </ComboboxOption>
@@ -59,7 +65,6 @@
       </div>
     </Combobox>
 
-    <!-- Selected options as removable pills below the input. -->
     <div
       v-if="selected.length"
       class="mt-2 flex flex-wrap gap-1"
@@ -106,7 +111,7 @@ const props = defineProps({
     },
     emptyLabel: {
         type: String,
-        default: "none available",
+        default: "None available",
     },
 });
 

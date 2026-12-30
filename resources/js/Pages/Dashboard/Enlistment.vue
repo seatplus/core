@@ -41,7 +41,7 @@
         <div v-if="enlistment.type === 'character'" />
         <span
           v-else
-          class="flex w-full rounded-md shadow-xs sm:ml-3 sm:w-auto"
+          class="flex w-full rounded-md shadow-xs sm:w-auto"
         >
           <Link
             v-if="hasApplications"

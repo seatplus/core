@@ -1,6 +1,6 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
-import { defineProps, computed } from 'vue';
+import { computed } from 'vue';
 import { last } from "lodash";
 import AppHead from "@/Shared/AppHead.vue";
 
@@ -29,15 +29,19 @@ const getBack = computed(() => {
 
   <div>
     <div v-if="breadcrumbs.length > 0">
-      <nav class="sm:hidden">
+      <nav
+        class="sm:hidden"
+        aria-label="Breadcrumb"
+      >
         <Link
           :href="getBack.route"
-          class="flex items-center text-sm leading-5 font-medium text-content-muted hover:text-content-secondary transition duration-150 ease-in-out"
+          class="flex items-center text-sm leading-5 font-medium text-content-muted hover:text-content-secondary rounded-sm transition duration-150 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <svg
             class="shrink-0 -ml-1 mr-1 h-5 w-5 text-content-subtle"
             viewBox="0 0 20 20"
             fill="currentColor"
+            aria-hidden="true"
           >
             <path
               fill-rule="evenodd"
@@ -48,14 +52,17 @@ const getBack = computed(() => {
           {{ getBack.name }}
         </Link>
       </nav>
-      <nav class="hidden sm:flex items-center text-sm leading-5 font-medium">
+      <nav
+        class="hidden sm:flex items-center text-sm leading-5 font-medium"
+        aria-label="Breadcrumb"
+      >
         <template
           v-for="breadcrumb of breadcrumbs"
           :key="breadcrumb.route"
         >
           <Link
             :href="breadcrumb.route"
-            class="text-content-muted hover:text-content-secondary transition duration-150 ease-in-out"
+            class="text-content-muted hover:text-content-secondary rounded-sm transition duration-150 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {{ breadcrumb.name }}
           </Link>
@@ -64,6 +71,7 @@ const getBack = computed(() => {
             class="shrink-0 mx-2 h-5 w-5 text-content-subtle"
             viewBox="0 0 20 20"
             fill="currentColor"
+            aria-hidden="true"
           >
             <path
               fill-rule="evenodd"
@@ -76,15 +84,14 @@ const getBack = computed(() => {
     </div>
     <div class="mt-2 md:flex md:items-center md:justify-between">
       <div class="flex-1 min-w-0">
-        <h2 class="text-2xl font-bold leading-7 text-content sm:text-3xl sm:leading-9 sm:truncate">
+        <h1 class="text-2xl font-bold leading-7 text-content sm:text-3xl sm:leading-9 sm:truncate">
           {{ pageTitle }}
-          <!--Page Header-->
           <slot />
-        </h2>
+        </h1>
       </div>
       <div
         v-if="$slots.secondary || $slots.primary"
-        class="mt-4 shrink-0 flex gap-3 md:mt-0 md:ml-4"
+        class="mt-4 shrink-0 flex flex-wrap gap-3 md:mt-0 md:ml-4"
       >
         <slot name="secondary" />
         <slot name="primary" />

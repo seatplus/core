@@ -2,20 +2,14 @@
   <div>
     <AppHead :app-title="object.name" />
     <PageHeader :breadcrumbs="breadcrumbs">
-      <div class="flex items-center">
-        <div class="shrink-0">
-          <EveImage
-            :object="object"
-            :size="256"
-            tailwind_class="h-12 w-12 rounded-full"
-          />
-        </div>
-        <div class="ml-4">
-          <h3 class="text-lg leading-6 font-medium text-gray-900">
-            {{ object.name }}
-          </h3>
-        </div>
-      </div>
+      <span class="flex items-center gap-4">
+        <EveImage
+          :object="object"
+          :size="256"
+          tailwind_class="h-12 w-12 rounded-full"
+        />
+        {{ object.name }}
+      </span>
     </PageHeader>
 
     <ItemLayout :items="object.content" />

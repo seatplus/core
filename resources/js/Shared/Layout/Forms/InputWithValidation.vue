@@ -3,7 +3,7 @@
     <slot name="label">
       <label
         :for="label"
-        class="block text-sm font-medium text-gray-700"
+        class="block text-sm font-medium text-content-secondary"
       >{{ label }}</label>
     </slot>
     <div class="relative mt-1 rounded-md shadow-xs">
@@ -13,12 +13,14 @@
         :name="label"
         :value="modelValue"
         :class="[
-          'block w-full rounded-md pr-10 focus:outline-hidden sm:text-sm',
-          {'border-red-300 text-red-900 placeholder-red-300 focus:border-red-500 focus:ring-red-500' : error},
-          {'border-yellow-300 text-yellow-900 placeholder-yellow-300 focus:border-yellow-500 focus:ring-yellow-500' : warning},
-          {'border-gray-300 shadow-xs focus:border-indigo-500 focus:ring-indigo-500' : isNormal},
+          'block w-full rounded-md pr-10 sm:text-sm',
+          {'border-danger-line text-danger-content focus:border-danger-solid focus:ring-danger-solid' : error},
+          {'border-warning-line text-warning-content focus:border-warning-icon focus:ring-warning-icon' : warning && !error},
+          {'border-line-strong shadow-xs focus:border-focus focus:ring-focus' : isNormal},
         ]"
         :placeholder="placeholder"
+        :aria-invalid="error ? true : undefined"
+        :aria-describedby="description ? descriptionId : undefined"
         @input="emit('update:modelValue', $event.target.value)"
       >
       <div
@@ -27,7 +29,7 @@
       >
         <ExclamationCircleIcon
           class="h-5 w-5"
-          :class="{'text-red-500' : error, 'text-yellow-500' : warning}"
+          :class="error ? 'text-danger-icon' : 'text-warning-icon'"
           aria-hidden="true"
         />
       </div>
@@ -35,8 +37,9 @@
     <slot name="description">
       <p
         v-show="error || warning"
+        :id="descriptionId"
         class="mt-2 text-sm"
-        :class="{'text-red-600' : error, 'text-yellow-600' : warning}"
+        :class="error ? 'text-danger-content' : 'text-warning-content-muted'"
       >
         {{ description }}
       </p>
@@ -46,7 +49,7 @@
 
 <script setup>
 import {ExclamationCircleIcon} from '@heroicons/vue/20/solid'
-import {computed} from "vue";
+import {computed, useId} from "vue";
 
 const props = defineProps({
     modelValue: {
@@ -83,7 +86,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:modelValue'])
-const isNormal = computed(() => !(props.error && props.warning))
+const descriptionId = useId()
+const isNormal = computed(() => !props.error && !props.warning)
 const description = computed(() => {
     let arr = [props.error, props.warning]
 
@@ -91,4 +95,3 @@ const description = computed(() => {
 })
 
 </script>
-

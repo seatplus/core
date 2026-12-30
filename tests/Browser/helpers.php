@@ -131,6 +131,25 @@ function visibleOutlineAndShadow(string $element): string
         JS;
 }
 
+/** Tabs to $element (a JS expression) and expects that it looks different with the focus. */
+function tabToWithVisibleFocus($page, string $element): void
+{
+    $indicator = visibleOutlineAndShadow($element);
+    waitUntil($page, "!! ({$element})", 3000);
+    $unfocused = $page->script($indicator);
+
+    tabTo($page, $element);
+
+    // The ring may fade in.
+    waitUntil($page, "{$indicator} !== ".json_encode($unfocused), 2000);
+}
+
+/** Presses $key on the element that has the focus. */
+function pressOnFocused($page, string $key): void
+{
+    $page->keys('html > body', $key);
+}
+
 /* -------------------------------------------------------------------- provisioning */
 
 // actingAsCharacter / giveCorporationRole historically lived in core's ROOT tests/Pest.php (the one

@@ -98,7 +98,7 @@
       </div>
     </template>
     <template #buttons>
-      <span class="flex w-full rounded-md shadow-xs sm:ml-3 sm:w-auto">
+      <span class="flex w-full rounded-md shadow-xs sm:w-auto">
         <button
           :disabled="form.processing"
           type="submit"

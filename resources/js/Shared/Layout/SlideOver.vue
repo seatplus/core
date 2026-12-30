@@ -39,14 +39,13 @@
                 <header class="px-4 sm:px-6">
                   <div class="flex items-start justify-between space-x-3">
                     <h2 class="text-lg leading-7 font-medium text-content">
-                      <slot name="title">
-                        Panel title
-                      </slot>
+                      <slot name="title" />
                     </h2>
                     <div class="h-7 flex items-center">
                       <button
+                        type="button"
                         aria-label="Close panel"
-                        class="text-content-subtle hover:text-content-muted transition ease-in-out duration-150"
+                        class="rounded-md text-content-subtle hover:text-content-muted transition ease-in-out duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                         @click="flipStatus"
                       >
                         <svg
@@ -54,6 +53,7 @@
                           fill="none"
                           viewBox="0 0 24 24"
                           stroke="currentColor"
+                          aria-hidden="true"
                         >
                           <path
                             stroke-linecap="round"
@@ -66,15 +66,7 @@
                     </div>
                   </div>
                 </header>
-                <slot>
-                  <div class="relative flex-1 px-4 sm:px-6">
-                    <!-- Replace with your content -->
-                    <div class="absolute inset-0 px-4 sm:px-6">
-                      <div class="h-full border-2 border-dashed border-line" />
-                    </div>
-                    <!-- /End replace -->
-                  </div>
-                </slot>
+                <slot />
               </div>
             </div>
           </transition>
@@ -95,7 +87,3 @@ function flipStatus() {
     emit('update:open', !props.open)
 }
 </script>
-
-<style scoped>
-
-</style>
