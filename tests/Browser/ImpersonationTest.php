@@ -60,6 +60,25 @@ it('a recruiter impersonates an applicant from the application review and stops 
     $page->assertSee('User Application');
 })->with(['desktop', 'iphone']);
 
+it('a decision brings the recruiter back to the reviews', function () {
+    $character = actingAsCharacter();
+    makeRecruiterOfCorporation($character, 'can accept or deny applications');
+    openPostingWithStages($character->corporation_id, [['label' => 'Open', 'role' => null]]);
+    $application = seedApplicantAtStage($character->corporation_id, 'Jane Applicant', stage: 0);
+    Onboarding::create(['user_id' => $application->applicationable_id]);
+    cache()->flush();
+
+    $page = visit("/recruitment/application/{$application->id}");
+    $page->click('button:has-text("Impersonate")');
+    waitUntil($page, "location.pathname === '/home' && document.querySelector('[data-test=impersonating-banner]') !== null");
+
+    $application->update(['status' => 'rejected']);
+    $page->script("document.querySelector('a[href$=\"/recruitment\"]').click()");
+
+    waitUntil($page, "location.pathname === '/recruitment/reviews' && document.querySelector('[data-test=impersonating-banner]') === null");
+    $page->assertSee('This application is no longer open');
+});
+
 it('stops impersonating while the success toast is still visible', function (string $device) {
     $character = actingAsCharacter();
     userOfCharacter($character->character_id)->givePermissionTo(Permission::findOrCreate('superuser'));

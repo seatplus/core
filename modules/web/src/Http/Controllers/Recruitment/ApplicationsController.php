@@ -116,6 +116,7 @@ class ApplicationsController extends Controller
         return inertia('Recruitment/Review/Application', array_merge([
             'recruit' => $recruit->toArray(),
             'application' => $application,
+            'can_impersonate' => $application->status === 'open' && $applicationable instanceof User && ! $applicationable->can('superuser'),
             'watchlist' => $watchlist,
             'activeSidebarElement' => 'recruitment.reviews',
             'pageTranslations' => Translations::gather(['web::wallet_journal']),

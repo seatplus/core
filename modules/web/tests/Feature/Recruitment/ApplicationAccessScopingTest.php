@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
+use Inertia\Testing\AssertableInertia as Assert;
 use Seatplus\Auth\Models\Permissions\Permission;
 use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\Jobs\Seatplus\UpdateCharacter;
@@ -193,6 +194,61 @@ test('a decided application can no longer be impersonated', function () {
         ->post(route('impersonate.recruit', ['application_id' => $application->id]))
         ->assertForbidden()
         ->assertSessionMissing('impersonation_origin');
+});
+
+test('the details of an applicant on the character pages close with the decision', function (string $decision) {
+    openPostingForTestUser($this, $this->superuser);
+    applyAsSecondary($this);
+    $contract = Contract::factory()->create();
+    $this->secondary_character->contracts()->attach($contract->contract_id);
+    $url = route('contract.details', ['character_id' => $this->secondary_character->character_id, 'contract_id' => $contract->contract_id]);
+
+    $this->actingAs($this->test_user)->get($url)->assertOk();
+
+    // Deliberately without flushing the cache.
+    Application::first()->update(['status' => $decision]);
+
+    $this->actingAs($this->test_user)->get($url)->assertForbidden();
+})->with(['accepted', 'rejected']);
+
+test('a decision ends the running impersonation with the next request', function (Closure $end) {
+    openPostingForTestUser($this, $this->superuser);
+    applyAsSecondary($this);
+    $application = Application::first();
+
+    $this->actingAs($this->test_user)
+        ->post(route('impersonate.recruit', ['application_id' => $application->id]))
+        ->assertRedirect(route('home'));
+    $this->get(route('home'));
+    $this->assertAuthenticatedAs($this->secondary_user);
+
+    $end($application);
+
+    $this->get(route('home'))
+        ->assertRedirect(route('recruitment.reviews'))
+        ->assertSessionHas('warning')
+        ->assertSessionMissing(['impersonation_origin', 'impersonation_application', 'route']);
+    $this->assertAuthenticatedAs($this->test_user);
+})->with([
+    'accepted' => fn (Application $application) => $application->update(['status' => 'accepted']),
+    'rejected' => fn (Application $application) => $application->update(['status' => 'rejected']),
+    'withdrawn' => fn (Application $application) => $application->delete(),
+]);
+
+test('a superuser who applies cannot be impersonated', function () {
+    openPostingForTestUser($this, $this->superuser);
+    applyAsSecondary($this);
+    $this->secondary_user->givePermissionTo('superuser');
+    $application = Application::first();
+
+    $this->actingAs($this->test_user)
+        ->get(route('get.application', ['application_id' => $application->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('can_impersonate', false));
+    $this->actingAs($this->test_user)
+        ->post(route('impersonate.recruit', ['application_id' => $application->id]))
+        ->assertForbidden()
+        ->assertSessionMissing('impersonation_origin');
+    $this->assertAuthenticatedAs($this->test_user);
 });
 
 test('an applicant cannot be impersonated with a GET request', function () {

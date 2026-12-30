@@ -48,7 +48,10 @@ class ImpersonateRecruit extends Controller
         /** @var User $applicant */
         $applicant = $application->applicationable;
 
-        (new ImpersonateService)->impersonateUser($applicant);
+        // A recruiter would gain every permission of the installation.
+        abort_if($applicant->can('superuser'), 403, 'This action is not allowed');
+
+        (new ImpersonateService)->impersonateUser($applicant, $application);
 
         /** @var CharacterInfo $mainCharacter */
         $mainCharacter = $applicant->mainCharacter;

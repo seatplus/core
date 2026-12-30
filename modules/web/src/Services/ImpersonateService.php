@@ -27,10 +27,11 @@
 namespace Seatplus\Web\Services;
 
 use Seatplus\Auth\Models\User;
+use Seatplus\Eveapi\Models\Application;
 
 class ImpersonateService
 {
-    public function impersonateUser(User $user): void
+    public function impersonateUser(User $user, ?Application $application = null): void
     {
         // Nesting would overwrite the stored origin, so Stop would no longer return to the real user.
         abort_if(session()->has('impersonation_origin'), 403, 'Stop the current impersonation first');
@@ -38,9 +39,17 @@ class ImpersonateService
         // Store the original user and return url in the session
         session([
             'impersonation_origin' => auth()->user(),
+            'impersonation_application' => $application?->getKey(),
             'route' => url()->previous(),
         ]);
 
         auth()->login($user);
+    }
+
+    public function stop(): void
+    {
+        auth()->login(session('impersonation_origin'));
+
+        session()->forget(['impersonation_origin', 'impersonation_application', 'route']);
     }
 }
