@@ -130,8 +130,7 @@ const getMissingScopeString = function (missing_scopes) {
     return _.toString(missing_scopes)
 }
 
-const stepUpUrl = (character) => StepUpController.url({
-    character_id: character.character_id,
+const stepUpUrl = (character) => StepUpController.url(character.character_id, {
     query: {
         add_scopes: getMissingScopeString(character.missing_scopes),
         redirect: currentUrl.value,

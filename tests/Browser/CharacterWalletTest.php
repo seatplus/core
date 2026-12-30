@@ -173,3 +173,15 @@ it('stacks the wallet cards in one column on a phone', function () {
     snap($page, 'character-wallet-columns-iphone');
     expect(gridColumnCount($page, $journal))->toBe(1);
 });
+
+it('requests the missing scopes and returns to the page when the user fixes them', function () {
+    $character = actingAsCharacter();
+
+    $page = visit('/character/wallets')->assertSee('Character Wallets');
+
+    $link = $page->script("[...document.querySelectorAll('a')].find((a) => a.innerText.trim() === 'Fix').getAttribute('href')");
+    parse_str((string) parse_url($link, PHP_URL_QUERY), $query);
+
+    expect(parse_url($link, PHP_URL_PATH))->toBe("/auth/eve/sso/{$character->character_id}/step_up")
+        ->and($query)->toBe(['add_scopes' => 'esi-wallet.read_character_wallet.v1', 'redirect' => '/character/wallets']);
+});
