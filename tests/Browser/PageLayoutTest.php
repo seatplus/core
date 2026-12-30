@@ -104,3 +104,27 @@ it('shows the label of a card beside a long corporation name', function (string 
     'transactions' => ['/character/wallets', 'Transaction'],
     'balance' => ['/character/wallets', 'Balance'],
 ]);
+
+it('loads a name when the browser reports hidden and visible at once', function () {
+    $character = actingAsSuperuserWithWallet();
+    $name = json_encode($character->name);
+
+    $page = visit('/home');
+    $page->assertSee('Below you find all characters');
+
+    // A busy browser delivers the changes of several frames in one call, the oldest first.
+    $page->script(<<<'JS'
+        (() => {
+            const Observer = window.IntersectionObserver;
+            window.IntersectionObserver = class extends Observer {
+                constructor(callback, options) {
+                    super((entries, observer) => callback([{ isIntersecting: false, target: entries[0].target }, ...entries], observer), options);
+                }
+            };
+        })()
+        JS);
+    $page->click('nav button:has-text("Character")');
+    $page->click('nav a[href$="/character/wallets"]');
+
+    waitUntil($page, "location.pathname === '/character/wallets' && [...document.querySelectorAll('main h3')].some((heading) => heading.textContent.trim() === {$name})", 4000);
+});

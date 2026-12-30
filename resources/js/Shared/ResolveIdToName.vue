@@ -48,7 +48,7 @@ const fetch = async () => {
 }
 
 const observer = new IntersectionObserver(function(entries) {
-    if(entries[0].isIntersecting === true) {
+    if(entries.some((entry) => entry.isIntersecting)) {
         if(isComplete.value)
             return
 
