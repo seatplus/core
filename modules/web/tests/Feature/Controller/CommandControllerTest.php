@@ -21,5 +21,8 @@ test('if post cache clear clears cache', function () {
         ->andReturn(1);
 
     $response = $this->actingAs($this->test_user)
-        ->post($route)->assertOk();
+        ->from(route('server.settings'))
+        ->post($route)
+        ->assertRedirect(route('server.settings'))
+        ->assertSessionHas('success', 'Cache cleared');
 });
