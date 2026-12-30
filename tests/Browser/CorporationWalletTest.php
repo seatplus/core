@@ -59,6 +59,7 @@ it('merges the next corporation journal and transaction pages in on scroll', fun
     // and merges the next page. assertScript auto-polls until the row count grows.
     $assertScrollMerges = function ($page, string $bodyId) {
         $rows = "#{$bodyId} > li";
+        $page->assertScript("document.querySelectorAll('{$rows}').length > 0");
         $before = (int) $page->script("document.querySelectorAll('{$rows}').length");
         expect($before)->toBeGreaterThan(0);
 

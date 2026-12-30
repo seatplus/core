@@ -123,7 +123,7 @@ All security and permission logic lives here. When behaviour is unclear, `module
 - Inject `EsiClient` into services; never resolve it from the container (guarded by `EsiClientInjectionTest`).
 - Import URLs from Wayfinder (`@/actions/…`, `@/routes/…`). The files are generated and gitignored. Ziggy and axios are gone; use `resources/js/Functions/http.js` for the few JSON endpoints.
 - Long lists use `<InfiniteScroll>` with `Inertia::scroll(fn () => …->paginate(pageName: …))`, one prop and `pageName` per entity.
-- Deferred props need a loading state.
+- Deferred props need a loading state. Lists that a page renders once per character or corporation load after it: `DeferredScrollProp` in PHP, `DeferredContent.vue` around the list.
 - `app.js` sets the default layout only when `layout === undefined`. A page opts out with `layout: null`.
 - **Recruitment:** an `Enlistment` opens a corporation for applications and holds its watchlist (systems, regions, types, groups, categories) and review rounds. An `Application` belongs to a `User` (whole account) or a `CharacterInfo`. Recruiters can impersonate only the user of an open account-wide application.
 - **Member compliance** needs the permission `view member compliance` or the in-game `Director` role; `member compliance: review user` opens the characters of a single user.

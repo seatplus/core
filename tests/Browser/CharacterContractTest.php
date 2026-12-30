@@ -32,8 +32,8 @@ it('merges the next contracts page in on scroll', function (string $device) {
     $page->assertNoSmoke();
     $page->waitForText('Character Contracts');
 
-    // Row <div>s come straight from the scroll prop data (no async needed to exist), so
-    // the first page is present immediately.
+    // The rows load after the page.
+    $page->assertScript("document.querySelectorAll('{$rows}').length > 0");
     $before = (int) $page->script("document.querySelectorAll('{$rows}').length");
     expect($before)->toBeGreaterThan(0);
 

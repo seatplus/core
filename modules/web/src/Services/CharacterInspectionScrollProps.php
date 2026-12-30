@@ -10,7 +10,6 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
-use Inertia\ScrollProp;
 use Seatplus\Eveapi\Models\Alliance\AllianceInfo;
 use Seatplus\Eveapi\Models\Character\CharacterAffiliation;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
@@ -31,6 +30,7 @@ use Seatplus\Web\Http\Resources\ContractRessource;
 use Seatplus\Web\Http\Resources\LocationRessource;
 use Seatplus\Web\Services\Query\LocationWatchListScope;
 use Seatplus\Web\Services\Query\TypeWatchListScope;
+use Seatplus\Web\Support\DeferredScrollProp;
 
 /**
  * Builds the Inertia scroll/defer props the shared Asset and Wallet components read, for an arbitrary
@@ -74,7 +74,7 @@ class CharacterInspectionScrollProps
         $props = [];
 
         foreach ($characterIds as $characterId) {
-            $props["corporation_history_{$characterId}"] = Inertia::scroll(
+            $props["corporation_history_{$characterId}"] = new DeferredScrollProp(
                 fn () => CorporationHistory::query()
                     ->where('character_id', $characterId)
                     ->orderByDesc('record_id')
@@ -100,14 +100,14 @@ class CharacterInspectionScrollProps
         $props = [];
 
         foreach ($characterIds as $characterId) {
-            $props["contracts_{$characterId}"] = Inertia::scroll(
+            $props["contracts_{$characterId}"] = new DeferredScrollProp(
                 fn () => $this->contractsQuery($characterId)
                     ->paginate(pageName: "contracts_{$characterId}")
                     ->through(fn (Contract $contract) => new ContractRessource($contract)->resolve()),
             );
 
             if ($this->hasWatchlistCriteria($watchlist)) {
-                $props["watchlist_contracts_{$characterId}"] = Inertia::scroll(
+                $props["watchlist_contracts_{$characterId}"] = new DeferredScrollProp(
                     fn () => $this->contractsQuery($characterId)
                         ->tap(new LocationWatchListScope($watchlist))
                         ->tap(new TypeWatchListScope($watchlist))
@@ -150,7 +150,7 @@ class CharacterInspectionScrollProps
     private function mailProps(array $characterIds): array
     {
         return [
-            'mailHeaders' => Inertia::scroll(fn () => Mail::query()
+            'mailHeaders' => new DeferredScrollProp(fn () => Mail::query()
                 ->select('id', 'from', 'subject', 'timestamp')
                 ->whereHas('recipients', fn (Builder $query) => $query->whereHasMorph(
                     'receivable',
@@ -177,7 +177,7 @@ class CharacterInspectionScrollProps
                     ->with('type.group')
                     ->where('character_id', $characterId)
                     ->get(),
-            ])),
+            ]), rescue: true),
             'skillQueue' => Inertia::defer(fn () => collect($characterIds)->mapWithKeys(fn (int $characterId) => [
                 $characterId => SkillQueue::query()
                     ->with('type.group')
@@ -185,7 +185,7 @@ class CharacterInspectionScrollProps
                     ->where(fn (Builder $query) => $query->where('finish_date', '>=', now())->orWhereNull('finish_date'))
                     ->orderBy('queue_position')
                     ->get(),
-            ])),
+            ]), rescue: true),
         ];
     }
 
@@ -206,7 +206,7 @@ class CharacterInspectionScrollProps
                 ->each->append('corporation_id')
                 ->mapWithKeys(fn (CharacterInfo $character) => [
                     $character->character_id => $this->resolveContacts($character),
-                ])),
+                ]), rescue: true),
         ];
     }
 
@@ -263,11 +263,11 @@ class CharacterInspectionScrollProps
 
     /**
      * @param  array<string, mixed>  $filter
-     * @return ScrollProp<LengthAwarePaginator<int, array<string, mixed>>>
+     * @return DeferredScrollProp<LengthAwarePaginator<int, array>>
      */
-    private function assetLocations(array $filter, string $pageName): ScrollProp
+    private function assetLocations(array $filter, string $pageName): DeferredScrollProp
     {
-        return Inertia::scroll(fn () => $this->assetAction->execute($filter, $pageName)
+        return new DeferredScrollProp(fn () => $this->assetAction->execute($filter, $pageName)
             ->through(fn (Location $location): array => json_decode(
                 (string) json_encode(new LocationRessource($location)->resolve()),
                 true,
@@ -283,13 +283,13 @@ class CharacterInspectionScrollProps
         $props = [];
 
         foreach ($characterIds as $characterId) {
-            $props["journal_{$characterId}"] = Inertia::scroll(
+            $props["journal_{$characterId}"] = new DeferredScrollProp(
                 fn () => $this->journalQuery($characterId)->paginate(pageName: "journal_{$characterId}"),
             );
-            $props["transaction_{$characterId}"] = Inertia::scroll(
+            $props["transaction_{$characterId}"] = new DeferredScrollProp(
                 fn () => $this->transactionQuery($characterId)->paginate(pageName: "transaction_{$characterId}"),
             );
-            $props["balance_{$characterId}"] = Inertia::defer(fn () => $this->balanceData($characterId));
+            $props["balance_{$characterId}"] = Inertia::defer(fn () => $this->balanceData($characterId), rescue: true);
         }
 
         return $props;

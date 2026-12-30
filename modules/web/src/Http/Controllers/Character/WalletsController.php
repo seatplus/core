@@ -37,6 +37,7 @@ use Seatplus\Eveapi\Models\Wallet\WalletJournal;
 use Seatplus\Eveapi\Models\Wallet\WalletTransaction;
 use Seatplus\Web\Http\Controllers\Controller;
 use Seatplus\Web\Services\Controller\CreateDispatchTransferObject;
+use Seatplus\Web\Support\DeferredScrollProp;
 use Seatplus\Web\Support\Translations;
 
 class WalletsController extends Controller
@@ -59,14 +60,14 @@ class WalletsController extends Controller
         // per id. Each paginator uses its own pageName so their scroll state never
         // collides; the <InfiniteScroll> component reads it via the matching key.
         $journals = $ids->mapWithKeys(fn (int $character_id) => [
-            "journal_{$character_id}" => Inertia::scroll(
+            "journal_{$character_id}" => new DeferredScrollProp(
                 fn () => $this->journalQuery($character_id)->paginate(pageName: "journal_{$character_id}"),
             ),
         ])->all();
 
         // Transactions scroll the same way as journals (one prop + pageName per character).
         $transactions = $ids->mapWithKeys(fn (int $character_id) => [
-            "transaction_{$character_id}" => Inertia::scroll(
+            "transaction_{$character_id}" => new DeferredScrollProp(
                 fn () => $this->transactionQuery($character_id)->paginate(pageName: "transaction_{$character_id}"),
             ),
         ])->all();
@@ -74,7 +75,7 @@ class WalletsController extends Controller
         // Balance chart data — deferred (loads after the initial render) so it never
         // blocks the page, replacing the old client-side axios fetch.
         $balances = $ids->mapWithKeys(fn (int $character_id) => [
-            "balance_{$character_id}" => Inertia::defer(fn () => $this->balanceData($character_id)),
+            "balance_{$character_id}" => Inertia::defer(fn () => $this->balanceData($character_id), rescue: true),
         ])->all();
 
         return inertia('Character/Wallet/Index', [

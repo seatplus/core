@@ -37,28 +37,31 @@
 
       <!-- Character + corporation wallets both use native Inertia infinite scroll
            over a page scroll prop (keyed per character, or per corporation+division). -->
-      <InfiniteScroll
-        :data="scrollKey"
-        :items-element="`#${scrollBodyId}`"
-        preserve-url
-      >
-        <ul
-          :id="scrollBodyId"
-          class="relative z-0 divide-y divide-gray-200"
+      <DeferredContent :data="scrollKey">
+        <InfiniteScroll
+          :data="scrollKey"
+          :items-element="`#${scrollBodyId}`"
+          preserve-url
         >
-          <WalletJournalRowComponent
-            v-for="(entry, index) in journalEntries"
-            :key="entry.id"
-            :entry="entry"
-            :even="index%2"
-          />
-        </ul>
-      </InfiniteScroll>
+          <ul
+            :id="scrollBodyId"
+            class="relative z-0 divide-y divide-gray-200"
+          >
+            <WalletJournalRowComponent
+              v-for="(entry, index) in journalEntries"
+              :key="entry.id"
+              :entry="entry"
+              :even="index%2"
+            />
+          </ul>
+        </InfiniteScroll>
+      </DeferredContent>
     </div>
   </CardWithHeader>
 </template>
 
 <script setup>
+import DeferredContent from "@/Shared/Components/DeferredContent.vue";
 import { computed } from "vue";
 import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
 import WalletJournalRowComponent from "./WalletJournalRowComponent.vue";

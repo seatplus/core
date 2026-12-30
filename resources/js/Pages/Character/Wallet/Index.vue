@@ -16,6 +16,7 @@
       <WalletFilter
         v-model="filter"
         :ref-types="ref_types"
+        :disabled="! areJournalsLoaded"
       />
       <WalletComponent
         v-for="character_id of character_ids"
@@ -29,7 +30,7 @@
 
 <script setup>
 import {computed, ref, watch} from "vue";
-import { router } from "@inertiajs/vue3";
+import { router, usePage } from "@inertiajs/vue3";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
 import WalletComponent from "@/Shared/Components/Wallet/WalletComponent.vue";
 import EntitySelectionButton from "@/Shared/Components/SlideOver/EntitySelectionButton.vue";
@@ -62,6 +63,10 @@ const filter = ref([]) // selected ref_type strings
 
 // Scroll-prop keys for every character card (WalletsController::index).
 const journalKeys = computed(() => props.character_ids.map((id) => `journal_${id}`))
+
+// The first load would otherwise arrive after the filtered rows and replace them.
+const page = usePage()
+const areJournalsLoaded = computed(() => journalKeys.value.every((key) => page.props[key] !== undefined))
 
 // The ref_type filter is a page-level query param: reload only the journal
 // scroll props so <InfiniteScroll> resets to the filtered first page.
