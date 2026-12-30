@@ -33,7 +33,7 @@ class SchedulesDelete extends Controller
 {
     public function __invoke(int $id)
     {
-        Schedules::find($id)->delete();
+        Schedules::findOrFail($id)->delete();
 
         return to_route('schedules.index')->with('success', 'deleted');
     }
