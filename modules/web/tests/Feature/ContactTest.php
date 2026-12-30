@@ -54,8 +54,8 @@ it('drops a submitted character_id the user is not affiliated with', function ()
 
 it('has corporation standing', function (string $contact_type, string $corp_contact_level) {
     $affiliation = CharacterAffiliation::factory()->create([
-        'alliance_id' => faker()->numberBetween(99_000_000, 100_000_000),
-        'faction_id' => faker()->numberBetween(500000, 1_000_000),
+        'alliance_id' => fake()->numberBetween(99_000_000, 100_000_000),
+        'faction_id' => fake()->numberBetween(500000, 1_000_000),
     ]);
 
     $contact_id = match ($contact_type) {
@@ -99,7 +99,7 @@ it('has corporation standing', function (string $contact_type, string $corp_cont
             $contact = Contact::factory()->create([
                 'contact_id' => $getIdFromAffiliationByType($contact_type),
                 'contact_type' => $contact_type,
-                'standing' => round(faker()->randomFloat(1, -10.0, 10.0), 1),
+                'standing' => round(fake()->randomFloat(1, -10.0, 10.0), 1),
                 'contactable_id' => $this->test_character->corporation->corporation_id,
                 'contactable_type' => CorporationInfo::class,
             ]);

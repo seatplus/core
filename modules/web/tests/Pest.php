@@ -1,13 +1,10 @@
 <?php
 
-use Faker\Factory;
-use Mockery\MockInterface;
 use Seatplus\Auth\Models\Permissions\Permission;
 use Seatplus\Auth\Models\Permissions\Role;
 use Seatplus\Auth\Models\User;
-use Seatplus\EsiSchema\Contracts\EsiRawResponse;
-use Seatplus\EsiSchema\EsiResult;
 use Seatplus\Eveapi\Models\RefreshToken;
+use Seatplus\Eveapi\Testing\TestDatabaseGuard;
 use Seatplus\Web\Tests\TestCase;
 
 /*
@@ -22,8 +19,10 @@ use Seatplus\Web\Tests\TestCase;
 */
 
 /** @link https://pestphp.com/docs/underlying-test-case */
-uses(TestCase::class)->in('Feature', 'Unit');
-// uses(TestCase::class);
+uses(TestCase::class)->in(__DIR__.'/Feature', __DIR__.'/Unit');
+
+// Found through the class, because the package lies in vendor when a module is installed alone.
+require_once dirname((string) new ReflectionClass(TestDatabaseGuard::class)->getFileName()).'/helpers.php';
 
 /*
 |--------------------------------------------------------------------------
@@ -48,78 +47,6 @@ uses(TestCase::class)->in('Feature', 'Unit');
 | global functions to help you to reduce the number of lines of code in your test files.
 |
 */
-
-/** @link https://pestphp.com/docs/helpers */
-function faker()
-{
-    return Factory::create();
-}
-
-/**
- * Build a high-level EsiResult — the typed wrapper a Resource operation returns.
- *
- * Mirrors the helper of the same name in the eveapi package so ESI mocking reads
- * identically across packages.
- */
-function makeEsiResult(mixed $data, bool $isCachedLoad = false, int $pages = 1): EsiResult
-{
-    return new EsiResult(data: $data, pages: $pages, isCachedLoad: $isCachedLoad);
-}
-
-/**
- * Convert an EsiResult (or raw object/value) into the transport EsiRawResponse
- * that EsiClient::invoke() returns.
- */
-function makeEsiRawResponse(mixed $result): EsiRawResponse
-{
-    if ($result instanceof EsiResult) {
-        return new EsiRawResponse(
-            data: $result->data,
-            isCachedLoad: $result->isCachedLoad,
-            pages: $result->pages,
-            rateLimitRemaining: $result->rateLimitRemaining,
-        );
-    }
-
-    $isCachedLoad = false;
-    $pages = 1;
-    $rateLimitRemaining = null;
-    $data = $result;
-
-    if (is_object($result)) {
-        $isCachedLoad = $result->isCachedLoad ?? false;
-        $pages = $result->pages ?? 1;
-        $rateLimitRemaining = $result->rateLimitRemaining ?? null;
-        $data = (object) collect(get_object_vars($result))
-            ->except(['isCachedLoad', 'pages', 'rateLimitRemaining'])
-            ->all();
-    }
-
-    return new EsiRawResponse(
-        data: $data,
-        isCachedLoad: $isCachedLoad,
-        pages: $pages,
-        rateLimitRemaining: $rateLimitRemaining,
-    );
-}
-
-/**
- * Stub the EsiClient transport surface (withToken / assertScope / invoke) on a
- * Mockery mock. Pass a Throwable to make invoke() throw instead of return.
- */
-function mockEsiTransport(MockInterface $esi, mixed $result): void
-{
-    $esi->shouldReceive('withToken')->andReturnSelf();
-    $esi->shouldReceive('assertScope')->andReturnNull();
-
-    if ($result instanceof Throwable) {
-        $esi->shouldReceive('invoke')->andThrow($result);
-
-        return;
-    }
-
-    $esi->shouldReceive('invoke')->andReturn(makeEsiRawResponse($result));
-}
 
 function assignPermission(User $user, array|string $permission_strings): void
 {

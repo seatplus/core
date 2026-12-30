@@ -72,7 +72,7 @@ CanUserService::check($user, $dto, permissions: ['view member tracking']);
 ### Requirements
 
 - PHP 8.3+
-- PostgreSQL (user `seatplus`, password `secret`, database `seatplus_auth_test` @ `127.0.0.1:5432`)
+- PostgreSQL (user `seatplus`, password `secret`, database `<DB_DATABASE>_test` @ `127.0.0.1:5432`)
 - Redis @ `127.0.0.1:6379`
 
 ### Running the test suite
@@ -80,6 +80,6 @@ CanUserService::check($user, $dto, permissions: ['view member tracking']);
 From the root of [seatplus/core](https://github.com/seatplus/core):
 
 ```bash
-scripts/test.sh suite auth
+vendor/bin/pest --testsuite=auth
 ```
 

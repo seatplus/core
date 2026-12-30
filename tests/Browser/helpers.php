@@ -22,7 +22,6 @@ use Seatplus\Eveapi\Models\Contracts\ContractItem;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 use Seatplus\Eveapi\Models\Corporation\CorporationMemberTracking;
 use Seatplus\Eveapi\Models\Recruitment\ApplicationLogs;
-use Seatplus\Eveapi\Models\RefreshToken;
 use Seatplus\Eveapi\Models\Skills\Skill;
 use Seatplus\Eveapi\Models\Skills\SkillQueue;
 use Seatplus\Eveapi\Models\SsoScopes;
@@ -189,18 +188,6 @@ function attachOwnedCharacter(CharacterInfo $existing): CharacterInfo
 function userOfCharacter(int $characterId): User
 {
     return CharacterUser::query()->where('character_id', $characterId)->firstOrFail()->user;
-}
-
-/**
- * Grant $refreshToken exactly $scopes.
- *
- * @param  array<int, string>  $scopes
- */
-function updateRefreshTokenWithScopes(RefreshToken $refreshToken, array $scopes): RefreshToken
-{
-    $refreshToken->update(['scopes' => $scopes]);
-
-    return $refreshToken;
 }
 
 /* ----------------------------------------------------------------- slide-over assertions */

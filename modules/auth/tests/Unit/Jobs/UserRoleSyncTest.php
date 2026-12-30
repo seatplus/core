@@ -24,7 +24,7 @@ const REQUIRED_SCOPE = 'esi-mail.read_mail.v1';
 
 function roleOfType(RoleType $type, ?int $corporation_id = null): Role
 {
-    $role = Role::query()->create(['name' => faker()->unique()->uuid(), 'type' => $type]);
+    $role = Role::query()->create(['name' => fake()->unique()->uuid(), 'type' => $type]);
 
     if ($corporation_id !== null) {
         RoleMembership::create(['role_id' => $role->id, 'entity_type' => CorporationInfo::class, 'entity_id' => $corporation_id]);

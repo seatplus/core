@@ -20,7 +20,7 @@ it('dispatches killmail job', function () {
 });
 
 it('creates killmail', function () {
-    $killmailData = json_decode(file_get_contents('tests/Stubs/19c919549fb5b4359324fc7938b21f2965f1baf0.json'));
+    $killmailData = json_decode(file_get_contents(__DIR__.'/../Stubs/19c919549fb5b4359324fc7938b21f2965f1baf0.json'));
 
     $esi = Mockery::mock(EsiClient::class);
     mockEsiTransport($esi, makeEsiResult($killmailData));

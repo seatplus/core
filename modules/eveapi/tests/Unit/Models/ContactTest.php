@@ -87,8 +87,8 @@ test('contact has label', function () {
 
 it('has has affiliation relationship', function (string $contactType) {
     $affiliation = CharacterAffiliation::factory()->create([
-        'alliance_id' => faker()->numberBetween(99000000, 100000000),
-        'faction_id' => faker()->numberBetween(500000, 1000000),
+        'alliance_id' => fake()->numberBetween(99000000, 100000000),
+        'faction_id' => fake()->numberBetween(500000, 1000000),
     ]);
 
     $contactId = match ($contactType) {

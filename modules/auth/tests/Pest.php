@@ -1,6 +1,5 @@
 <?php
 
-use Faker\Factory;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Laravel\Socialite\Two\User as SocialiteUser;
@@ -24,8 +23,8 @@ use Spatie\Permission\PermissionRegistrar;
 */
 
 /** @link https://pestphp.com/docs/underlying-test-case */
-uses(TestCase::class)->in('Unit', 'Feature');
-uses(LazilyRefreshDatabase::class)->in('Unit', 'Feature');
+uses(TestCase::class)->in(__DIR__.'/Unit', __DIR__.'/Feature');
+uses(LazilyRefreshDatabase::class)->in(__DIR__.'/Unit', __DIR__.'/Feature');
 
 /*
 |--------------------------------------------------------------------------
@@ -87,9 +86,9 @@ function createSocialiteUser($character_id = null, array $scopes = ['esi-skills.
     // hands us an array here — mirror that shape.
     $socialiteUser->attributes = [
         'character_id' => $character_id ?? $refresh_token->character_id,
-        'character_owner_hash' => faker()->sha256,
+        'character_owner_hash' => fake()->sha256,
     ];
-    $socialiteUser->token = faker()->sha256;
+    $socialiteUser->token = fake()->sha256;
     $socialiteUser->refreshToken = $refresh_token->refresh_token;
     $socialiteUser->expiresIn = 12 * 60; // let's just say 12 minutes
     $socialiteUser->user = [
@@ -99,14 +98,9 @@ function createSocialiteUser($character_id = null, array $scopes = ['esi-skills.
     return $socialiteUser;
 }
 
-function faker()
-{
-    return Factory::create();
-}
-
 function createEveUser(?int $character_id = null, ?string $character_owner_hash = null): EveUser
 {
-    $faker = faker();
+    $faker = fake();
 
     return new EveUser(
         character_id: $character_id ?? $faker->numberBetween(90000000, 98000000),
