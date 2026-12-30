@@ -2,6 +2,9 @@
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
+use Seatplus\Eveapi\Models\Contracts\ContractItem;
+use Seatplus\Eveapi\Models\Universe\Group;
+use Seatplus\Eveapi\Models\Universe\Type;
 
 require_once __DIR__.'/helpers.php';
 
@@ -106,4 +109,27 @@ it('renders a contracts list for every character the user owns', function (strin
     $page->assertPresent("#contracts-body-{$secondCharacter->character_id}");
 
     snap($page, "character-contracts-multiple-characters-{$device}");
+})->with(['desktop', 'iphone']);
+
+it('lists the included and the requested items of a contract', function (string $device) {
+    $character = actingAsCharacter();
+    $contract = makeCharacterContracts($character, 1)->first();
+
+    foreach (['Given Item' => true, 'Wanted Item' => false] as $name => $isIncluded) {
+        ContractItem::factory()->create([
+            'contract_id' => $contract->contract_id,
+            'type_id' => Type::factory()->state(['group_id' => Group::factory(), 'name' => $name]),
+            'is_included' => $isIncluded,
+        ]);
+    }
+
+    $page = deviceVisit($device, '/character/contracts');
+    $page->waitForText('Character Contracts');
+    $page->assertPresent("#contracts-body-{$character->character_id} a[href*='/contract/']");
+    $page->script("document.querySelector('#contracts-body-{$character->character_id} a[href*=\"/contract/\"]').click()");
+    $page->waitForText('Contract Details');
+
+    $page->assertScript('/Requested Items\\s+Wanted Item[^]*Included Items\\s+Given Item/.test(document.querySelector("[role=dialog]")?.innerText.replace(/\\n\\d+\\n/g, "\\n"))');
+    $page->assertNoSmoke();
+    snap($page, "character-contracts-items-{$device}");
 })->with(['desktop', 'iphone']);
