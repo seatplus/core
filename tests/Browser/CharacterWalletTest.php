@@ -212,3 +212,26 @@ it('aligns the first header button with the page title on a phone', function () 
 
     expect(abs($offset))->toBeLessThanOrEqual(1);
 });
+
+it('never cuts off the digits of a large amount', function (int $width) {
+    $character = actingAsCharacter();
+
+    WalletJournal::factory()->create([
+        'wallet_journable_id' => $character->character_id,
+        'wallet_journable_type' => CharacterInfo::class,
+        'amount' => 123456789012.34,
+        'balance' => 987654321098.76,
+    ]);
+    WalletTransaction::factory()->create([
+        'wallet_transactionable_id' => $character->character_id,
+        'wallet_transactionable_type' => CharacterInfo::class,
+        'unit_price' => 123456789012.34,
+        'quantity' => 1,
+    ]);
+
+    $page = visit('/character/wallets')->resize($width, 900);
+    $cells = "[...document.querySelectorAll('[id$=\"-body-{$character->character_id}\"] > li > .tabular-nums')]";
+    waitUntil($page, "{$cells}.length === 3");
+
+    expect($page->script("{$cells}.filter((cell) => cell.scrollWidth > cell.clientWidth).map((cell) => cell.innerText)"))->toBe([]);
+})->with(['phone' => 375, 'tablet with sidebar' => 768]);

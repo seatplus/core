@@ -13,7 +13,7 @@
       <span class="sr-only">Brought or Sold</span>
       {{ entry.is_buy ? 'Bought' : 'Sold' }}
     </div>
-    <div class="px-6 py-4 sm:py-1 self-center truncate col-span-1 sm:col-span-5">
+    <div class="px-6 sm:px-3 py-4 sm:py-1 self-center truncate col-span-1 sm:col-span-5">
       <label class="block text-sm text-content-muted sm:hidden">
         Type
       </label>
@@ -28,8 +28,8 @@
             tailwind_class="h-12 w-12 rounded-full"
           />
         </div>
-        <div class="ml-4">
-          <h3 class="leading-6 font-medium text-content">
+        <div class="ml-4 min-w-0">
+          <h3 class="leading-6 font-medium text-content truncate">
             {{ entry.type.name }}
           </h3>
           <p
@@ -41,7 +41,7 @@
         </div>
       </div>
     </div>
-    <div class="px-6 sm:px-3 py-4 sm:py-1 self-center truncate col-span-1 sm:col-span-2 text-right font-medium tabular-nums text-content">
+    <div class="px-3 py-4 sm:py-1 self-center wrap-anywhere col-span-1 sm:col-span-2 text-right font-medium tabular-nums text-content">
       <label class="block text-sm text-content-muted sm:hidden">
         Total
       </label>

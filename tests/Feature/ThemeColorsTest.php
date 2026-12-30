@@ -10,7 +10,9 @@ const FIXED_COLOR_PATTERN = <<<'REGEX'
     -(?:white|black|(?:slate|gray|zinc|neutral|stone|mauve|olive|mist|taupe|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)(?:-\d+)?)
     (?:/(?:[\d.]+|\[[^\]\s]+\]|\([^)\s]+\)))?
     !?
-    (?![\w-])~x
+    (?![\w-])
+    |-\[(?:\#[\da-f]{3,8}|(?:rgb|hsl|oklch|oklab)a?\()[^\]\s]*\]
+    |--color-(?:white|black|(?:slate|gray|zinc|neutral|stone|mauve|olive|mist|taupe|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d+)~x
     REGEX;
 
 // Pages that still wait for the semantic colours. This list may only shrink.
@@ -226,6 +228,15 @@ it('detects a fixed colour', function (string $class) {
     'trailing important' => 'hover:text-gray-500!',
 ]);
 
+it('detects a fixed colour outside the palette classes', function (string $code, string $color) {
+    expect(fixedColors($code))->toBe(["1: {$color}"]);
+})->with([
+    'hex' => ['bg-[#fff]', '-[#fff]'],
+    'function' => ['text-[rgb(0,0,0)]', '-[rgb(0,0,0)]'],
+    'palette variable' => ['bg-(--color-gray-100)', '--color-gray-100'],
+    'palette variable in a script' => ["'var(--color-white)'", '--color-white'],
+]);
+
 it('detects fixed colours in bindings and scripts', function () {
     expect(fixedColors("<p :class=\"[isOpen ? 'text-white' : 'hover:bg-gray-50', {'ring-blue': isOpen}]\" />\nconst color = `bg-red-500`;"))
         ->toBe(['1: text-white', '1: hover:bg-gray-50', '1: ring-blue', '2: bg-red-500']);
@@ -239,7 +250,6 @@ it('accepts everything else', function (string $class) {
     'text-sm', 'border-t', 'ring-2', 'shadow-xs', 'outline-hidden', 'text-current', 'bg-transparent',
     'token that starts like a palette' => 'bg-white-label',
     'CSS variable' => '--bg-white',
-    'custom property of the palette' => 'var(--color-gray-100)',
     'whitespace utility' => 'whitespace-nowrap',
 ]);
 

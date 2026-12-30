@@ -15,13 +15,13 @@
       </label>
       {{ getTranslation(entry) }}
     </div>
-    <div class="px-6 sm:px-3 py-4 sm:py-1 self-center truncate sm:col-span-3 text-right font-medium tabular-nums text-content">
+    <div class="px-3 py-4 sm:py-1 self-center wrap-anywhere sm:col-span-3 text-right font-medium tabular-nums text-content">
       <label class="block text-sm text-content-muted sm:hidden">
         Amount
       </label>
       {{ entry.amount ? entry.amount.toLocaleString() : '' }}
     </div>
-    <div class="px-6 sm:px-3 py-4 sm:py-1 self-center truncate sm:col-span-3 text-right font-medium tabular-nums text-content">
+    <div class="px-3 py-4 sm:py-1 self-center wrap-anywhere sm:col-span-3 text-right font-medium tabular-nums text-content">
       <label class="block text-sm text-content-muted sm:hidden">
         Balance
       </label>
