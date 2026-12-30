@@ -9,8 +9,6 @@ export default [
             globals: {
                 ...globals.browser,
                 _: "readonly",
-                route: "readonly",
-                axios: "readonly",
             },
         }},
     pluginJs.configs.recommended,
