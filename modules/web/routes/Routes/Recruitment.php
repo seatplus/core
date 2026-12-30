@@ -58,6 +58,8 @@ Route::controller(ApplicationsController::class)->group(function () {
         ->group(function () {
             Route::get('/application/{application_id}', 'getApplication')->name('get.application');
             Route::get('/application/{application_id}/assets/location/{location_id}', 'location')->name('get.application.location');
+            Route::get('/application/{application_id}/assets/item/{item_id}', 'item')->name('get.application.item');
+            Route::get('/application/{application_id}/contracts/{contract_id}', 'contract')->name('get.application.contract');
             Route::post('/application/{application_id}', 'reviewApplication')->name('review.application');
             Route::put('/application/{application_id}', 'addComment')->name('comment.application');
         });

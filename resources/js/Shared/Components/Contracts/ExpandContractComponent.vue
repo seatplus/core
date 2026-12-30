@@ -1,13 +1,16 @@
 <template>
-  <a
+  <component
+    :is="inspectionUrls ? 'button' : 'a'"
     v-if="contract.items > 0"
-    :href="url"
+    :type="inspectionUrls ? 'button' : undefined"
+    :href="inspectionUrls ? undefined : url"
     @click.stop.prevent="open()"
   >
     <ArrowsPointingOutIcon
       class="shrink-0 h-5 w-5 text-gray-500 cursor-pointer hover:text-gray-400"
     />
-  </a>
+    <span class="sr-only">Open contract</span>
+  </component>
   <teleport to="#destination">
     <WithDismissButtonModal
       v-model="openModal"
@@ -29,7 +32,7 @@
 </template>
 <script setup>
 import {ArrowsPointingOutIcon} from "@heroicons/vue/20/solid";
-import {ref} from "vue";
+import {inject, ref} from "vue";
 import WithDismissButtonModal from "@/Shared/Modals/WithDismissButtonModal.vue";
 import {DialogTitle} from "@headlessui/vue";
 import ContractDetailsComponent from "./ContractDetailsComponent.vue";
@@ -50,7 +53,9 @@ const props = defineProps({
 const openModal = ref(false)
 const contractDetails = ref()
 
-const url = getContractDetails.url({character_id: props.characterId, contract_id: props.contract.contract_id})
+const inspectionUrls = inject('inspectionUrls', null)
+const url = inspectionUrls?.contract(props.contract.contract_id)
+    ?? getContractDetails.url({character_id: props.characterId, contract_id: props.contract.contract_id})
 
 const fetchDetails = async () => {
     const details = await getJson(url, {'X-Modal': true})

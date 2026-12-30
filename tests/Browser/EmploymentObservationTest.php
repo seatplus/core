@@ -78,3 +78,18 @@ it('observation — the assets of a member are not those of the director', funct
     $page->assertNoSmoke();
     snap($page, "observation-inspect-assets-{$device}");
 })->with(['desktop', 'iphone']);
+
+it('observation — a director opens the containers and contracts of a member', function (string $device) {
+    $character = actingAsCharacter();
+    makeObserverOfCorporation($character);
+    seedObservableCorporation($character);
+    $user = makeOnboardedUser('Jane Member');
+    $memberCharacter = $user->characters()->firstOrFail();
+    CharacterAffiliation::query()
+        ->where('character_id', $memberCharacter->character_id)
+        ->update(['corporation_id' => $character->corporation_id]);
+    makeInspectableDetails($memberCharacter, Location::factory()->for(Station::factory(), 'locatable')->create()->location_id);
+    cache()->flush();
+
+    assertInspectableDetailsOpen($device, "/employment/{$character->corporation_id}/member/{$user->getKey()}", 'observation-details');
+})->with(['desktop', 'iphone']);

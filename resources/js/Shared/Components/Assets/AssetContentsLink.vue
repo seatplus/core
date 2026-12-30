@@ -3,16 +3,19 @@
        shareable character.item deep link that renders the full ItemDetails page on direct visit.
        With a slot it wraps that content (e.g. the compact row); without one it renders a
        stretched-link overlay that fills the nearest positioned ancestor, so the whole row is
-       clickable without nesting a block element inside the anchor. -->
-  <a
-    :href="itemUrl"
+       clickable without nesting a block element inside the anchor. An inspected character has no
+       such page, so there it is a button. -->
+  <component
+    :is="inspectionUrls ? 'button' : 'a'"
+    :type="inspectionUrls ? 'button' : undefined"
+    :href="inspectionUrls ? undefined : itemUrl"
     :class="$slots.default ? undefined : 'absolute inset-0 z-10 focus:outline-hidden'"
     @click.stop.prevent="open"
   >
     <slot>
       <span class="sr-only">Open contents</span>
     </slot>
-  </a>
+  </component>
   <teleport to="#destination">
     <WithDismissButtonModal
       v-model="openModal"
@@ -42,7 +45,7 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { inject, ref } from "vue";
 import { DialogTitle } from "@headlessui/vue";
 import WithDismissButtonModal from "@/Shared/Modals/WithDismissButtonModal.vue";
 import ItemList from "./ItemList.vue";
@@ -66,7 +69,9 @@ const props = defineProps({
 const openModal = ref(false)
 const contents = ref([])
 
-const itemUrl = itemAction.url({ character_id: props.characterId, item_id: props.itemId })
+const inspectionUrls = inject("inspectionUrls", null)
+const itemUrl = inspectionUrls?.item(props.itemId)
+    ?? itemAction.url({ character_id: props.characterId, item_id: props.itemId })
 
 const open = async () => {
     if (! contents.value.length) {

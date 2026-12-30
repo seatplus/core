@@ -18,6 +18,7 @@ use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Character\CharacterRole;
 use Seatplus\Eveapi\Models\Contacts\Contact;
 use Seatplus\Eveapi\Models\Contracts\Contract;
+use Seatplus\Eveapi\Models\Contracts\ContractItem;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 use Seatplus\Eveapi\Models\Corporation\CorporationMemberTracking;
 use Seatplus\Eveapi\Models\Recruitment\ApplicationLogs;
@@ -647,4 +648,46 @@ function assertAssetsScript($page, string $condition): void
 function assetTextVisible($page, string $text): void
 {
     assertAssetsScript($page, "document.body.innerText.includes('".addslashes($text)."')");
+}
+
+/** A container in a container and a contract with an item, for the inspection tabs. */
+function makeInspectableDetails(CharacterInfo $character, int $locationId): void
+{
+    $outer = makeCharacterAsset($character, $locationId, $locationId, ['name' => 'Outer Container']);
+    $inner = makeCharacterAsset($character, $outer->item_id, $locationId, ['name' => 'Inner Container']);
+    makeCharacterAsset($character, $inner->item_id, $locationId, ['name' => 'Hidden Treasure']);
+
+    ContractItem::factory()->create([
+        'contract_id' => makeCharacterContracts($character, 1)->first()->contract_id,
+        'type_id' => Type::factory()->state(['group_id' => Group::factory(), 'name' => 'Contract Item']),
+        'is_included' => true,
+    ]);
+}
+
+/** Opens what makeInspectableDetails() creates on the inspection page at $url. */
+function assertInspectableDetailsOpen(string $device, string $url, string $screenshot): void
+{
+    $openTab = function (string $tab) use ($device, $url) {
+        $page = deviceVisit($device, $url);
+        $page->waitForText('Jane');
+        $device === 'iphone' ? $page->select('#tabs', $tab) : $page->click('[data-tab="'.$tab.'"]');
+
+        return $page;
+    };
+
+    $page = $openTab('Assets');
+    assetTextVisible($page, 'Outer Container');
+    $page->script("document.querySelector('#assets-body li button').click()");
+    $page->waitForText('Inner Container');
+    $page->script("document.querySelector('[role=dialog] button.absolute').click()");
+    $page->waitForText('Hidden Treasure');
+    snap($page, "{$screenshot}-container-{$device}");
+    $page->assertNoSmoke();
+
+    $page = $openTab('Contracts');
+    $page->assertScript("document.querySelector('[id^=contracts-body-] button') !== null");
+    $page->script("document.querySelector('[id^=contracts-body-] button').click()");
+    $page->waitForText('Contract Item');
+    snap($page, "{$screenshot}-contract-{$device}");
+    $page->assertNoSmoke();
 }

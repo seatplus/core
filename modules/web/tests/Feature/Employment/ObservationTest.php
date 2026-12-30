@@ -146,6 +146,57 @@ describe('a director who observes a corporation', function () {
             ->assertNotFound();
     });
 
+    describe('and opens the details of a member', function () {
+        beforeEach(function () {
+            $this->member = $this->other_user->characters->first();
+            CharacterAffiliation::query()
+                ->where('character_id', $this->member->character_id)
+                ->update(['corporation_id' => $this->corporation_id]);
+
+            $this->elsewhere = CharacterUser::factory()->make();
+            $this->other_user->characterUsers()->save($this->elsewhere);
+
+            [$this->container, $this->contract, $this->foreignContainer, $this->foreignContract] = collect([$this->member->character_id, $this->elsewhere->character_id])
+                ->flatMap(function (int $character_id): array {
+                    $container = Asset::factory()->create(['assetable_id' => $character_id, 'assetable_type' => CharacterInfo::class]);
+                    Asset::factory()->create(['assetable_id' => $character_id, 'assetable_type' => CharacterInfo::class, 'location_id' => $container->item_id]);
+                    $contract = Contract::factory()->create();
+                    CharacterInfo::findOrFail($character_id)->contracts()->attach($contract->contract_id);
+
+                    return [$container, $contract];
+                })->all();
+
+            $this->open = fn (string $route, array $parameters, ?int $corporation_id = null) => $this->actingAs($this->test_user)
+                ->getJson(route($route, [
+                    'corporation_id' => $corporation_id ?? $this->corporation_id,
+                    'user' => $this->other_user->getKey(),
+                    ...$parameters,
+                ]));
+        });
+
+        it('gets the content of a container and the contract', function () {
+            ($this->open)('employment.observe.member.item', ['item_id' => $this->container->item_id])
+                ->assertOk()
+                ->assertJsonPath('*.item_id', [$this->container->item_id])
+                ->assertJsonCount(1, '0.content');
+            ($this->open)('employment.observe.member.contract', ['contract_id' => $this->contract->contract_id])
+                ->assertOk()
+                ->assertJsonPath('*.contract_id', [$this->contract->contract_id]);
+        });
+
+        it('gets nothing of a character in another corporation', function () {
+            ($this->open)('employment.observe.member.item', ['item_id' => $this->foreignContainer->item_id])->assertOk()->assertExactJson([]);
+            ($this->open)('employment.observe.member.contract', ['contract_id' => $this->foreignContract->contract_id])->assertOk()->assertExactJson([]);
+        });
+
+        it('gets nothing for a corporation the viewer may not observe', function () {
+            $corporation_id = CharacterInfo::findOrFail($this->elsewhere->character_id)->corporation->corporation_id;
+
+            ($this->open)('employment.observe.member.item', ['item_id' => $this->foreignContainer->item_id], $corporation_id)->assertForbidden();
+            ($this->open)('employment.observe.member.contract', ['contract_id' => $this->foreignContract->contract_id], $corporation_id)->assertForbidden();
+        });
+    });
+
     describe('and opens a location of a member', function () {
         beforeEach(function () {
             $this->member = $this->other_user->characters->first();

@@ -7,6 +7,7 @@ use Seatplus\Eveapi\Models\Alliance\AllianceInfo;
 use Seatplus\Eveapi\Models\Application;
 use Seatplus\Eveapi\Models\Assets\Asset;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
+use Seatplus\Eveapi\Models\Contracts\Contract;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 use Seatplus\Web\Models\Recruitment\Enlistment;
 use Seatplus\Web\Services\Recruitment\ApplicationGroupService;
@@ -425,6 +426,63 @@ describe('the items of a location', function () {
 
         ($this->getItems)($application)->assertForbidden();
     })->with(['accepted', 'rejected']);
+});
+
+describe('the details of a container and a contract', function () {
+    beforeEach(function () {
+        $this->recruiter = recruiterForTheirOwnCorporation($this, $this->superuser);
+        $this->application = Application::factory()->create([
+            'corporation_id' => $this->recruiter->characters->first()->corporation->corporation_id,
+            'applicationable_type' => User::class,
+            'applicationable_id' => $this->secondary_user->getKey(),
+            'status' => 'open',
+        ]);
+
+        $this->containerOf = function (CharacterInfo $character): Asset {
+            $container = Asset::factory()->create(['assetable_id' => $character->character_id]);
+            Asset::factory()->create(['assetable_id' => $character->character_id, 'location_id' => $container->item_id]);
+
+            return $container;
+        };
+        $this->contractOf = function (CharacterInfo $character): Contract {
+            $contract = Contract::factory()->create();
+            $character->contracts()->attach($contract->contract_id);
+
+            return $contract;
+        };
+        $this->open = fn (string $route, array $parameters) => $this->actingAs($this->recruiter)
+            ->getJson(route($route, ['application_id' => $this->application->id, ...$parameters]));
+    });
+
+    test('are shown for the applicant', function () {
+        $container = ($this->containerOf)($this->secondary_character);
+        $contract = ($this->contractOf)($this->secondary_character);
+
+        ($this->open)('get.application.item', ['item_id' => $container->item_id])
+            ->assertOk()
+            ->assertJsonPath('*.item_id', [$container->item_id])
+            ->assertJsonCount(1, '0.content');
+        ($this->open)('get.application.contract', ['contract_id' => $contract->contract_id])
+            ->assertOk()
+            ->assertJsonPath('*.contract_id', [$contract->contract_id]);
+    });
+
+    test('are empty for a character who did not apply', function () {
+        $container = ($this->containerOf)($this->test_character);
+        $contract = ($this->contractOf)($this->test_character);
+
+        ($this->open)('get.application.item', ['item_id' => $container->item_id])->assertOk()->assertExactJson([]);
+        ($this->open)('get.application.contract', ['contract_id' => $contract->contract_id])->assertOk()->assertExactJson([]);
+    });
+
+    test('are forbidden once the application is decided', function () {
+        $container = ($this->containerOf)($this->secondary_character);
+        $contract = ($this->contractOf)($this->secondary_character);
+        $this->application->update(['status' => 'rejected']);
+
+        ($this->open)('get.application.item', ['item_id' => $container->item_id])->assertForbidden();
+        ($this->open)('get.application.contract', ['contract_id' => $contract->contract_id])->assertForbidden();
+    });
 });
 
 // Helpers

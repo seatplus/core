@@ -164,7 +164,7 @@
 </template>
 
 <script setup>
-import { computed, reactive } from "vue";
+import { computed, provide, reactive } from "vue";
 import {router} from "@inertiajs/vue3";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
 import HeaderButton from "@/Shared/Layout/HeaderButton.vue";
@@ -172,7 +172,7 @@ import TabComponent from "@/Shared/Components/CharacterInspection/TabComponent.v
 import {IdentificationIcon} from '@heroicons/vue/24/outline'
 import UpdateCharacterComponent from "@/Shared/Components/CharacterInspection/UpdateCharacterComponent.vue";
 import ImpersonateRecruit from "@/actions/Seatplus/Web/Http/Controllers/Recruitment/ImpersonateRecruit";
-import { location, reviewApplication } from "@/actions/Seatplus/Web/Http/Controllers/Recruitment/ApplicationsController";
+import { contract, item, location, reviewApplication } from "@/actions/Seatplus/Web/Http/Controllers/Recruitment/ApplicationsController";
 
 const props = defineProps({
     recruit: {
@@ -201,6 +201,11 @@ const form = reactive({
 const characters = computed(() => _.map(props.recruit.characters, (character) => character.name).join(', '))
 
 const canImpersonate = computed(() => props.recruit.id && props.application.status === 'open')
+
+provide("inspectionUrls", {
+    item: (item_id) => item.url({ application_id: props.application.id, item_id }),
+    contract: (contract_id) => contract.url({ application_id: props.application.id, contract_id }),
+})
 
 function locationUrl(location_id, options) {
     return location.url({ application_id: props.application.id, location_id }, options)
