@@ -7,7 +7,6 @@ Where the two disagree, this part wins. The block is wrong on these points:
 
 - Tests are Pest 5, not PHPUnit classes. Never convert them.
 - Tailwind is v4.
-- The server runs Inertia v3, but the installed `@inertiajs/vue3` is v2, so there is no `useHttp`.
 
 ## What this project is
 
@@ -44,7 +43,7 @@ constraint in both places (`vendor/bin/monorepo-builder validate` compares them)
 ## Workflow
 
 - Follow [CONTRIBUTING.md](CONTRIBUTING.md) for commits, PRs, migrations and post-upgrade tasks. Never commit to `main` directly.
-- CI (`.github/workflows/ci.yml`) calls the composer scripts and `scripts/test.sh`, so a check that passes locally is the check CI runs. The job `ci` fails unless every other check passed. Pull requests that do not target `main` skip the image and split jobs if they change nothing that affects them.
+- CI (`.github/workflows/ci.yml`) calls the same composer scripts and Pest commands, so a check that passes locally is the check CI runs. The job `ci` fails unless every other check passed. Pull requests that do not target `main` skip the image and split jobs if they change nothing that affects them.
 - Activate the matching skill in `.claude/skills/` and use Boost `search-docs` before changing code.
 
 ## Code
@@ -66,9 +65,11 @@ constraint in both places (`vendor/bin/monorepo-builder validate` compares them)
 
 ```bash
 composer test                             # lint, types, type coverage, rector, all suites
-scripts/test.sh suite auth                # one suite: web, auth, eveapi or core
-scripts/test.sh suite auth --filter "x"   # one test
-scripts/test.sh lines auth                # 100% line coverage of auth or eveapi, needs pcov or Xdebug
+vendor/bin/pest --testsuite=auth          # one suite: web, auth, eveapi or core (the default)
+vendor/bin/pest --testsuite=auth --filter "x"   # one test, a file path works too
+vendor/bin/pest --testsuite=auth --parallel --processes=4   # as composer and CI run it; every process gets its own database
+vendor/bin/pest --testsuite=auth --profile      # the ten slowest tests; --dirty, --retry and --bail work too
+composer test:coverage                    # 100% line coverage of auth and eveapi, needs pcov or Xdebug
 composer browser                          # browser tests, need `npm run build` first
 composer test:plugin                      # example plugin in a throwaway copy, see docs/plugins.md
 composer lint                             # fix the code style
@@ -80,8 +81,9 @@ php artisan wayfinder:generate            # after route changes, and before `npm
 - Run the changed test first, then the suite of the module.
 - PHPStan, Pint, Rector and 100% type coverage must stay green; auth and eveapi also need 100% line coverage.
 - The suites need PostgreSQL (`seatplus`/`secret` at 127.0.0.1:5432) and Redis (127.0.0.1:6379).
-- `LazilyRefreshDatabase` runs `migrate:fresh`, so `TestDatabaseGuard` aborts unless the database name ends in `_test`. Never bypass it. `scripts/test.sh` derives `<DB_DATABASE>_<module>_test`, or `<DB_DATABASE>_test` for core.
-- Each module has its own `phpunit.xml`, Testbench `TestCase` and helpers in `tests/Pest.php`. The helper names clash, so the suites cannot run in one process.
+- `LazilyRefreshDatabase` runs `migrate:fresh`, so `TestDatabaseGuard` aborts unless the database name ends in `_test`. Never bypass it. `tests/TestEnvironment.php` derives `<DB_DATABASE>_test`. To run two suites of a worktree at once, set `DB_DATABASE` for each, e.g. to `<DB_DATABASE>_web_test`.
+- Each module has its own Testbench `TestCase` and helpers in `tests/Pest.php`. The root `tests/Pest.php` loads all of them, so a helper name must be unique. The `phpunit.xml` of a module serves its published package and the coverage gate.
+- Run one suite per process: Laravel migrates only once per process, and every module has its own tables.
 - Queues are faked: assert that jobs are dispatched, don't execute them.
 - Fake boundaries (`Bus::fake()`, `Http::fake()`, `$this->mock()`), never with Mockery `overload:`. It replaces the class for every later test in the process, and `@runInSeparateProcess` has no effect on Pest closures.
 
@@ -119,9 +121,9 @@ All security and permission logic lives here. When behaviour is unclear, `module
 
 - Limit queries to what the user may see with `GetAffiliatedIds` (`constrainToAffiliated()`, …). It composes subqueries; don't load the ids into PHP.
 - Inject `EsiClient` into services; never resolve it from the container (guarded by `EsiClientInjectionTest`).
-- Import URLs from Wayfinder (`@/actions/…`, `@/routes/…`). The files are generated and gitignored. Ziggy and axios are gone; use `resources/js/Functions/http.js` for the few JSON endpoints.
+- Import URLs from Wayfinder (`@/actions/…`, `@/routes/…`). The files are generated and gitignored. Ziggy and axios are gone; use `useHttp` for the few JSON endpoints, and never call it inside `watchEffect`, which would track its state.
 - Long lists use `<InfiniteScroll>` with `Inertia::scroll(fn () => …->paginate(pageName: …))`, one prop and `pageName` per entity.
-- Deferred props need a loading state.
+- Deferred props need a loading state. Lists that a page renders once per character or corporation load after it: `DeferredScrollProp` in PHP, `DeferredContent.vue` around the list.
 - `app.js` sets the default layout only when `layout === undefined`. A page opts out with `layout: null`.
 - **Recruitment:** an `Enlistment` opens a corporation for applications and holds its watchlist (systems, regions, types, groups, categories) and review rounds. An `Application` belongs to a `User` (whole account) or a `CharacterInfo`. Recruiters can impersonate only the user of an open account-wide application.
 - **Member compliance** needs the permission `view member compliance` or the in-game `Director` role; `member compliance: review user` opens the characters of a single user.

@@ -209,7 +209,7 @@ class ApplicationsController extends Controller
         return back()->with('success', 'comment created');
     }
 
-    public function dispatchBatchUpdate(int $character_id): \Illuminate\Http\Response
+    public function dispatchBatchUpdate(int $character_id): JsonResponse
     {
         $refresh_token = RefreshToken::find($character_id);
 
@@ -217,7 +217,7 @@ class ApplicationsController extends Controller
 
         UpdateCharacter::dispatchAfterResponse($refresh_token)->onQueue('high');
 
-        return response('success');
+        return response()->json();
     }
 
     public function getBatchUpdate(int $character_id): string

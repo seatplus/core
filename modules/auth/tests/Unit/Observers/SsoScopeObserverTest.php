@@ -25,7 +25,7 @@ it('flushes cache after updated', function () {
     Cache::spy();
 
     $ssoScopes = SsoScopes::first();
-    $ssoScopes->morphable_id = faker()->randomNumber(5);
+    $ssoScopes->morphable_id = fake()->randomNumber(5);
     $ssoScopes->save();
 
     Cache::shouldHaveReceived('forget')

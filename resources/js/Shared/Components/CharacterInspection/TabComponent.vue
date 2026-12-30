@@ -69,14 +69,16 @@
       v-if="isActive('Contacts')"
       class="space-y-4"
     >
-      <CharacterContactsComponent
-        v-for="character in recruit.characters"
-        :key="'character.contact:' + character.character_id"
-        :character="character"
-        :contacts="contactsFor(character.character_id)"
-        :corporation_id="targetCorporation.corporation_id"
-        :alliance_id="targetCorporation.alliance_id"
-      />
+      <DeferredContent data="contacts">
+        <CharacterContactsComponent
+          v-for="character in recruit.characters"
+          :key="'character.contact:' + character.character_id"
+          :character="character"
+          :contacts="contactsFor(character.character_id)"
+          :corporation_id="targetCorporation.corporation_id"
+          :alliance_id="targetCorporation.alliance_id"
+        />
+      </DeferredContent>
     </div>
     <div
       v-if="isActive('Corporation History')"
@@ -92,13 +94,15 @@
       v-if="isActive('Skills')"
       class="space-y-4"
     >
-      <SkillsComponent
-        v-for="character in recruit.characters"
-        :key="'character.skills:' + character.character_id"
-        :character-id="character.character_id"
-        :skills="skillsFor(character.character_id)"
-        :skill-queue="skillQueueFor(character.character_id)"
-      />
+      <DeferredContent :data="['skills', 'skillQueue']">
+        <SkillsComponent
+          v-for="character in recruit.characters"
+          :key="'character.skills:' + character.character_id"
+          :character-id="character.character_id"
+          :skills="skillsFor(character.character_id)"
+          :skill-queue="skillQueueFor(character.character_id)"
+        />
+      </DeferredContent>
     </div>
     <div
       v-if="isActive('Mails')"
@@ -111,6 +115,7 @@
 </template>
 
 <script setup>
+import DeferredContent from "@/Shared/Components/DeferredContent.vue";
 import { computed, ref } from "vue";
 import { usePage } from "@inertiajs/vue3";
 import CorporationHistoryComponent from "@/Shared/Components/Character/CorporationHistoryComponent.vue";

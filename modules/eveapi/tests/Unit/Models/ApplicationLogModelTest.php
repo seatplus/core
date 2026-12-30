@@ -9,8 +9,8 @@ it('has causer morph relationshio', function () {
     $log = $application->logEntries()->create([
         'causer_type' => CharacterInfo::class,
         'causer_id' => test()->test_character->character_id,
-        'type' => faker()->randomElement(['decision', 'comment']),
-        'comment' => faker()->text,
+        'type' => fake()->randomElement(['decision', 'comment']),
+        'comment' => fake()->text,
     ]);
 
     expect($log)->causer->toBeInstanceOf(CharacterInfo::class)

@@ -39,10 +39,6 @@ parameters:
         # The return type rule reports it too, but it belongs to level 6.
         -
             identifier: missingType.iterableValue
-        # Larastan does not know that spy() replaces the facade.
-        -
-            identifier: staticMethod.notFound
-            message: '#::shouldHaveReceived\(\)\.$#'
         # An assertion on a declared type still checks the value at runtime.
         -
             identifier: pest.expectation.redundant

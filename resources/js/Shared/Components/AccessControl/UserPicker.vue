@@ -47,13 +47,14 @@
 <script setup>
 import { ref } from "vue";
 import EveImage from "@/Shared/EveImage.vue";
-import { getJson } from "@/Functions/http";
+import { useHttp } from "@inertiajs/vue3";
 import { useTranslations } from "@/composables/useTranslations";
 import ListUserController from "@/actions/Seatplus/Web/Http/Controllers/AccessControl/ListUserController";
 
 const emit = defineEmits(["select"]);
 const { trans } = useTranslations();
 
+const http = useHttp({});
 const query = ref("");
 const results = ref([]);
 let timer = null;
@@ -73,7 +74,7 @@ const search = () => {
             results.value = [];
             return;
         }
-        const response = await getJson(ListUserController.url({ query: { name: query.value.trim() } }));
+        const response = await http.get(ListUserController.url({ query: { name: query.value.trim() } }));
         results.value = response?.data ?? [];
     }, 300);
 };

@@ -39,7 +39,7 @@ it('affiliates member-compliance ids for extended scope', function () {
 
     // create role with affiliation and permission via HTTP
     createRoleViaHttp($this, $this->superuser,
-        roleName: faker()->name(),
+        roleName: fake()->name(),
         affiliations: [
             [
                 'entity_id' => $first_character->character_id,

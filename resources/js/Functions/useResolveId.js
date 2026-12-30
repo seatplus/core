@@ -1,11 +1,11 @@
 import {ref} from "vue";
-import { resolveEntity } from "@/Functions/resolveEntity";
+import { useResolveEntity } from "@/Functions/useResolveEntity";
 
 export function useResolveId(id) {
 
     let result = ref()
 
-    resolveEntity(id).then((data) => result.value = data)
+    useResolveEntity()(id).then((data) => result.value = data)
 
     return result
 }

@@ -18,7 +18,7 @@ it('redirects back with error message on login failure', function () {
 
     $socialite_user->attributes = [
         'character_id' => '1', // EVE SSO provider returns this as a string
-        'character_owner_hash' => faker()->sha256,
+        'character_owner_hash' => fake()->sha256,
     ];
     $socialite_user->token = 'token';
     $socialite_user->refreshToken = 'refreshToken';
@@ -60,7 +60,7 @@ it('redirects back if different character id is provided', function () {
 
     $socialite_user->attributes = [
         'character_id' => '1', // EVE SSO provider returns this as a string
-        'character_owner_hash' => faker()->sha256,
+        'character_owner_hash' => fake()->sha256,
     ];
     $socialite_user->token = 'token';
     $socialite_user->refreshToken = 'refreshToken';
@@ -108,7 +108,7 @@ it('sets the stored return url as the intended url on a fresh login', function (
 
     $socialite_user->attributes = [
         'character_id' => '1', // EVE SSO provider returns this as a string
-        'character_owner_hash' => faker()->sha256,
+        'character_owner_hash' => fake()->sha256,
     ];
     $socialite_user->token = 'token';
     $socialite_user->refreshToken = 'refreshToken';

@@ -108,7 +108,18 @@
         "test:types": "phpstan analyse --memory-limit=2G",
         "test:type-coverage": "pest --type-coverage --min=100",
         "test:rector": "rector process --dry-run",
-        "test:suites": "scripts/test.sh suite all",
+        "test:suites": [
+            "Composer\\Config::disableProcessTimeout",
+            "pest --testsuite=core --parallel --processes=4",
+            "pest --testsuite=eveapi --parallel --processes=4",
+            "pest --testsuite=auth --parallel --processes=4",
+            "pest --testsuite=web --parallel --processes=4"
+        ],
+        "test:coverage": [
+            "Composer\\Config::disableProcessTimeout",
+            "pest -c modules/eveapi/phpunit.xml --coverage --min=100 --parallel --processes=4 --passthru-php='-d pcov.directory=.'",
+            "pest -c modules/auth/phpunit.xml --coverage --min=100 --parallel --processes=4 --passthru-php='-d pcov.directory=.'"
+        ],
         "test": [
             "Composer\\Config::disableProcessTimeout",
             "@test:lint",
@@ -123,11 +134,11 @@
         ],
         "browser": [
             "Composer\\Config::disableProcessTimeout",
-            "scripts/test.sh suite core tests/Browser"
+            "pest tests/Browser --parallel --processes=4"
         ],
         "browser:debug": [
             "Composer\\Config::disableProcessTimeout",
-            "scripts/test.sh suite core tests/Browser --debug"
+            "pest tests/Browser --debug"
         ]
     },
     "extra": {

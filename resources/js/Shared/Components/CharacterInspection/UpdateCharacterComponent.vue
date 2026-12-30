@@ -56,7 +56,7 @@ import Button from "@/Shared/Layout/Button.vue";
 import {computed, ref, watch} from "vue";
 import dayjs from "dayjs";
 import Time from "@/Shared/Time.vue";
-import { getJson, post } from "@/Functions/http";
+import { useHttp } from "@inertiajs/vue3";
 import { getBatchUpdate, dispatchBatchUpdate } from "@/actions/Seatplus/Web/Http/Controllers/Recruitment/ApplicationsController";
 
 const props = defineProps({
@@ -66,13 +66,14 @@ const props = defineProps({
     }
 });
 
+const http = useHttp({})
 const batchUpdate = ref(props.character.batch_update != null ? props.character.batch_update : {finished_at: null})
 const isUpdating = ref(false)
 const interval = ref()
 
 const canUpdate = computed(() => _.isNil(batchUpdate.value.finished_at) || dayjs(batchUpdate.value.finished_at).isBefore(dayjs().subtract(1,'hour')))
 
-const getUpdate = async () => getJson(getBatchUpdate.url(props.character.character_id))
+const getUpdate = async () => http.get(getBatchUpdate.url(props.character.character_id))
     .then((data) => {
         batchUpdate.value = data
 
@@ -84,7 +85,7 @@ const getUpdate = async () => getJson(getBatchUpdate.url(props.character.charact
 const updateCharacter = function () {
     isUpdating.value = true;
 
-    post(dispatchBatchUpdate.url(props.character.character_id))
+    http.post(dispatchBatchUpdate.url(props.character.character_id))
 }
 
 watch(isUpdating,(newValue) => {

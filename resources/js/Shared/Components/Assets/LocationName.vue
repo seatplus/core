@@ -6,7 +6,7 @@
 
 <script setup>
 import { computed, ref } from "vue";
-import { getJson } from "@/Functions/http";
+import { useHttp } from "@inertiajs/vue3";
 import { getLocation } from "@/actions/Seatplus/Web/Http/Controllers/Shared/ManualLocationController";
 
 const props = defineProps({
@@ -32,7 +32,7 @@ const system = computed(() => _.get(result.value, 'system.name',))
 
 // Only resolve on-demand when there is no known name and no eager relation to read from.
 if (! props.location.name && props.location.location == null) {
-    getJson(getLocation.url(props.location.location_id))
+    useHttp({}).get(getLocation.url(props.location.location_id))
         .then((data) => {
             result.value = data
         })

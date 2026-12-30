@@ -77,3 +77,29 @@ it('aggregates mail headers across all of the user\'s characters', function (str
 
     snap($page, "character-mails-multiple-characters-{$device}");
 })->with(['desktop', 'iphone']);
+
+it('loads the content of a mail when it is selected', function () {
+    $character = actingAsCharacter();
+    $mail = Mail::factory()->create(['subject' => 'Fleet tonight', 'body' => 'Bring a logistics ship.']);
+    MailRecipients::factory()->create([
+        'mail_id' => $mail->id,
+        'receivable_id' => $character->character_id,
+        'receivable_type' => CharacterInfo::class,
+    ]);
+
+    $page = visit('/character/mails');
+    $page->click('#desktop-mail-list > li');
+    $page->waitForText('Bring a logistics ship.');
+});
+
+it('shows the page when a mail subject contains an opening script tag', function () {
+    $character = actingAsCharacter();
+    $mail = Mail::factory()->create(['subject' => 'Fleet <!--<script> tonight']);
+    MailRecipients::factory()->create([
+        'mail_id' => $mail->id,
+        'receivable_id' => $character->character_id,
+        'receivable_type' => CharacterInfo::class,
+    ]);
+
+    visit('/character/mails')->assertSee('Fleet <!--<script> tonight');
+});

@@ -28,7 +28,6 @@ namespace Seatplus\Web\Http\Controllers\Character;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Inertia\Response;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Contracts\Contract;
@@ -36,6 +35,7 @@ use Seatplus\Web\Http\Actions\Character\Contract\GetContractDetailsAction;
 use Seatplus\Web\Http\Controllers\Controller;
 use Seatplus\Web\Http\Resources\ContractRessource;
 use Seatplus\Web\Services\Controller\CreateDispatchTransferObject;
+use Seatplus\Web\Support\DeferredScrollProp;
 
 class ContractsController extends Controller
 {
@@ -65,7 +65,7 @@ class ContractsController extends Controller
         // paginator carries the ContractRessource shape and its own pageName so the
         // per-character scroll state never collides.
         $contracts = $characters->mapWithKeys(fn (CharacterInfo $character): array => [
-            "contracts_{$character->character_id}" => Inertia::scroll(
+            "contracts_{$character->character_id}" => new DeferredScrollProp(
                 fn () => $this->contractsQuery($character->character_id)
                     ->paginate(pageName: "contracts_{$character->character_id}")
                     ->through(fn (Contract $contract) => new ContractRessource($contract)->resolve()),

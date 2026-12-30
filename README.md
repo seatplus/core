@@ -54,14 +54,13 @@ EVE SSO needs an application from <https://developers.eveonline.com>. Its callba
 
 ## Tests
 
-The suites use the databases `<DB_DATABASE>_web_test`, `<DB_DATABASE>_auth_test`,
-`<DB_DATABASE>_eveapi_test` and `<DB_DATABASE>_test`. Create them once. The tests wipe their
-database, so they refuse to run if its name does not end in `_test`.
+The suites use the database `<DB_DATABASE>_test`. Create it once. The tests wipe it, so they refuse
+to run if its name does not end in `_test`.
 
 ```bash
-composer test                 # lint, types, type coverage, rector, all suites
-scripts/test.sh suite web     # one suite: web, auth, eveapi or core
-scripts/test.sh lines auth    # line coverage of auth or eveapi, needs pcov or Xdebug
+composer test                       # lint, types, type coverage, rector, all suites
+vendor/bin/pest --testsuite=web     # one suite: web, auth, eveapi or core
+composer test:coverage              # line coverage of auth and eveapi, needs pcov or Xdebug
 ```
 
 The browser tests need a frontend build and Chromium. Screenshots land in

@@ -196,7 +196,7 @@ Tests require a running PostgreSQL instance (`seatplus`/`secret` @ `127.0.0.1:54
 From the root of [seatplus/core](https://github.com/seatplus/core):
 
 ```bash
-scripts/test.sh suite eveapi
+vendor/bin/pest --testsuite=eveapi
 ```
 
 ---

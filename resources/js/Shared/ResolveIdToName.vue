@@ -11,7 +11,7 @@
 
 <script setup>
 import {onMounted, onUnmounted, ref} from "vue";
-import { resolveEntity } from "@/Functions/resolveEntity";
+import { useResolveEntity } from "@/Functions/useResolveEntity";
 
 const props = defineProps({
     id: {
@@ -24,6 +24,8 @@ const props = defineProps({
         default: 'text-sm whitespace-nowrap text-gray-500'
     }
 });
+
+const resolveEntity = useResolveEntity();
 
 const isLoading = ref(false)
 const isComplete = ref(false)

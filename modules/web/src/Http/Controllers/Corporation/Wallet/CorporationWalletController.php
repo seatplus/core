@@ -36,6 +36,7 @@ use Seatplus\Eveapi\Models\Wallet\WalletJournal;
 use Seatplus\Eveapi\Models\Wallet\WalletTransaction;
 use Seatplus\Web\Http\Controllers\Controller;
 use Seatplus\Web\Services\Controller\CreateDispatchTransferObject;
+use Seatplus\Web\Support\DeferredScrollProp;
 use Seatplus\Web\Support\Translations;
 
 class CorporationWalletController extends Controller
@@ -52,14 +53,14 @@ class CorporationWalletController extends Controller
         // a card per division), each with its own pageName so scroll state is
         // independent; <InfiniteScroll> reads it via the matching key.
         $journals = $divisions->mapWithKeys(fn (CorporationDivision $division) => [
-            "journal_{$division->corporation_id}_{$division->division_id}" => Inertia::scroll(
+            "journal_{$division->corporation_id}_{$division->division_id}" => new DeferredScrollProp(
                 fn () => $this->journalQuery($division->corporation_id, $division->division_id)
                     ->paginate(pageName: "journal_{$division->corporation_id}_{$division->division_id}"),
             ),
         ])->all();
 
         $transactions = $divisions->mapWithKeys(fn (CorporationDivision $division) => [
-            "transaction_{$division->corporation_id}_{$division->division_id}" => Inertia::scroll(
+            "transaction_{$division->corporation_id}_{$division->division_id}" => new DeferredScrollProp(
                 fn () => $this->transactionQuery($division->corporation_id, $division->division_id)
                     ->paginate(pageName: "transaction_{$division->corporation_id}_{$division->division_id}"),
             ),
@@ -69,6 +70,7 @@ class CorporationWalletController extends Controller
         $balances = $divisions->mapWithKeys(fn (CorporationDivision $division) => [
             "balance_{$division->corporation_id}_{$division->division_id}" => Inertia::defer(
                 fn () => $this->balanceData($division->corporation_id, $division->division_id),
+                rescue: true,
             ),
         ])->all();
 

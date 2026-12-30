@@ -65,7 +65,7 @@ import {
     ListboxLabel
 } from '@headlessui/vue'
 import EntityBlock from "@/Shared/Layout/Eve/EntityBlock.vue";
-import { getJson } from "@/Functions/http";
+import { useHttp } from "@inertiajs/vue3";
 import { typesOrGroupsOrCategories } from "@/actions/Seatplus/Web/Http/Controllers/Shared/HelperController";
 
 defineProps({
@@ -81,6 +81,8 @@ defineProps({
 });
 
 const emit = defineEmits(['selected', 'selectedObject']);
+
+const http = useHttp({});
 
 const selected = ref(null)
 const query = ref('')
@@ -118,7 +120,7 @@ watch(query, (newQuery) => {
     if (newQuery.length <= 2)
         return;
 
-    return getJson(typesOrGroupsOrCategories.url({ query: { search: newQuery } }))
+    return http.get(typesOrGroupsOrCategories.url({ query: { search: newQuery } }))
         .then((result) => {
             suggestions.value = result
 
