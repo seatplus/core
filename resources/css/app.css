@@ -65,7 +65,7 @@
   --content-muted: var(--color-gray-400);
   --content-subtle: color-mix(in oklab, var(--color-gray-400) 50%, var(--color-gray-500));
 
-  --line: color-mix(in oklab, var(--color-gray-600) 60%, var(--color-gray-700));
+  --line: color-mix(in oklab, var(--color-white) 12%, transparent);
   --line-strong: var(--color-gray-500);
 
   --accent: var(--color-indigo-400);

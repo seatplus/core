@@ -24,10 +24,10 @@
         <div class="px-6 sm:px-3 py-1 col-span-2">
           Type
         </div>
-        <div class="px-6 sm:px-3 py-1 col-span-3">
+        <div class="px-6 sm:px-3 py-1 col-span-3 text-right">
           Amount
         </div>
-        <div class="px-6 sm:px-3 py-1 col-span-3">
+        <div class="px-6 sm:px-3 py-1 col-span-3 text-right">
           Balance
         </div>
         <div class="px-6 sm:px-3 py-1 col-span-2">
@@ -45,7 +45,7 @@
         >
           <ul
             :id="scrollBodyId"
-            class="relative z-0 divide-y divide-line"
+            class="relative z-0"
           >
             <WalletJournalRowComponent
               v-for="(entry, index) in journalEntries"

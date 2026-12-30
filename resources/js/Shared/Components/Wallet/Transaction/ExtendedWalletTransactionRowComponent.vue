@@ -1,40 +1,40 @@
 <template>
   <div class="space-y-4 divide-y divide-line sm:space-y-3">
     <div class="sm:grid sm:grid-cols-3 sm:gap-4 sm:items-start sm:border-t sm:border-line sm:pt-5">
-      <div class="block text-sm font-medium text-content-secondary sm:mt-px sm:pt-2">
+      <div class="block text-sm font-medium text-content-muted sm:mt-px sm:pt-2">
         Unit Price
       </div>
       <div class="mt-1 sm:mt-0 sm:col-span-2">
-        <p class="mt-2 text-sm whitespace-normal text-content-muted">
+        <p class="mt-2 text-sm whitespace-normal text-content-secondary">
           {{ entry.unit_price.toLocaleString() }}
         </p>
       </div>
     </div>
 
     <div class="sm:grid sm:grid-cols-3 sm:gap-4 sm:items-start sm:border-t sm:border-line sm:pt-5">
-      <div class="block text-sm font-medium text-content-secondary sm:mt-px sm:pt-2">
+      <div class="block text-sm font-medium text-content-muted sm:mt-px sm:pt-2">
         Quantity
       </div>
       <div class="mt-1 sm:mt-0 sm:col-span-2">
-        <p class="mt-2 text-sm whitespace-normal text-content-muted">
+        <p class="mt-2 text-sm whitespace-normal text-content-secondary">
           {{ entry.quantity.toLocaleString() }}
         </p>
       </div>
     </div>
 
     <div class="sm:grid sm:grid-cols-3 sm:gap-4 sm:items-start sm:border-t sm:border-line sm:pt-5">
-      <div class="block text-sm font-medium text-content-secondary sm:mt-px sm:pt-2">
+      <div class="block text-sm font-medium text-content-muted sm:mt-px sm:pt-2">
         Is personal
       </div>
       <div class="mt-1 sm:mt-0 sm:col-span-2">
-        <p class="mt-2 text-sm whitespace-normal text-content-muted">
+        <p class="mt-2 text-sm whitespace-normal text-content-secondary">
           {{ entry.is_personal ? 'true' : 'false' }}
         </p>
       </div>
     </div>
 
     <div class="sm:grid sm:grid-cols-3 sm:gap-4 sm:items-center sm:border-t sm:border-line sm:pt-5">
-      <div class="block text-sm font-medium text-content-secondary">
+      <div class="block text-sm font-medium text-content-muted">
         Location
       </div>
       <div class="mt-1 sm:mt-0 sm:col-span-2">
@@ -60,7 +60,7 @@
 
 
     <div class="sm:grid sm:grid-cols-3 sm:gap-4 sm:items-center sm:border-t sm:border-line sm:py-5">
-      <div class="block text-sm font-medium text-content-secondary">
+      <div class="block text-sm font-medium text-content-muted">
         Client
       </div>
       <div class="mt-1 sm:mt-0 sm:col-span-2">

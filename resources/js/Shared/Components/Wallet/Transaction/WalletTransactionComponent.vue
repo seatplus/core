@@ -19,19 +19,19 @@
       scroll-region=""
     >
       <div class="hidden sm:grid sm:grid-cols-12 sm:gap-x-0 sm:gap-y-0.5 grid-flow-row z-10 sticky top-0 border-t border-b border-line bg-surface-muted text-sm font-medium text-content-muted">
-        <div class="px-6 sm:px-3 py-1">
+        <div class="px-6 sm:px-3 py-1 col-span-2">
           Date
         </div>
-        <div class="px-6 sm:px-3 py-1">
+        <div class="px-6 sm:px-3 py-1 col-span-2">
           <span class="sr-only">Brought or Sold</span>
         </div>
-        <div class="px-6 sm:px-3 py-1 col-span-6">
+        <div class="px-6 sm:px-3 py-1 col-span-5">
           Type
         </div>
-        <div class="px-6 sm:px-3 py-1 col-span-2">
+        <div class="px-6 sm:px-3 py-1 col-span-2 text-right">
           Total
         </div>
-        <div class="px-6 sm:px-3 py-1 col-span-2">
+        <div class="px-6 sm:px-3 py-1 col-span-1">
           <span class="sr-only">Expand</span>
         </div>
       </div>
@@ -44,7 +44,7 @@
         >
           <ul
             :id="scrollBodyId"
-            class="relative z-0 divide-y divide-line"
+            class="relative z-0"
           >
             <WalletTransactionRowComponent
               v-for="(entry, index) in transactionEntries"

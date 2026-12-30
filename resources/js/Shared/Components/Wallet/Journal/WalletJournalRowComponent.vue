@@ -1,28 +1,28 @@
 <template>
   <li
     :class="even ? 'bg-surface-muted' : 'bg-surface-raised'"
-    class="grid grid-cols-2 sm:grid-cols-12 sm:gap-x-0 sm:gap-y-1 grid-flow-row text-sm text-content-muted focus-within:ring-2 focus-within:ring-inset focus-within:ring-focus"
+    class="grid grid-cols-2 sm:grid-cols-12 sm:gap-x-0 sm:gap-y-1 grid-flow-row text-sm text-content-secondary focus-within:ring-2 focus-within:ring-inset focus-within:ring-focus"
   >
     <div class="px-6 sm:px-3 py-4 sm:py-1 self-center whitespace-normal sm:col-span-2">
-      <label class="block text-sm font-medium text-content-secondary sm:hidden">
+      <label class="block text-sm text-content-muted sm:hidden">
         Date
       </label>
       <Time :timestamp="entry.date" />
     </div>
     <div class="px-6 sm:px-3 py-4 sm:py-1 self-center whitespace-normal sm:col-span-2 truncate">
-      <label class="block text-sm font-medium text-content-secondary sm:hidden">
+      <label class="block text-sm text-content-muted sm:hidden">
         Type
       </label>
       {{ getTranslation(entry) }}
     </div>
-    <div class="px-6 py-4 sm:py-1 self-center truncate sm:col-span-3 text-right">
-      <label class="block text-sm font-medium text-content-secondary sm:hidden">
+    <div class="px-6 sm:px-3 py-4 sm:py-1 self-center truncate sm:col-span-3 text-right font-medium tabular-nums text-content">
+      <label class="block text-sm text-content-muted sm:hidden">
         Amount
       </label>
       {{ entry.amount ? entry.amount.toLocaleString() : '' }}
     </div>
-    <div class="px-6 sm:px-3 py-4 sm:py-1 self-center truncate sm:col-span-3 text-right">
-      <label class="block text-sm font-medium text-content-secondary sm:hidden">
+    <div class="px-6 sm:px-3 py-4 sm:py-1 self-center truncate sm:col-span-3 text-right font-medium tabular-nums text-content">
+      <label class="block text-sm text-content-muted sm:hidden">
         Balance
       </label>
       {{ entry.balance ? entry.balance.toLocaleString() : '' }}
