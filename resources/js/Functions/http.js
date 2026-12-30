@@ -1,11 +1,4 @@
-// Minimal axios-free HTTP helpers built on the native fetch API.
-//
-// The installed Inertia client (@inertiajs/vue3 v2) has no `useHttp` hook, so for
-// the handful of non-Inertia JSON endpoints (batch dispatch/status, id resolving,
-// …) we talk to the backend directly. Laravel's VerifyCsrfToken accepts the
-// `X-XSRF-TOKEN` header carrying the (url-decoded) `XSRF-TOKEN` cookie — exactly
-// what axios used to send for us.
-
+// Laravel accepts the XSRF-TOKEN cookie back in the X-XSRF-TOKEN header.
 function xsrfToken() {
     const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
 

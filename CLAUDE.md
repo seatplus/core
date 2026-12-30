@@ -7,7 +7,6 @@ Where the two disagree, this part wins. The block is wrong on these points:
 
 - Tests are Pest 5, not PHPUnit classes. Never convert them.
 - Tailwind is v4.
-- The server runs Inertia v3, but the installed `@inertiajs/vue3` is v2, so there is no `useHttp`.
 
 ## What this project is
 
