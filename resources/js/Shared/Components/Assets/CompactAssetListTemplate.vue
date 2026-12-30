@@ -2,7 +2,7 @@
   <!-- Two lines per asset on small screens, the columns of CompactAssetListComponent on large ones. -->
   <li
     :class="[even ? 'bg-surface-muted' : 'bg-surface-raised', {'hover:bg-surface-strong/60': hasContent}]"
-    class="relative grid grid-flow-col grid-cols-[minmax(0,1fr)_auto_1.25rem] grid-rows-[auto_auto] items-center gap-x-4 px-4 py-2 text-sm text-content-muted transition-colors duration-150 ease-in-out sm:px-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)_5rem_7rem_1.25rem] lg:grid-rows-1 lg:py-1"
+    class="relative grid grid-flow-col grid-cols-[minmax(0,1fr)_auto_1.25rem] grid-rows-[auto_auto] items-center gap-x-4 px-4 py-2 text-sm text-content-muted transition-colors duration-150 ease-in-out sm:px-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)_7rem_7rem_1.25rem] lg:grid-rows-1 lg:py-1"
   >
     <div class="flex min-w-0 items-center gap-3">
       <div class="flex shrink-0 -space-x-1">
@@ -29,7 +29,7 @@
     </div>
 
     <div class="whitespace-nowrap text-right tabular-nums text-content">
-      <span class="lg:hidden">×</span>{{ entry.quantity }}
+      <span class="lg:hidden">×</span>{{ entry.quantity.toLocaleString() }}
     </div>
 
     <div class="whitespace-nowrap text-right tabular-nums">

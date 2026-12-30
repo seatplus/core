@@ -4,7 +4,7 @@
     :key="asset.item_id"
   >
     <template #avatar>
-      <span class="inline-block relative">
+      <span class="inline-flex flex-col items-end">
         <EveImage
           v-if="asset.type"
           tailwind_class="h-12 w-12 rounded-full bg-surface-muted"
@@ -18,8 +18,8 @@
 
         <span
           v-if="asset.quantity > 1"
-          class="absolute -bottom-1 -right-1 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium leading-4 tabular-nums text-accent-soft-content"
-        >{{ asset.quantity }}</span>
+          class="relative -mt-4 -mb-1 -mr-1 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium leading-4 tabular-nums text-accent-soft-content"
+        >{{ asset.quantity.toLocaleString() }}</span>
       </span>
       <EveImage
         v-if="hasOwnerPicture"

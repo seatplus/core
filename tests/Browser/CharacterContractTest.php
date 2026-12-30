@@ -249,3 +249,28 @@ it('shows the names and details of a contract in full on a phone', function () {
         JS);
     expect($layout)->toBe(['rows' => 1, 'parties' => 2, 'beyondTheRow' => [], 'clippedParties' => []]);
 });
+
+it('keeps the button of a contract in the same row as its amounts', function () {
+    $character = actingAsCharacter();
+    ContractItem::factory()->create([
+        'contract_id' => makeCharacterContracts($character, 1)->first()->contract_id,
+        'type_id' => Type::factory()->state(['group_id' => Group::factory()]),
+    ]);
+    $row = "document.querySelector('#contracts-body-{$character->character_id} > *')";
+
+    $page = visit('/character/contracts');
+    waitUntil($page, "!! {$row}?.querySelector('a[href*=\"/contract/\"]')");
+
+    expect($page->script(<<<JS
+        (() => {
+            const button = {$row}.querySelector('a[href*="/contract/"]').getBoundingClientRect();
+            const amounts = {$row}.querySelector('dl').parentElement.getBoundingClientRect();
+
+            return {
+                sharesTheRow: button.top < amounts.bottom && button.bottom > amounts.top,
+                isBesideTheAmounts: button.left >= amounts.right,
+                isInsideTheRow: button.right <= {$row}.getBoundingClientRect().right,
+            };
+        })()
+        JS))->toBe(['sharesTheRow' => true, 'isBesideTheAmounts' => true, 'isInsideTheRow' => true]);
+});

@@ -1,7 +1,7 @@
 <template>
   <div
     data-test="contract-party"
-    class="space-y-2 text-sm wrap-anywhere"
+    class="@container space-y-2 text-sm wrap-break-word"
   >
     <EntityByIdBlock
       v-if="id"
@@ -55,5 +55,5 @@ defineProps({
 });
 
 // The block cuts the corporation, a contract needs both names in full.
-const blockClass = '*:first:mr-3 sm:max-lg:*:first:hidden [&_p]:whitespace-normal'
+const blockClass = '*:first:mr-3 @max-[8rem]:*:first:hidden [&_p]:whitespace-normal'
 </script>

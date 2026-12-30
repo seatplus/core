@@ -118,3 +118,23 @@ it('stacks the loading skeleton of the skills in one column on a phone', functio
     $page->screenshot(true, 'character-skills-skeleton-columns-iphone');
     expect(gridColumnCount($page, "document.querySelector('[data-test=skills-skeleton]')"))->toBe(1);
 });
+
+it('tells the active level of a skill from its trained level', function () {
+    $character = actingAsCharacter();
+    Skill::factory()->create([
+        'character_id' => $character->character_id,
+        'skill_id' => makeSkillType(['type' => 3300, 'type_name' => 'Gunnery', 'group' => 255, 'group_name' => 'Gunnery'])->type_id,
+        'active_skill_level' => 3,
+        'trained_skill_level' => 5,
+        'skillpoints_in_skill' => 256_000,
+    ]);
+    $levels = "document.querySelector('main li [role=img]')";
+
+    $page = visit('/character/skills');
+    waitUntil($page, "!! {$levels}");
+
+    $page->assertScript("{$levels}.getAttribute('aria-label')", 'Level 5 of 5, 3 active');
+    // The outline icon has no fill.
+    expect($page->script("[...{$levels}.querySelectorAll('svg')].map((star) => star.getAttribute('fill') !== 'none')"))
+        ->toBe([true, true, true, false, false]);
+});

@@ -1,5 +1,5 @@
 <template>
-  <div class="hidden lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)_5rem_7rem_1.25rem] gap-x-4 border-b border-line bg-surface-muted px-6 py-1 text-sm font-medium text-content-muted lg:grid">
+  <div class="hidden lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)_7rem_7rem_1.25rem] gap-x-4 border-b border-line bg-surface-muted px-6 py-1 text-sm font-medium text-content-muted lg:grid">
     <div>Type</div>
     <div>Group</div>
     <div class="text-right">

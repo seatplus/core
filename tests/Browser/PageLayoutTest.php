@@ -76,3 +76,31 @@ it('does not scroll sideways on a phone with long values', function (string $url
     'skills' => ['/character/skills', 'Small Hybrid Turret'],
     'dashboard' => ['/home', '123,456,789,012.34'],
 ]);
+
+it('shows the label of a card beside a long corporation name', function (string $device, string $url, string $label) {
+    $character = actingAsSuperuserWithWallet();
+    $character->forceFill(['name' => 'Bartholomew Featherstonehaugh Wolfe I'])->save();
+    $character->corporation->forceFill(['name' => str_repeat('The Honourable Corporation Of Interstellar Merchants ', 3)])->save();
+    makeCharacterContracts($character, 1);
+    cache()->flush();
+    $labelElement = "[...document.querySelectorAll('main .overflow-hidden > :first-child div')].find((element) => element.children.length === 0 && element.textContent.trim() === '{$label}')";
+    $card = "{$labelElement}.closest('.overflow-hidden')";
+
+    $page = deviceVisit($device, $url);
+    waitUntil($page, "!! {$labelElement} && ({$card}.scrollIntoView(), {$card}.querySelector('h3 + p')?.textContent.includes('Honourable'))");
+
+    expect(cutTexts($page, $card, [$label]))->toBe([]);
+    expect($page->script(<<<JS
+        (() => {
+            const label = {$labelElement}.getBoundingClientRect();
+            const name = {$card}.querySelector('h3 + p').getBoundingClientRect();
+
+            return label.top >= name.bottom || label.bottom <= name.top || label.left - name.right >= 8;
+        })()
+        JS))->toBeTrue();
+})->with(['desktop', 'iphone'])->with([
+    'contracts' => ['/character/contracts', 'Contracts'],
+    'journal' => ['/character/wallets', 'Journal'],
+    'transactions' => ['/character/wallets', 'Transaction'],
+    'balance' => ['/character/wallets', 'Balance'],
+]);

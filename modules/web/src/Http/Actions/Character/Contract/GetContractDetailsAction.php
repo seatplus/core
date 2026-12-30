@@ -18,7 +18,7 @@ class GetContractDetailsAction
         return Contract::query()
             ->whereHas('characters', fn (Builder $query) => $query->whereIn('character_id', $characterIds))
             ->where('contract_id', $contractId)
-            ->with(['items', 'items.type', 'startLocation', 'endLocation', 'assigneeCharacter', 'assigneeCorporation', 'issuerCharacter', 'issuerCorporation'])
+            ->with(['items', 'items.type', 'startLocation.locatable', 'endLocation.locatable', 'assigneeCharacter', 'assigneeCorporation', 'issuerCharacter', 'issuerCorporation'])
             ->get();
     }
 }

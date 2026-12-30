@@ -1,12 +1,12 @@
 <template>
   <CardWithHeader>
     <template #header>
-      <div class="flex">
+      <div class="flex gap-4">
         <EntityByIdBlock
           :id="id"
-          class="grow"
+          class="min-w-0 grow"
         />
-        <div class="flex-none text-right text-sm text-content-muted">
+        <div class="shrink-0 text-right text-sm text-content-muted">
           Contracts
         </div>
       </div>

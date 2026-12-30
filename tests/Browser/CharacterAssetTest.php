@@ -300,3 +300,57 @@ it('shows the focus on an asset with contents and opens it with the keyboard', f
     pressOnFocused($page, 'Enter');
     $page->waitForText($freighter->name);
 })->with(['wide' => false, 'compact' => true]);
+
+it('shows the quantity of an asset in full with thousands separators', function (string $device, bool $isCompact) {
+    $character = actingAsCharacter();
+    $location = Location::factory()->for(Station::factory(), 'locatable')->create();
+    makeCharacterAsset($character, $location->location_id, $location->location_id, ['name' => 'Mineral Stack', 'quantity' => 1_234_567_890]);
+    $row = "[...document.querySelectorAll('#assets-body li')].findLast((row) => row.innerText.includes('Mineral Stack'))";
+
+    $page = deviceVisit($device, '/character/assets');
+    assetTextVisible($page, 'Mineral Stack');
+    if ($isCompact) {
+        $page->script("document.querySelector('main [role=switch]').click()");
+        waitUntil($page, "document.querySelector('main [role=switch]').getAttribute('aria-checked') === 'true' && !! {$row}?.matches('.grid')", 3000);
+    }
+
+    expect(cutTexts($page, $row, ['1,234,567,890']))->toBe([]);
+    // A number that is wider than its column covers the text beside it.
+    expect($page->script(<<<JS
+        (() => {
+            const walker = document.createTreeWalker({$row}, NodeFilter.SHOW_TEXT);
+            const boxes = [];
+            while (walker.nextNode()) {
+                const range = document.createRange();
+                range.selectNodeContents(walker.currentNode);
+                if (walker.currentNode.textContent.trim() !== '') boxes.push([walker.currentNode.textContent.trim(), range.getBoundingClientRect()]);
+            }
+            const [, quantity] = boxes.find(([text]) => text === '1,234,567,890');
+
+            return boxes
+                .filter(([text, box]) => ! ['1,234,567,890', '×'].includes(text) && box.width > 0
+                    && box.left < quantity.right && box.right > quantity.left && box.top < quantity.bottom && box.bottom > quantity.top)
+                .map(([text]) => text);
+        })()
+        JS))->toBe([]);
+})->with(['desktop', 'iphone'])->with(['wide' => false, 'compact' => true]);
+
+it('titles an item without a name with its type', function () {
+    $character = actingAsCharacter();
+    $location = Location::factory()->for(Station::factory(), 'locatable')->create();
+    $ship = makeCharacterAsset($character, $location->location_id, $location->location_id);
+    $attributes = ['location_flag' => 'Cargo', 'type_id' => $ship->type_id, 'quantity' => 1_234_567];
+    makeCharacterAsset($character, $ship->item_id, $location->location_id, ['name' => null, ...$attributes]);
+    makeCharacterAsset($character, $ship->item_id, $location->location_id, ['name' => 'Praetor Bay', ...$attributes]);
+    $typeName = $ship->type->name;
+    $rows = "[...document.querySelectorAll('main li')].filter((row) => row.innerText.includes('1,234,567'))";
+
+    $page = visit(route('character.item', ['character_id' => $character->character_id, 'item_id' => $ship->item_id], false));
+    $page->waitForText('Praetor Bay');
+    waitUntil($page, "{$rows}.length === 2", 3000);
+
+    // The title and, only below a name of its own, the type.
+    $titles = $page->script("{$rows}.map((row) => [...row.querySelectorAll('.truncate')].map((line) => line.textContent.trim()))");
+    expect($titles)->toEqualCanonicalizing([[$typeName], ['Praetor Bay', $typeName]]);
+    $page->assertNoSmoke();
+});
