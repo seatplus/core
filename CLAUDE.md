@@ -68,6 +68,8 @@ constraint in both places (`vendor/bin/monorepo-builder validate` compares them)
 composer test                             # lint, types, type coverage, rector, all suites
 vendor/bin/pest --testsuite=auth          # one suite: web, auth, eveapi or core (the default)
 vendor/bin/pest --testsuite=auth --filter "x"   # one test, a file path works too
+vendor/bin/pest --testsuite=auth --parallel --processes=4   # as composer and CI run it; every process gets its own database
+vendor/bin/pest --testsuite=auth --profile      # the ten slowest tests; --dirty, --retry and --bail work too
 composer test:coverage                    # 100% line coverage of auth and eveapi, needs pcov or Xdebug
 composer browser                          # browser tests, need `npm run build` first
 composer test:plugin                      # example plugin in a throwaway copy, see docs/plugins.md
