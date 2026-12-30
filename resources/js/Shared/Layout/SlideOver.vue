@@ -35,7 +35,7 @@
               v-if="open"
               class="w-screen max-w-md"
             >
-              <div class="h-full flex flex-col space-y-6 py-6 bg-surface-raised shadow-xl overflow-y-scroll">
+              <div class="h-full flex flex-col space-y-6 py-6 bg-surface-overlay shadow-xl dark:border-l dark:border-line overflow-y-scroll">
                 <header class="px-4 sm:px-6">
                   <div class="flex items-start justify-between space-x-3">
                     <h2 class="text-lg leading-7 font-medium text-content">

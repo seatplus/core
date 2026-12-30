@@ -16,6 +16,7 @@
 
   --surface: var(--color-gray-100);
   --surface-raised: var(--color-white);
+  --surface-overlay: var(--color-white);
   --surface-muted: var(--color-gray-50);
   --surface-strong: var(--color-gray-200);
   --scrim: var(--color-gray-500);
@@ -52,18 +53,19 @@
 .dark {
   color-scheme: dark;
 
-  --surface: var(--color-gray-950);
-  --surface-raised: var(--color-gray-900);
-  --surface-muted: color-mix(in oklab, var(--color-gray-800) 60%, var(--color-gray-900));
-  --surface-strong: var(--color-gray-700);
+  --surface: var(--color-gray-900);
+  --surface-raised: var(--color-gray-800);
+  --surface-overlay: color-mix(in oklab, var(--color-gray-700) 45%, var(--color-gray-800));
+  --surface-muted: color-mix(in oklab, var(--color-gray-900) 45%, var(--color-gray-800));
+  --surface-strong: var(--color-gray-600);
   --scrim: var(--color-black);
 
-  --content: var(--color-gray-100);
+  --content: var(--color-gray-200);
   --content-secondary: var(--color-gray-300);
   --content-muted: var(--color-gray-400);
-  --content-subtle: var(--color-gray-500);
+  --content-subtle: color-mix(in oklab, var(--color-gray-400) 50%, var(--color-gray-500));
 
-  --line: var(--color-gray-700);
+  --line: color-mix(in oklab, var(--color-gray-600) 60%, var(--color-gray-700));
   --line-strong: var(--color-gray-500);
 
   --accent: var(--color-indigo-400);
@@ -76,13 +78,13 @@
   --accent-soft-icon: var(--color-indigo-400);
   --focus: var(--color-indigo-400);
 
-  --warning-surface: color-mix(in oklab, var(--color-amber-950) 45%, var(--color-gray-900));
-  --warning-surface-strong: color-mix(in oklab, var(--color-amber-900) 45%, var(--color-gray-900));
+  --warning-surface: color-mix(in oklab, var(--color-amber-950) 45%, var(--color-gray-800));
+  --warning-surface-strong: color-mix(in oklab, var(--color-amber-900) 45%, var(--color-gray-800));
   --warning-line: var(--color-amber-700);
   --warning-content: var(--color-amber-100);
   --warning-content-muted: var(--color-amber-300);
 
-  --sidebar: var(--color-gray-900);
+  --sidebar: color-mix(in oklab, var(--color-gray-950) 50%, var(--color-gray-900));
   --sidebar-active: var(--color-gray-700);
   --sidebar-raised: var(--color-gray-800);
 }
@@ -90,6 +92,7 @@
 @theme inline {
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
+  --color-surface-overlay: var(--surface-overlay);
   --color-surface-muted: var(--surface-muted);
   --color-surface-strong: var(--surface-strong);
   --color-scrim: var(--scrim);
@@ -141,9 +144,14 @@
     border-color: var(--line, currentcolor);
   }
 
+  /* Browsers default to pure white text in a dark colour scheme, which glares. */
+  .dark body {
+    color: var(--content);
+  }
+
   /* The forms plugin hardcodes a white background, on which the light text would vanish. */
   .dark :is([type='text'], [type='search'], [type='number'], [type='email'], [type='url'], [type='date'], textarea, select) {
-    background-color: var(--surface-raised);
+    background-color: var(--surface);
   }
 
   .dark :is(input, textarea)::placeholder {

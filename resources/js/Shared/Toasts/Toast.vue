@@ -32,7 +32,7 @@ const isError = ref(props.toast.appearance === 'error')
 
 <template>
   <div
-    class="pointer-events-auto w-full max-w-sm overflow-hidden rounded-lg bg-surface-raised shadow-lg ring-1 ring-black/5 dark:ring-white/10"
+    class="pointer-events-auto w-full max-w-sm overflow-hidden rounded-lg bg-surface-overlay shadow-lg ring-1 ring-black/5 dark:ring-white/10"
     data-test="toast"
   >
     <div class="p-4">
@@ -70,7 +70,7 @@ const isError = ref(props.toast.appearance === 'error')
         <div class="ml-4 flex shrink-0">
           <button
             type="button"
-            class="inline-flex rounded-md bg-surface-raised text-content-subtle hover:text-content-muted focus:outline-hidden focus:ring-2 focus:ring-focus focus:ring-offset-2 focus:ring-offset-surface-raised"
+            class="inline-flex rounded-md bg-surface-overlay text-content-subtle hover:text-content-muted focus:outline-hidden focus:ring-2 focus:ring-focus focus:ring-offset-2 focus:ring-offset-surface-overlay"
             @click="remove"
           >
             <span class="sr-only">Close</span>
