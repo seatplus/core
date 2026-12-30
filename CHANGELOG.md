@@ -13,6 +13,20 @@ Seatplus 5.2 is the first supported 5.x release.
 - **Update with `./seatplus.sh update`.** If the database upgrade fails, the old version keeps running. After a plain
   `docker compose up -d`, Seatplus would be down in that case.
 
+## [5.2.3](https://github.com/seatplus/core/compare/5.2.2...5.2.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** update inertia-laravel so that texts cannot blank a page ([#403](https://github.com/seatplus/core/issues/403)) ([2667017](https://github.com/seatplus/core/commit/2667017e270da5189698418b96687e767b008a58))
+* **web:** answer 404 when a schedule is already deleted ([#401](https://github.com/seatplus/core/issues/401)) ([2667017](https://github.com/seatplus/core/commit/2667017e270da5189698418b96687e767b008a58))
+* **web:** keep the status of an entry in the update sidebar when it is clicked again ([#400](https://github.com/seatplus/core/issues/400)) ([2667017](https://github.com/seatplus/core/commit/2667017e270da5189698418b96687e767b008a58))
+
+
+### Performance Improvements
+
+* **web:** load the wallet, contract and inspection lists after the page ([#399](https://github.com/seatplus/core/issues/399)) ([2667017](https://github.com/seatplus/core/commit/2667017e270da5189698418b96687e767b008a58))
+
 ## [5.2.2](https://github.com/seatplus/core/compare/5.2.1...5.2.2) (2026-12-30)
 
 
