@@ -91,3 +91,15 @@ it('loads the content of a mail when it is selected', function () {
     $page->click('#desktop-mail-list > li');
     $page->waitForText('Bring a logistics ship.');
 });
+
+it('shows the page when a mail subject contains an opening script tag', function () {
+    $character = actingAsCharacter();
+    $mail = Mail::factory()->create(['subject' => 'Fleet <!--<script> tonight']);
+    MailRecipients::factory()->create([
+        'mail_id' => $mail->id,
+        'receivable_id' => $character->character_id,
+        'receivable_type' => CharacterInfo::class,
+    ]);
+
+    visit('/character/mails')->assertSee('Fleet <!--<script> tonight');
+});
