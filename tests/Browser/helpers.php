@@ -3,6 +3,7 @@
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Pest\Browser\Api\PendingAwaitablePage;
 use Pest\Browser\Enums\Device;
 use Pest\Browser\Playwright\Playwright;
@@ -68,6 +69,12 @@ function deviceVisit(string $device, string $url, array $options = []): mixed
     return visit($url, $options);
 }
 
+// Views whose pages still have fixed colours. This list may only shrink, together with FILES_WITH_FIXED_COLORS.
+const VIEWS_WITHOUT_DARK_MODE = [
+    'acl-', 'corporation-member-tracking-', 'hub-', 'login-', 'manual-locations-', 'observation', 'onboarding-',
+    'recruitment-', 'scope-settings-', 'settings-',
+];
+
 /**
  * Settle before screenshotting: flip lazy EVE-image portraits/logos to eager so off-screen
  * (full-page) images fetch, wait for the network to go idle, then capture — so screenshots show
@@ -78,6 +85,71 @@ function snap($page, string $name): void
     $page->script("document.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; });");
     $page->waitForEvent('networkidle');
     $page->screenshot(true, $name);
+
+    if (Str::startsWith($name, VIEWS_WITHOUT_DARK_MODE)) {
+        return;
+    }
+
+    $unreadable = ['light' => unreadableElements($page)];
+
+    $page->script("document.documentElement.classList.add('dark')");
+    // Colours fade and the chart redraws.
+    $page->wait(0.4);
+    $page->screenshot(true, "{$name}-dark");
+    $unreadable['dark'] = unreadableElements($page);
+    $page->script("document.documentElement.classList.remove('dark')");
+
+    expect($unreadable)->toBe(['light' => [], 'dark' => []], "{$name} has too little contrast");
+}
+
+/**
+ * Lists visible texts below a contrast of 4.5:1 and icons below 3:1 (WCAG AA).
+ *
+ * @return list<string>
+ */
+function unreadableElements($page): array
+{
+    return $page->script(<<<'JS'
+        (() => {
+            const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+            const rgba = (color) => {
+                context.clearRect(0, 0, 1, 1);
+                context.fillStyle = color;
+                context.fillRect(0, 0, 1, 1);
+                return [...context.getImageData(0, 0, 1, 1).data];
+            };
+            const channel = (value) => value / 255 <= 0.03928 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4;
+            const luminance = ([r, g, b]) => 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+            const blend = (top, bottom) => [0, 1, 2].map((i) => top[i] * top[3] / 255 + bottom[i] * (1 - top[3] / 255));
+            const background = (element) => element
+                ? blend(rgba(getComputedStyle(element).backgroundColor), background(element.parentElement))
+                : [255, 255, 255];
+            const contrast = (element, behind) => {
+                const { color } = getComputedStyle(element, element.matches(':placeholder-shown') ? '::placeholder' : null);
+                const bottom = background(behind);
+                const [dark, light] = [luminance(blend(rgba(color), bottom)), luminance(bottom)].sort((a, b) => a - b);
+                return (light + 0.05) / (dark + 0.05);
+            };
+            const isVisible = (element) => {
+                const { width, height } = element.getBoundingClientRect();
+                return width >= 2 && height >= 2 && element.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+                    && ! element.closest('.sr-only, :disabled, [aria-disabled=true]');
+            };
+            const hasText = (element) => element.matches('input:not([type=checkbox], [type=radio]), textarea, select')
+                || [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+
+            return [...document.querySelectorAll('body *')].filter(isVisible).flatMap((element) => {
+                const isIcon = element.tagName === 'svg';
+                if (! isIcon && (element.closest('svg') || ! hasText(element))) {
+                    return [];
+                }
+                const ratio = contrast(element, isIcon ? element.parentElement : element);
+                return ratio < (isIcon ? 3 : 4.5)
+                    ? [`${ratio.toFixed(2)} ${element.tagName} "${element.textContent.trim().slice(0, 30)}" ${element.getAttribute('class') ?? ''}`]
+                    : [];
+            });
+        })()
+    JS);
 }
 
 /** Counts the rendered columns, implicit ones included, of the closest grid around $element (a JS expression). */
