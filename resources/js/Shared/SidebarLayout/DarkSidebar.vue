@@ -1,6 +1,6 @@
 <!-- This example requires Tailwind CSS v2.0+ -->
 <template>
-  <div class="h-screen flex overflow-hidden bg-gray-100">
+  <div class="h-screen flex overflow-hidden bg-surface">
     <!-- sidebar for mobile -->
     <TransitionRoot
       as="template"
@@ -22,7 +22,7 @@
           leave-from="opacity-100"
           leave-to="opacity-0"
         >
-          <DialogOverlay class="fixed inset-0 bg-gray-600/75" />
+          <DialogOverlay class="fixed inset-0 bg-scrim/75" />
         </TransitionChild>
         <TransitionChild
           as="template"
@@ -33,7 +33,7 @@
           leave-from="translate-x-0"
           leave-to="-translate-x-full"
         >
-          <div class="relative flex-1 flex flex-col max-w-xs w-full bg-gray-800">
+          <div class="relative flex-1 flex flex-col max-w-xs w-full bg-sidebar">
             <TransitionChild
               as="template"
               enter="ease-in-out duration-300"
@@ -77,7 +77,7 @@
                       v-for="item in category.entries"
                       :key="item.route"
                       :href="item.uri"
-                      :class="[item.current ? 'bg-gray-900 text-white' : 'text-gray-300 hover:bg-gray-700 hover:text-white', 'group flex items-center px-2 py-2 text-base font-medium rounded-md']"
+                      :class="[item.current ? 'bg-sidebar-active text-white' : 'text-gray-300 hover:bg-sidebar-raised hover:text-white', 'group flex items-center px-2 py-2 text-base font-medium rounded-md']"
                     >
                       <component
                         :is="item.icon"
@@ -90,7 +90,8 @@
                 </div>
               </nav>
             </div>
-            <div class="shrink-0 flex bg-gray-700 p-4">
+            <div class="shrink-0 space-y-4 bg-sidebar-raised p-4">
+              <ThemeSwitcher />
               <Link
                 :href="userSettingsUri"
                 class="shrink-0 group block"
@@ -125,7 +126,7 @@
     <div class="hidden md:flex md:shrink-0">
       <div class="flex flex-col w-64">
         <!-- Sidebar component, swap this element with another sidebar if you like -->
-        <div class="flex flex-col h-0 flex-1 bg-gray-800">
+        <div class="flex flex-col h-0 flex-1 bg-sidebar">
           <div class="flex-1 flex flex-col pt-5 pb-4 overflow-y-auto">
             <div class="flex items-center shrink-0 px-4">
               <img
@@ -134,7 +135,7 @@
                 alt="SeAT plus"
               >
             </div>
-            <nav class="mt-5 flex-1 px-2 bg-gray-800 space-y-3">
+            <nav class="mt-5 flex-1 px-2 bg-sidebar space-y-3">
               <template
                 v-for="(category, name) in navigation"
                 :key="`${name}.${component}`"
@@ -142,7 +143,7 @@
                 <Link
                   v-if="category.entries.length === 1"
                   :href="category.entries[0].uri"
-                  :class="[category.entries[0].current ? 'bg-gray-900 text-white' : 'text-gray-300 hover:bg-gray-700 hover:text-white', 'group w-full flex items-center px-2 pr-2 py-2 text-sm font-medium rounded-md']"
+                  :class="[category.entries[0].current ? 'bg-sidebar-active text-white' : 'text-gray-300 hover:bg-sidebar-raised hover:text-white', 'group w-full flex items-center px-2 pr-2 py-2 text-sm font-medium rounded-md']"
                 >
                   <component
                     :is="category.entries[0].icon"
@@ -178,7 +179,7 @@
                       v-for="subItem in category.entries"
                       :key="subItem.route"
                       :href="subItem.uri"
-                      :class="[subItem.current ? 'bg-gray-900 text-white' : 'text-gray-300 hover:bg-gray-700 hover:text-white', 'group w-full flex items-center pl-10 pr-2 py-2 text-sm font-medium rounded-md']"
+                      :class="[subItem.current ? 'bg-sidebar-active text-white' : 'text-gray-300 hover:bg-sidebar-raised hover:text-white', 'group w-full flex items-center pl-10 pr-2 py-2 text-sm font-medium rounded-md']"
                     >
                       <component
                         :is="subItem.icon"
@@ -193,7 +194,8 @@
             </nav>
           </div>
           <!-- User Menu          -->
-          <div class="shrink-0 flex bg-gray-700 p-4">
+          <div class="shrink-0 space-y-4 bg-sidebar-raised p-4">
+            <ThemeSwitcher />
             <Link
               :href="userSettingsUri"
               class="shrink-0 w-full group block"
@@ -222,7 +224,7 @@
     <!--    flex w-0 flex-1 overflow-hidden -->
     <div class="flex flex-col md:flex-row min-w-0 flex-1 overflow-hidden">
       <div class="md:hidden">
-        <div class="flex items-center justify-between bg-gray-800 border-b border-gray-200 px-4 py-1.5">
+        <div class="flex items-center justify-between bg-sidebar border-b border-line px-4 py-1.5">
           <div>
             <img
               class="h-8 w-auto"
@@ -287,6 +289,7 @@ import {
 } from '@headlessui/vue'
 import {usePage, Link } from "@inertiajs/vue3";
 import ImpersonatingBanner from "./ImpersonatingBanner.vue";
+import ThemeSwitcher from "./ThemeSwitcher.vue";
 import EveImage from "@/Shared/EveImage.vue"
 import Toasts from "@/Shared/Toasts/Toasts.vue";
 

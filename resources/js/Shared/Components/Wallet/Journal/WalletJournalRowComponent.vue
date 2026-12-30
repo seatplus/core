@@ -1,28 +1,28 @@
 <template>
   <li
-    :class="even ? 'bg-gray-50' : 'bg-white'"
-    class="grid grid-cols-2 sm:grid-cols-12 sm:gap-x-0 sm:gap-y-1 grid-flow-row text-sm text-gray-500 focus-within:ring-2 focus-within:ring-inset focus-within:ring-indigo-500"
+    :class="even ? 'bg-surface-muted' : 'bg-surface-raised'"
+    class="grid grid-cols-2 sm:grid-cols-12 sm:gap-x-0 sm:gap-y-1 grid-flow-row text-sm text-content-muted focus-within:ring-2 focus-within:ring-inset focus-within:ring-focus"
   >
     <div class="px-6 sm:px-3 py-4 sm:py-1 self-center whitespace-normal sm:col-span-2">
-      <label class="block text-sm font-medium text-gray-700 sm:hidden">
+      <label class="block text-sm font-medium text-content-secondary sm:hidden">
         Date
       </label>
       <Time :timestamp="entry.date" />
     </div>
     <div class="px-6 sm:px-3 py-4 sm:py-1 self-center whitespace-normal sm:col-span-2 truncate">
-      <label class="block text-sm font-medium text-gray-700 sm:hidden">
+      <label class="block text-sm font-medium text-content-secondary sm:hidden">
         Type
       </label>
       {{ getTranslation(entry) }}
     </div>
     <div class="px-6 py-4 sm:py-1 self-center truncate sm:col-span-3 text-right">
-      <label class="block text-sm font-medium text-gray-700 sm:hidden">
+      <label class="block text-sm font-medium text-content-secondary sm:hidden">
         Amount
       </label>
       {{ entry.amount ? entry.amount.toLocaleString() : '' }}
     </div>
     <div class="px-6 sm:px-3 py-4 sm:py-1 self-center truncate sm:col-span-3 text-right">
-      <label class="block text-sm font-medium text-gray-700 sm:hidden">
+      <label class="block text-sm font-medium text-content-secondary sm:hidden">
         Balance
       </label>
       {{ entry.balance ? entry.balance.toLocaleString() : '' }}
@@ -31,7 +31,7 @@
       <span class="sr-only">Expand</span>
       <button
         type="button"
-        :class="[expanded ? 'text-white bg-gray-500 hover:bg-gray-600': 'text-gray-500 hover:text-gray-600','inline-flex items-center p-1 border border-transparent rounded-full shadow-xs focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500', 'transition ease-in-out duration-200']"
+        :class="[expanded ? 'text-white bg-gray-500 hover:bg-gray-600': 'text-content-muted hover:text-content-secondary','inline-flex items-center p-1 border border-transparent rounded-full shadow-xs focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-offset-surface-raised focus:ring-focus', 'transition ease-in-out duration-200']"
         @click="toggle"
       >
         <svg

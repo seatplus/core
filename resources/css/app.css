@@ -9,6 +9,115 @@
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+
+  --surface: var(--color-gray-100);
+  --surface-raised: var(--color-white);
+  --surface-muted: var(--color-gray-50);
+  --surface-strong: var(--color-gray-200);
+  --scrim: var(--color-gray-500);
+
+  --content: var(--color-gray-900);
+  --content-secondary: var(--color-gray-700);
+  --content-muted: var(--color-gray-500);
+  --content-subtle: var(--color-gray-400);
+
+  --line: var(--color-gray-200);
+  --line-strong: var(--color-gray-300);
+
+  --accent: var(--color-indigo-600);
+  --accent-hover: var(--color-indigo-500);
+  --accent-solid: var(--color-indigo-600);
+  --accent-solid-hover: var(--color-indigo-500);
+  --accent-soft: var(--color-indigo-100);
+  --accent-soft-hover: var(--color-indigo-200);
+  --accent-soft-content: var(--color-indigo-700);
+  --accent-soft-icon: var(--color-indigo-400);
+  --focus: var(--color-indigo-500);
+
+  --warning-surface: var(--color-amber-100);
+  --warning-surface-strong: var(--color-amber-200);
+  --warning-line: var(--color-amber-400);
+  --warning-content: var(--color-amber-900);
+  --warning-content-muted: var(--color-amber-600);
+
+  --sidebar: var(--color-gray-800);
+  --sidebar-active: var(--color-gray-900);
+  --sidebar-raised: var(--color-gray-700);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --surface: var(--color-gray-950);
+  --surface-raised: var(--color-gray-900);
+  --surface-muted: color-mix(in oklab, var(--color-gray-800) 60%, var(--color-gray-900));
+  --surface-strong: var(--color-gray-700);
+  --scrim: var(--color-black);
+
+  --content: var(--color-gray-100);
+  --content-secondary: var(--color-gray-300);
+  --content-muted: var(--color-gray-400);
+  --content-subtle: var(--color-gray-500);
+
+  --line: var(--color-gray-700);
+  --line-strong: var(--color-gray-500);
+
+  --accent: var(--color-indigo-400);
+  --accent-hover: var(--color-indigo-300);
+  --accent-solid: var(--color-indigo-600);
+  --accent-solid-hover: var(--color-indigo-700);
+  --accent-soft: var(--color-indigo-950);
+  --accent-soft-hover: var(--color-indigo-900);
+  --accent-soft-content: var(--color-indigo-300);
+  --accent-soft-icon: var(--color-indigo-400);
+  --focus: var(--color-indigo-400);
+
+  --warning-surface: color-mix(in oklab, var(--color-amber-950) 45%, var(--color-gray-900));
+  --warning-surface-strong: color-mix(in oklab, var(--color-amber-900) 45%, var(--color-gray-900));
+  --warning-line: var(--color-amber-700);
+  --warning-content: var(--color-amber-100);
+  --warning-content-muted: var(--color-amber-300);
+
+  --sidebar: var(--color-gray-900);
+  --sidebar-active: var(--color-gray-700);
+  --sidebar-raised: var(--color-gray-800);
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-strong: var(--surface-strong);
+  --color-scrim: var(--scrim);
+  --color-content: var(--content);
+  --color-content-secondary: var(--content-secondary);
+  --color-content-muted: var(--content-muted);
+  --color-content-subtle: var(--content-subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-solid: var(--accent-solid);
+  --color-accent-solid-hover: var(--accent-solid-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-hover: var(--accent-soft-hover);
+  --color-accent-soft-content: var(--accent-soft-content);
+  --color-accent-soft-icon: var(--accent-soft-icon);
+  --color-focus: var(--focus);
+  --color-warning-surface: var(--warning-surface);
+  --color-warning-surface-strong: var(--warning-surface-strong);
+  --color-warning-line: var(--warning-line);
+  --color-warning-content: var(--warning-content);
+  --color-warning-content-muted: var(--warning-content-muted);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-raised: var(--sidebar-raised);
+}
+
 @theme {
   --font-sans:
     Inter var, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
@@ -29,7 +138,16 @@
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
+    border-color: var(--line, currentcolor);
+  }
+
+  /* The forms plugin hardcodes a white background, on which the light text would vanish. */
+  .dark :is([type='text'], [type='search'], [type='number'], [type='email'], [type='url'], [type='date'], textarea, select) {
+    background-color: var(--surface-raised);
+  }
+
+  .dark :is(input, textarea)::placeholder {
+    color: var(--content-muted);
   }
 }
 

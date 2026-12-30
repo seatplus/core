@@ -94,7 +94,7 @@ const name = computed(() => _.get(entity.value, 'name', 'missing name'))
 
 const image_class = computed(() => `h-${props.imageSize} w-${props.imageSize} rounded-full`)
 
-const name_class = computed(() => `text-${props.nameFontSize} leading-6 font-medium text-gray-900`)
+const name_class = computed(() => `text-${props.nameFontSize} leading-6 font-medium text-content`)
 
 const hasSubtext = computed(() => {
     if(!props.withSubText)
@@ -118,7 +118,7 @@ const sub_text_class = computed(() => {
             size = 'sm';
     }
 
-    return `text-${size} text-gray-500 truncate`
+    return `text-${size} text-content-muted truncate`
 })
 </script>
 

@@ -3,7 +3,7 @@
     <Disclosure
       v-slot="{ open }"
       :default-open="state"
-      class="bg-amber-100 shadow-sm sm:rounded-lg"
+      class="bg-warning-surface shadow-sm sm:rounded-lg"
     >
       <div class="px-4 py-5 sm:p-6">
         <DisclosureButton
@@ -11,26 +11,26 @@
           @click="flipState"
         >
           <span>
-            <h3 class="text-lg leading-6 font-medium text-amber-900 text-left">
+            <h3 class="text-lg leading-6 font-medium text-warning-content text-left">
               Missing scopes warning
             </h3>
-            <p class="text-base leading-6 font-medium text-amber-900">
+            <p class="text-base leading-6 font-medium text-warning-content">
               Some characters are missing some scopes on their refresh_token for seatplus to fetch information from esi.
             </p>
           </span>
 
           <ChevronRightIcon
             :class="open && 'rotate-90 transform'"
-            class="h-5 w-5 text-amber-900"
+            class="h-5 w-5 text-warning-content"
           />
         </DisclosureButton>
 
-        <DisclosurePanel class="mt-8 bg-white shadow-sm overflow-hidden rounded-md">
-          <ul class="divide-y divide-amber-400">
+        <DisclosurePanel class="mt-8 bg-surface-raised shadow-sm overflow-hidden rounded-md">
+          <ul class="divide-y divide-warning-line">
             <li
               v-for="character in missing_characters_scopes"
               :key="character.name"
-              class=" px-6 py-4 sm:flex sm:items-start sm:justify-between bg-amber-200"
+              class=" px-6 py-4 sm:flex sm:items-start sm:justify-between bg-warning-surface-strong"
             >
               <div class="sm:flex sm:items-start">
                 <eve-image
@@ -38,10 +38,10 @@
                   :size="128"
                 />
                 <div class="mt-3 sm:mt-0 sm:ml-4">
-                  <div class="text-sm leading-5 font-medium text-amber-900">
+                  <div class="text-sm leading-5 font-medium text-warning-content">
                     {{ character.name }}
                   </div>
-                  <div class="mt-1 text-sm leading-5 text-amber-600 sm:flex sm:items-center">
+                  <div class="mt-1 text-sm leading-5 text-warning-content-muted sm:flex sm:items-center">
                     {{ getMissingText(character.missing_scopes) }}
                   </div>
                 </div>
@@ -50,7 +50,7 @@
                 <span class="inline-flex rounded-md shadow-xs">
                   <a
                     :href="stepUpUrl(character)"
-                    class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm leading-5 font-medium rounded-md text-gray-700 bg-white hover:text-gray-500 focus:outline-hidden focus:border-blue-300 focus:ring-blue active:text-gray-800 active:bg-gray-50 transition ease-in-out duration-150"
+                    class="inline-flex items-center px-4 py-2 border border-line-strong text-sm leading-5 font-medium rounded-md text-content-secondary bg-surface-raised hover:text-content-muted focus:outline-hidden focus:border-blue-300 focus:ring-blue active:text-content-secondary active:bg-surface-muted transition ease-in-out duration-150"
                   >
                     Fix
                   </a>
@@ -61,7 +61,7 @@
             <!-- More items... -->
           </ul>
         </DisclosurePanel>
-        <ul class="mt-5 rounded-md bg-amber-200 divide-y divide-black" />
+        <ul class="mt-5 rounded-md bg-warning-surface-strong divide-y divide-warning-line" />
       </div>
     </Disclosure>
   </div>

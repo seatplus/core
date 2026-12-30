@@ -5,7 +5,7 @@
   >
     <div class="group flex justify-between items-center space-x-2">
       <div class="-m-1 p-1 block">
-        <span class="absolute inset-0 group-hover:bg-gray-50" />
+        <span class="absolute inset-0 group-hover:bg-surface-muted" />
         <EntityBlock
           :entity="entity"
           class="flex-1 flex items-center min-w-0 relative"

@@ -17,7 +17,7 @@
         >
           <div
             v-if="open"
-            class="absolute inset-0 bg-gray-500/75 transition-opacity"
+            class="absolute inset-0 bg-scrim/75 transition-opacity"
             @click="flipStatus()"
           />
         </transition>
@@ -35,10 +35,10 @@
               v-if="open"
               class="w-screen max-w-md"
             >
-              <div class="h-full flex flex-col space-y-6 py-6 bg-white shadow-xl overflow-y-scroll">
+              <div class="h-full flex flex-col space-y-6 py-6 bg-surface-raised shadow-xl overflow-y-scroll">
                 <header class="px-4 sm:px-6">
                   <div class="flex items-start justify-between space-x-3">
-                    <h2 class="text-lg leading-7 font-medium text-gray-900">
+                    <h2 class="text-lg leading-7 font-medium text-content">
                       <slot name="title">
                         Panel title
                       </slot>
@@ -46,7 +46,7 @@
                     <div class="h-7 flex items-center">
                       <button
                         aria-label="Close panel"
-                        class="text-gray-400 hover:text-gray-500 transition ease-in-out duration-150"
+                        class="text-content-subtle hover:text-content-muted transition ease-in-out duration-150"
                         @click="flipStatus"
                       >
                         <svg
@@ -70,7 +70,7 @@
                   <div class="relative flex-1 px-4 sm:px-6">
                     <!-- Replace with your content -->
                     <div class="absolute inset-0 px-4 sm:px-6">
-                      <div class="h-full border-2 border-dashed border-gray-200" />
+                      <div class="h-full border-2 border-dashed border-line" />
                     </div>
                     <!-- /End replace -->
                   </div>

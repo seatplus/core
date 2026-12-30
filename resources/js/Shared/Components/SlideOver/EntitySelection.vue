@@ -5,22 +5,22 @@
     :buffer="200"
   >
     <template #fallback>
-      <ul class="relative z-0 divide-y divide-gray-200 border-t">
+      <ul class="relative z-0 divide-y divide-line border-t">
         <li
           v-for="n in 4"
           :key="n"
           class="px-6 py-5"
         >
           <div class="flex items-center space-x-3 animate-pulse">
-            <div class="h-10 w-10 rounded-full bg-gray-200" />
-            <div class="h-4 w-1/2 rounded bg-gray-200" />
+            <div class="h-10 w-10 rounded-full bg-surface-strong" />
+            <div class="h-4 w-1/2 rounded bg-surface-strong" />
           </div>
         </li>
       </ul>
     </template>
 
     <ul
-      class="relative z-0 divide-y divide-gray-200 overflow-y-auto border-t"
+      class="relative z-0 divide-y divide-line overflow-y-auto border-t"
     >
       <SelectionEntity
         v-for="entity in results"

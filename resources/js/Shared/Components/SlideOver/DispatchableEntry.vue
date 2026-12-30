@@ -5,7 +5,7 @@
   >
     <div class="group flex justify-between items-center space-x-2">
       <div class="-m-1 p-1 block">
-        <span class="absolute inset-0 group-hover:bg-gray-50" />
+        <span class="absolute inset-0 group-hover:bg-surface-muted" />
         <div class="flex-1 flex items-center min-w-0 relative">
           <EveImage
             :object="entry"
@@ -13,10 +13,10 @@
             tailwind_class="h-10 w-10 rounded-full"
           />
           <div class="ml-4 truncate">
-            <div class="text-sm leading-5 font-medium text-gray-900 truncate">
+            <div class="text-sm leading-5 font-medium text-content truncate">
               {{ entry.name }}
             </div>
-            <div class="text-sm leading-5 text-gray-500 truncate">
+            <div class="text-sm leading-5 text-content-muted truncate">
               <span v-if="status === 'ready'">job can be dispatched</span>
               <span v-if="['pending', 'finished', 'failures'].includes(status)">
                 <Time
@@ -32,7 +32,7 @@
       <div class="relative inline-block text-left">
         <PlayIcon
           v-if="status === 'ready'"
-          class="h-8 w-8 text-gray-400"
+          class="h-8 w-8 text-content-subtle"
         />
         <ArrowPathIcon
           v-if="status === 'pending'"

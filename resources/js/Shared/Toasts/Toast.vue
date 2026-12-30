@@ -32,7 +32,7 @@ const isError = ref(props.toast.appearance === 'error')
 
 <template>
   <div
-    class="pointer-events-auto w-full max-w-sm overflow-hidden rounded-lg bg-white shadow-lg ring-1 ring-black/5"
+    class="pointer-events-auto w-full max-w-sm overflow-hidden rounded-lg bg-surface-raised shadow-lg ring-1 ring-black/5 dark:ring-white/10"
     data-test="toast"
   >
     <div class="p-4">
@@ -60,17 +60,17 @@ const isError = ref(props.toast.appearance === 'error')
           />
         </div>
         <div class="ml-3 w-0 flex-1 pt-0.5">
-          <p class="text-sm font-medium text-gray-900">
+          <p class="text-sm font-medium text-content">
             {{ trans(`web::notifications.${toast.appearance}`) }}
           </p>
-          <p class="mt-1 text-sm text-gray-500">
+          <p class="mt-1 text-sm text-content-muted">
             {{ toast.message }}
           </p>
         </div>
         <div class="ml-4 flex shrink-0">
           <button
             type="button"
-            class="inline-flex rounded-md bg-white text-gray-400 hover:text-gray-500 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+            class="inline-flex rounded-md bg-surface-raised text-content-subtle hover:text-content-muted focus:outline-hidden focus:ring-2 focus:ring-focus focus:ring-offset-2 focus:ring-offset-surface-raised"
             @click="remove"
           >
             <span class="sr-only">Close</span>
