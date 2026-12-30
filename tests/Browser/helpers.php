@@ -637,15 +637,10 @@ function makeNestedAssetChain(CharacterInfo $character): array
     return compact('location', 'capital', 'freighter', 'container', 'cargo');
 }
 
-/**
- * Assert a JS condition on the assets page, re-scrolling the list to the bottom on each poll so
- * per-location items — which lazy-load when their location scrolls into view — are present.
- * On mobile the stacked filter block pushes the first location below the fold, so a plain
- * waitForText never triggers the load; scrolling the list container does.
- */
+/** Scrolls down and up in turn, because a location loads its items only once it is in view. */
 function assertAssetsScript($page, string $condition): void
 {
-    $page->assertScript("(document.getElementById('assets-body')?.closest('.overflow-y-auto')?.scrollTo(0, 1e6), {$condition})");
+    $page->assertScript("(((list) => list?.scrollTo(0, list.scrollTop > 0 ? 0 : 1e6))(document.getElementById('assets-body')?.closest('.overflow-y-auto')), {$condition})");
 }
 
 /** Wait (with scroll) for a single asset/item name to appear on the assets list. */
