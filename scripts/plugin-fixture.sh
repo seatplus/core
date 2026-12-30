@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: scripts/plugin-fixture.sh [pest arguments]   (not next to another core suite, they share a database)
+# Usage: scripts/plugin-fixture.sh [pest arguments]   (not next to another suite, they share a database)
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -38,4 +38,4 @@ composer config repositories.fixture \
   '{"type": "path", "url": "../*", "options": {"symlink": false, "versions": {"acme/example-plugin": "1.0.0", "acme/library": "1.0.0"}}}'
 composer require acme/example-plugin:1.0.0 acme/library:1.0.0 --no-interaction --no-progress --no-audit
 npm run build
-scripts/test.sh suite core tests/Plugin "$@"
+vendor/bin/pest tests/Plugin "$@"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Usage: scripts/split.test.sh   splits into local copies of the mirrors, then installs and tests each package alone
-# Needs the databases <DB_DATABASE>_<module>_test and Redis, like scripts/test.sh.
+# Needs the databases <DB_DATABASE>_<module>_test and Redis.
 # shellcheck disable=SC2317,SC2329 # in_parallel calls the functions by name.
 set -euo pipefail
 

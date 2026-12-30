@@ -318,7 +318,7 @@ test('recruiter can comment on application', function () {
         ->get(route('get.application', $application->id))
         ->assertOk();
 
-    $comment = faker()->text;
+    $comment = fake()->text;
 
     $this->actingAs($recruiter)
         ->put(route('comment.application', $application->id), ['comment' => $comment])

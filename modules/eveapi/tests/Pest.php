@@ -13,22 +13,20 @@
 
 /** @link https://pestphp.com/docs/underlying-test-case */
 
-use Faker\Factory;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Queue\Console\WorkCommand;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Queue;
 use Mockery\MockInterface;
-use Seatplus\EsiSchema\Contracts\EsiRawResponse;
-use Seatplus\EsiSchema\EsiResult;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\RefreshToken;
 use Seatplus\Eveapi\Services\Cache\PrefixedRedisStore;
 use Seatplus\Eveapi\Services\Esi\AccessTokenProvider;
 use Seatplus\Eveapi\Tests\TestCase;
 
-uses(TestCase::class)->in('Unit', 'Integration', 'Jobs');
-// uses(\Illuminate\Foundation\Testing\LazilyRefreshDatabase::class)->in('Unit', 'Integration', 'Jobs');
+require_once __DIR__.'/../src/Testing/helpers.php';
+
+uses(TestCase::class)->in(__DIR__.'/Unit', __DIR__.'/Integration', __DIR__.'/Jobs');
 
 /*
 |--------------------------------------------------------------------------
@@ -54,16 +52,6 @@ uses(TestCase::class)->in('Unit', 'Integration', 'Jobs');
 |
 */
 
-function faker()
-{
-    return Factory::create();
-}
-
-function makeEsiResult(mixed $data, bool $isCachedLoad = false, int $pages = 1): EsiResult
-{
-    return new EsiResult(data: $data, pages: $pages, isCachedLoad: $isCachedLoad);
-}
-
 function clearTestRedis(): void
 {
     foreach (['default', 'cache', 'horizon'] as $connection) {
@@ -78,53 +66,6 @@ function mockTokenService(): void
             ->andReturn('access-token');
     });
     app()->instance(AccessTokenProvider::class, $mock);
-}
-
-function makeEsiRawResponse(mixed $result): EsiRawResponse
-{
-    if ($result instanceof EsiResult) {
-        return new EsiRawResponse(
-            data: $result->data,
-            isCachedLoad: $result->isCachedLoad,
-            pages: $result->pages,
-            rateLimitRemaining: $result->rateLimitRemaining,
-        );
-    }
-
-    $isCachedLoad = false;
-    $pages = 1;
-    $rateLimitRemaining = null;
-    $data = $result;
-
-    if (is_object($result)) {
-        $isCachedLoad = $result->isCachedLoad ?? false;
-        $pages = $result->pages ?? 1;
-        $rateLimitRemaining = $result->rateLimitRemaining ?? null;
-        $data = (object) collect(get_object_vars($result))
-            ->except(['isCachedLoad', 'pages', 'rateLimitRemaining'])
-            ->all();
-    }
-
-    return new EsiRawResponse(
-        data: $data,
-        isCachedLoad: $isCachedLoad,
-        pages: $pages,
-        rateLimitRemaining: $rateLimitRemaining,
-    );
-}
-
-function mockEsiTransport(MockInterface $esi, mixed $result): void
-{
-    $esi->shouldReceive('withToken')->andReturnSelf();
-    $esi->shouldReceive('assertScope')->andReturnNull();
-
-    if ($result instanceof Throwable) {
-        $esi->shouldReceive('invoke')->andThrow($result);
-
-        return;
-    }
-
-    $esi->shouldReceive('invoke')->andReturn(makeEsiRawResponse($result));
 }
 
 function testCharacter()

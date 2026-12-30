@@ -8,7 +8,7 @@ use Spatie\Permission\Exceptions\RoleDoesNotExist;
 
 beforeEach(function () {
     // Spatie annotates Role::query()->create() as RoleContract|SpatieRole, so the subclass is lost.
-    $role = Role::query()->create(['name' => faker()->name()]);
+    $role = Role::query()->create(['name' => fake()->name()]);
     $this->role = $role->refresh();
     $this->service = new BaseRoleService;
 });
