@@ -24,7 +24,7 @@
         <li
           v-for="option in filteredOptions"
           :key="option"
-          class="px-3 py-2 cursor-pointer hover:bg-accent-solid hover:text-white"
+          class="px-3 py-2 cursor-pointer hover:bg-accent-solid hover:text-solid-content"
           @click="select(option)"
         >
           {{ option }}

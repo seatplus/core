@@ -1,5 +1,5 @@
 <template>
-  <span class="inline-block relative">
+  <span class="inline-flex relative">
     <HeaderButton
       :secondary="true"
       @click="openSlideOver"

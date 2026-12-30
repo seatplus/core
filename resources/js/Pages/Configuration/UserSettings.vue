@@ -61,17 +61,6 @@
               </select>
             </dd>
           </div>
-          <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-            <dt class="text-sm font-medium text-content-muted">
-              Appearance
-            </dt>
-            <dd class="mt-1 text-sm text-content sm:mt-0 sm:col-span-2">
-              <ThemeSwitcher class="max-w-xs" />
-              <p class="mt-2 text-content-muted">
-                Applies to this browser only.
-              </p>
-            </dd>
-          </div>
           <!--          <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
             <dt class="text-sm font-medium text-content-muted">
               Application for
@@ -153,7 +142,7 @@
       :href="logoutUrl"
       method="post"
       as="button"
-      class="inline-flex mx-auto w-full items-center px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-xs text-white bg-accent-solid hover:bg-accent-solid-hover focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-offset-surface-raised focus:ring-focus"
+      class="inline-flex mx-auto w-full items-center px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-xs text-solid-content bg-accent-solid hover:bg-accent-solid-hover focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-offset-surface-raised focus:ring-focus"
     >
       Logout
     </Link>
@@ -165,7 +154,6 @@ import {computed, ref, watch} from "vue";
 import { useForm, usePage, Link } from "@inertiajs/vue3";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
 import SelectComponent from "@/Shared/Components/SelectComponent.vue";
-import ThemeSwitcher from "@/Shared/Components/ThemeSwitcher.vue";
 import EntityBlock from "@/Shared/Layout/Eve/EntityBlock.vue";
 import { localeName } from "@/i18n/localeName";
 import LogoutController from "@/actions/Seatplus/Web/Http/Controllers/Auth/LogoutController";

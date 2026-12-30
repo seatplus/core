@@ -23,7 +23,7 @@
 
   --content: var(--color-gray-900);
   --content-secondary: var(--color-gray-700);
-  --content-muted: var(--color-gray-500);
+  --content-muted: color-mix(in oklab, var(--color-gray-500) 60%, var(--color-gray-600));
   --content-subtle: var(--color-gray-400);
 
   --line: var(--color-gray-200);
@@ -37,13 +37,27 @@
   --accent-soft-hover: var(--color-indigo-200);
   --accent-soft-content: var(--color-indigo-700);
   --accent-soft-icon: var(--color-indigo-400);
+  --solid-content: var(--color-white);
   --focus: var(--color-indigo-500);
 
   --warning-surface: var(--color-amber-100);
   --warning-surface-strong: var(--color-amber-200);
   --warning-line: var(--color-amber-400);
   --warning-content: var(--color-amber-900);
-  --warning-content-muted: var(--color-amber-600);
+  --warning-content-muted: var(--color-amber-800);
+  --warning-icon: color-mix(in oklab, var(--color-amber-600) 70%, var(--color-amber-700));
+
+  --danger-surface: var(--color-red-50);
+  --danger-line: var(--color-red-300);
+  --danger-content: var(--color-red-800);
+  --danger-icon: var(--color-red-600);
+  --danger-solid: var(--color-red-600);
+  --danger-solid-hover: var(--color-red-700);
+
+  --success-surface: var(--color-emerald-50);
+  --success-line: var(--color-emerald-300);
+  --success-content: var(--color-emerald-800);
+  --success-icon: var(--color-emerald-600);
 
   --sidebar: var(--color-gray-800);
   --sidebar-active: var(--color-gray-900);
@@ -76,6 +90,7 @@
   --accent-soft-hover: var(--color-indigo-900);
   --accent-soft-content: var(--color-indigo-300);
   --accent-soft-icon: var(--color-indigo-400);
+  --solid-content: var(--color-white);
   --focus: var(--color-indigo-400);
 
   --warning-surface: color-mix(in oklab, var(--color-amber-950) 45%, var(--color-gray-800));
@@ -83,6 +98,19 @@
   --warning-line: var(--color-amber-700);
   --warning-content: var(--color-amber-100);
   --warning-content-muted: var(--color-amber-300);
+  --warning-icon: var(--color-amber-400);
+
+  --danger-surface: color-mix(in oklab, var(--color-red-950) 45%, var(--color-gray-800));
+  --danger-line: var(--color-red-700);
+  --danger-content: var(--color-red-300);
+  --danger-icon: var(--color-red-400);
+  --danger-solid: var(--color-red-600);
+  --danger-solid-hover: var(--color-red-700);
+
+  --success-surface: color-mix(in oklab, var(--color-emerald-950) 45%, var(--color-gray-800));
+  --success-line: var(--color-emerald-700);
+  --success-content: var(--color-emerald-300);
+  --success-icon: var(--color-emerald-400);
 
   --sidebar: color-mix(in oklab, var(--color-gray-950) 50%, var(--color-gray-900));
   --sidebar-active: var(--color-gray-700);
@@ -110,12 +138,24 @@
   --color-accent-soft-hover: var(--accent-soft-hover);
   --color-accent-soft-content: var(--accent-soft-content);
   --color-accent-soft-icon: var(--accent-soft-icon);
+  --color-solid-content: var(--solid-content);
   --color-focus: var(--focus);
   --color-warning-surface: var(--warning-surface);
   --color-warning-surface-strong: var(--warning-surface-strong);
   --color-warning-line: var(--warning-line);
   --color-warning-content: var(--warning-content);
   --color-warning-content-muted: var(--warning-content-muted);
+  --color-warning-icon: var(--warning-icon);
+  --color-danger-surface: var(--danger-surface);
+  --color-danger-line: var(--danger-line);
+  --color-danger-content: var(--danger-content);
+  --color-danger-icon: var(--danger-icon);
+  --color-danger-solid: var(--danger-solid);
+  --color-danger-solid-hover: var(--danger-solid-hover);
+  --color-success-surface: var(--success-surface);
+  --color-success-line: var(--success-line);
+  --color-success-content: var(--success-content);
+  --color-success-icon: var(--success-icon);
   --color-sidebar: var(--sidebar);
   --color-sidebar-active: var(--sidebar-active);
   --color-sidebar-raised: var(--sidebar-raised);

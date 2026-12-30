@@ -82,10 +82,11 @@ const getBack = computed(() => {
           <slot />
         </h2>
       </div>
-      <div class="mt-4 shrink-0 flex md:mt-0 md:ml-4 space-x-3">
-        <slot name="secondary">
-          <span class="shadow-xs rounded-md" />
-        </slot>
+      <div
+        v-if="$slots.secondary || $slots.primary"
+        class="mt-4 shrink-0 flex gap-3 md:mt-0 md:ml-4"
+      >
+        <slot name="secondary" />
         <slot name="primary" />
       </div>
     </div>

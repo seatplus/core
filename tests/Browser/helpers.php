@@ -93,6 +93,44 @@ function gridColumnCount($page, string $element): ?int
         JS);
 }
 
+/** A JS expression for the first button whose text is exactly $label. */
+function buttonLabelled(string $label): string
+{
+    return "[...document.querySelectorAll('button')].find((button) => button.textContent.trim() === ".json_encode($label).')';
+}
+
+/** Presses Tab until $element (a JS expression) has the focus. */
+function tabTo($page, string $element, int $maxPresses = 80): void
+{
+    for ($press = 0; $press < $maxPresses; $press++) {
+        $page->keys('html > body', 'Tab');
+
+        if ($page->script("document.activeElement === ({$element})")) {
+            return;
+        }
+    }
+
+    test()->fail("The Tab key does not reach {$element}.");
+}
+
+/** A JS expression for the outline and box shadow of $element, without the parts nobody can see. */
+function visibleOutlineAndShadow(string $element): string
+{
+    return <<<JS
+        ((element) => {
+            const style = getComputedStyle(element);
+            const isTransparent = (value) => /rgba\([^)]*, 0\)|\/ 0\)|transparent/.test(value);
+            const hasOutline = style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0 && ! isTransparent(style.outlineColor);
+            const shadows = style.boxShadow
+                .split(/,(?![^(]*\))/)
+                .map((shadow) => shadow.trim())
+                .filter((shadow) => shadow !== 'none' && ! isTransparent(shadow));
+
+            return JSON.stringify([hasOutline ? style.outline : null, shadows]);
+        })({$element})
+        JS;
+}
+
 /* -------------------------------------------------------------------- provisioning */
 
 // actingAsCharacter / giveCorporationRole historically lived in core's ROOT tests/Pest.php (the one

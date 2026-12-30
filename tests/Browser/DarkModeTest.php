@@ -6,9 +6,11 @@ require_once __DIR__.'/helpers.php';
 
 uses(RefreshDatabase::class);
 
-function chooseTheme(mixed $page, string $theme): void
+/** Stores the choice the way the switch does, because the user settings do not offer it yet. */
+function storeTheme(mixed $page, string $theme, string $visibleText): void
 {
-    $page->click("[data-test=\"theme-{$theme}\"]");
+    $page->script("localStorage.setItem('seatplus-theme', '{$theme}')");
+    $page->refresh()->assertSee($visibleText);
 }
 
 const IS_DARK = "document.documentElement.classList.contains('dark')";
@@ -23,11 +25,28 @@ it('stays light until the user chooses a theme', function (string $device) {
         ->assertNoSmoke();
 })->with(['desktop', 'iphone']);
 
-it('switches to dark and keeps the choice after a reload', function (string $device) {
+it('stores no theme until the user chooses one', function () {
+    actingAsCharacter();
+
+    visit('/character/wallets')
+        ->assertSee('Character Wallets')
+        ->assertScript("localStorage.getItem('seatplus-theme') === null", true);
+});
+
+it('does not offer the theme in the user settings yet', function () {
+    actingAsCharacter();
+
+    visit(route('user.settings', absolute: false))
+        ->assertSee('Main Character')
+        ->assertNotPresent('[data-test^="theme-"]')
+        ->assertDontSee('Appearance');
+});
+
+it('stays dark after a reload and on other pages', function (string $device) {
     actingAsCharacter();
 
     $page = deviceVisit($device, route('user.settings', absolute: false));
-    chooseTheme($page, 'dark');
+    storeTheme($page, 'dark', 'Main Character');
     $page->assertScript(IS_DARK, true);
 
     $page->navigate('/character/wallets')
@@ -35,20 +54,20 @@ it('switches to dark and keeps the choice after a reload', function (string $dev
         ->assertScript(IS_DARK, true);
 
     $page->navigate(route('user.settings', absolute: false));
-    chooseTheme($page, 'light');
+    storeTheme($page, 'light', 'Main Character');
     $page->assertScript(IS_DARK, false)->assertNoSmoke();
 })->with(['desktop', 'iphone']);
 
-it('follows the operating system when the user chooses system', function (string $device, bool $systemIsDark) {
+it('follows the operating system when the theme is auto', function (string $device, bool $systemIsDark) {
     actingAsCharacter();
 
     $pending = deviceVisit($device, route('user.settings', absolute: false));
     $page = $systemIsDark ? $pending->inDarkMode() : $pending;
 
-    chooseTheme($page, 'dark');
+    storeTheme($page, 'dark', 'Main Character');
     $page->assertScript(IS_DARK, true);
 
-    chooseTheme($page, 'auto');
+    storeTheme($page, 'auto', 'Main Character');
     $page->assertScript(IS_DARK, $systemIsDark);
 
     $page->navigate('/character/wallets')
@@ -59,9 +78,9 @@ it('follows the operating system when the user chooses system', function (string
 it('keeps the filter input readable in the dark', function () {
     actingAsCharacter();
 
-    $page = visit(route('user.settings', absolute: false));
-    chooseTheme($page, 'dark');
-    $page->navigate('/character/wallets')->assertSee('Character Wallets');
+    $page = visit('/character/wallets');
+    storeTheme($page, 'dark', 'Character Wallets');
 
+    $page->assertScript(IS_DARK, true);
     $page->assertScript("getComputedStyle(document.getElementById('wallet-ref-type-filter')).backgroundColor !== 'rgb(255, 255, 255)'", true);
 });

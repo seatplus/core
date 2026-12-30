@@ -185,3 +185,30 @@ it('requests the missing scopes and returns to the page when the user fixes them
     expect(parse_url($link, PHP_URL_PATH))->toBe("/auth/eve/sso/{$character->character_id}/step_up")
         ->and($query)->toBe(['add_scopes' => 'esi-wallet.read_character_wallet.v1', 'redirect' => '/character/wallets']);
 });
+
+it('shows which header button has the keyboard focus', function (string $label) {
+    $character = actingAsCharacter();
+
+    $page = visit('/character/wallets');
+    waitUntil($page, "document.getElementById('journal-body-{$character->character_id}') !== null");
+
+    $button = buttonLabelled($label);
+    $indicator = visibleOutlineAndShadow($button);
+    $unfocused = $page->script($indicator);
+
+    tabTo($page, $button);
+
+    // The ring may fade in.
+    waitUntil($page, "{$indicator} !== ".json_encode($unfocused), 2000);
+})->with(['Select Character', 'Update']);
+
+it('aligns the first header button with the page title on a phone', function () {
+    actingAsCharacter();
+
+    $page = deviceVisit('iphone', '/character/wallets');
+    $page->assertSee('Character Wallets');
+
+    $offset = $page->script('('.buttonLabelled('Select Character').").getBoundingClientRect().left - [...document.querySelectorAll('h2')].find((title) => title.textContent.includes('Character Wallets')).getBoundingClientRect().left");
+
+    expect(abs($offset))->toBeLessThanOrEqual(1);
+});

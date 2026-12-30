@@ -1,22 +1,30 @@
 <template>
   <component
-    :is="isInertiaButton ? Link : 'div'"
-    as="button"
-    :href="href"
-    :method="method"
-    :data="data"
-    class="inline-flex items-center border border-line-strong shadow-xs rounded-md text-content-secondary bg-surface-raised hover:bg-surface-muted focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-offset-surface-raised focus:ring-focus"
-    :class="{'px-2.5 py-1.5 text-xs font-medium' : buttonSize === 'xs', 'px-3 py-2 text-sm leading-4 font-medium' : buttonSize === 'small', 'px-4 py-2 text-sm font-medium' : buttonSize === 'medium', 'cursor-pointer' : !isInertiaButton}"
-    @click="$emit('click')"
+    :is="isInertiaButton ? Link : 'button'"
+    v-bind="elementProps"
+    class="inline-flex items-center justify-center border shadow-xs rounded-md font-medium cursor-pointer transition-colors duration-150 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50"
+    :class="[variantClasses[variant], sizeClasses[buttonSize]]"
+    @click="$emit('click', $event)"
   >
     <slot />
   </component>
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 
-defineProps({
+const props = defineProps({
+    variant: {
+        required: false,
+        default: 'secondary',
+        type: String,
+        validator: variant => [
+            'primary',
+            'secondary',
+            'danger',
+        ].includes(variant)
+    },
     buttonSize: {
         required: false,
         default: 'medium',
@@ -56,4 +64,21 @@ defineProps({
 });
 
 defineEmits(['click']);
+
+const variantClasses = {
+    primary: 'border-transparent text-solid-content bg-accent-solid enabled:hover:bg-accent-solid-hover',
+    secondary: 'border-line-strong text-content-secondary bg-surface-raised enabled:hover:bg-surface-muted',
+    danger: 'border-transparent text-solid-content bg-danger-solid enabled:hover:bg-danger-solid-hover',
+};
+
+const sizeClasses = {
+    xs: 'px-2.5 py-1.5 text-xs',
+    small: 'px-3 py-2 text-sm leading-4',
+    medium: 'px-4 py-2 text-sm',
+    large: 'px-5 py-2.5 text-base',
+};
+
+const elementProps = computed(() => props.isInertiaButton
+    ? { as: 'button', href: props.href, method: props.method, data: props.data }
+    : { type: 'button' });
 </script>

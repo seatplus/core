@@ -31,7 +31,7 @@
       <span class="sr-only">Expand</span>
       <button
         type="button"
-        :class="[expanded ? 'text-white bg-gray-500 hover:bg-gray-600': 'text-content-muted hover:text-content-secondary','inline-flex items-center p-1 border border-transparent rounded-full shadow-xs focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-offset-surface-raised focus:ring-focus', 'transition ease-in-out duration-200']"
+        :class="[expanded ? 'text-content-secondary bg-surface-strong hover:text-content': 'text-content-muted hover:text-content-secondary','inline-flex items-center p-1 border border-transparent rounded-full shadow-xs focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-offset-surface-raised focus:ring-focus', 'transition ease-in-out duration-200']"
         @click="toggle"
       >
         <svg
