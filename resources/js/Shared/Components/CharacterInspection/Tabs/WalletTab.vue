@@ -1,5 +1,9 @@
 <template>
-  <WalletFilter :model-value="filter" />
+  <WalletFilter
+    v-model="filter"
+    :ref-types="page.props.ref_types"
+    :disabled="! areJournalsLoaded"
+  />
   <div
     v-for="character_id in characterIds"
     :key="`wallet component ${character_id}`"
@@ -8,32 +12,27 @@
     <WalletJournalBalanceChart :id="character_id" />
     <WalletJournalComponent
       :id="character_id"
-      :key="ref_types"
-      :filters="{ ref_type: ref_types }"
+      :key="filter.join()"
     />
     <WalletTransactionComponent :id="character_id" />
   </div>
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { usePage } from "@inertiajs/vue3";
 import WalletJournalBalanceChart from "@/Shared/Components/Wallet/Journal/WalletJournalBalanceChart.vue";
 import WalletJournalComponent from "@/Shared/Components/Wallet/Journal/WalletJournalComponent.vue";
 import WalletTransactionComponent from "@/Shared/Components/Wallet/Transaction/WalletTransactionComponent.vue";
 import WalletFilter from "@/Shared/Components/Wallet/WalletFilter.vue";
+import { useJournalFilter } from "@/composables/useJournalFilter";
 
-defineProps({
+const props = defineProps({
     characterIds: {
         required: true,
         type: Array
     }
 });
 
-const filter = ref([])
-
-const ref_types = computed(() => _.map(filter.value, (ref_type) => ref_type.name))
+const page = usePage();
+const { filter, areJournalsLoaded } = useJournalFilter(() => props.characterIds);
 </script>
-
-<style scoped>
-
-</style>

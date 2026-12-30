@@ -12,7 +12,7 @@
           id="tabs"
           v-model="active_element"
           name="tabs"
-          class="block w-full focus:ring-indigo-500 focus:border-indigo-500 border-gray-300 rounded-md"
+          class="block w-full focus:ring-focus focus:border-focus border-line-strong rounded-md"
         >
           <option
             v-for="tab in tabs"
@@ -22,23 +22,26 @@
           </option>
         </select>
       </div>
-      <div class="hidden sm:block">
-        <div class="flex space-x-4">
-          <div
-            v-for="tab in tabs"
-            :key="tab"
-            :data-tab="tab"
-            class="px-3 py-2 font-medium text-sm rounded-md cursor-pointer"
-            :class="isActive(tab) ? 'bg-indigo-100 text-indigo-700' : 'text-gray-500 hover:text-gray-700'"
-            @click="active_element = tab"
-          >
-            {{ tab }}
-          </div>
-        </div>
-      </div>
+      <nav
+        class="hidden sm:flex flex-wrap gap-x-4 gap-y-2"
+        aria-label="Inspection"
+      >
+        <button
+          v-for="tab in tabs"
+          :key="tab"
+          type="button"
+          :data-tab="tab"
+          class="px-3 py-2 font-medium text-sm rounded-md cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          :class="isActive(tab) ? 'bg-accent-soft text-accent-soft-content' : 'text-content-muted hover:text-content-secondary'"
+          :aria-current="isActive(tab) ? 'true' : undefined"
+          @click="active_element = tab"
+        >
+          {{ tab }}
+        </button>
+      </nav>
     </div>
     <LogTab
-      v-if="isActive('Log') && application"
+      v-if="isActive('Log')"
       :application="application"
     />
     <div
@@ -127,17 +130,6 @@ import ContractTab from "./Tabs/ContractTab.vue";
 import LogTab from "./Tabs/LogTab.vue";
 import WalletTab from "./Tabs/WalletTab.vue";
 
-const tabs = [
-    'Log',
-    'Assets',
-    'Contracts',
-    'Wallets',
-    'Contacts',
-    'Corporation History',
-    'Skills',
-    'Mails'
-]
-
 const props = defineProps({
     recruit: {
         type: Object,
@@ -166,12 +158,23 @@ const props = defineProps({
 
 const page = usePage();
 
-const active_element = ref('Log')
+const tabs = computed(() => [
+    ...(props.application ? ['Log'] : []),
+    'Assets',
+    'Contracts',
+    'Wallets',
+    'Contacts',
+    'Corporation History',
+    'Skills',
+    'Mails'
+])
+
+const active_element = ref(tabs.value[0])
 
 const characterIds = computed(() => _.map(props.recruit.characters, character => character.character_id))
 
 function isActive(entry) {
-    return _.isEqual(entry, active_element.value)
+    return entry === active_element.value
 }
 
 // Skills and contacts arrive as deferred page props keyed by character_id (built by
@@ -188,7 +191,3 @@ function contactsFor(characterId) {
     return _.get(page.props, ['contacts', characterId], [])
 }
 </script>
-
-<style scoped>
-
-</style>

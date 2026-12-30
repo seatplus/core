@@ -22,6 +22,7 @@ use Seatplus\Web\Http\Resources\EmploymentObservationResource;
 use Seatplus\Web\Models\Employment\Employment;
 use Seatplus\Web\Services\CharacterInspectionScrollProps;
 use Seatplus\Web\Services\GetAffiliatedIds;
+use Seatplus\Web\Support\Translations;
 
 /**
  * Observation during employment: the evolution of Member Compliance. Lists a corporation's members
@@ -110,6 +111,7 @@ class ObservationController extends Controller
             'recruit' => $user,
             'watchlist' => $watchlistArray,
             'targetCorporation' => CorporationInfo::find($corporation_id),
+            'pageTranslations' => Translations::gather(['web::wallet_journal']),
         ], $inspection->build($characterIds, request(), $watchlistArray)));
     }
 

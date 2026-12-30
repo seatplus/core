@@ -29,14 +29,13 @@
 </template>
 
 <script setup>
-import {computed, ref, watch} from "vue";
-import { router, usePage } from "@inertiajs/vue3";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
 import WalletComponent from "@/Shared/Components/Wallet/WalletComponent.vue";
 import EntitySelectionButton from "@/Shared/Components/SlideOver/EntitySelectionButton.vue";
 import DispatchUpdateButton from "@/Shared/Components/SlideOver/DispatchUpdateButton.vue";
 import RequiredScopesWarning from "@/Shared/SidebarLayout/RequiredScopesWarning.vue";
 import WalletFilter from "@/Shared/Components/Wallet/WalletFilter.vue";
+import { useJournalFilter } from "@/composables/useJournalFilter";
 
 const props = defineProps({
     dispatchTransferObject: {
@@ -59,28 +58,7 @@ const props = defineProps({
 });
 
 const pageTitle = 'Character Wallets'
-const filter = ref([]) // selected ref_type strings
-
-// Scroll-prop keys for every character card (WalletsController::index).
-const journalKeys = computed(() => props.character_ids.map((id) => `journal_${id}`))
-
-// The first load would otherwise arrive after the filtered rows and replace them.
-const page = usePage()
-const areJournalsLoaded = computed(() => journalKeys.value.every((key) => page.props[key] !== undefined))
-
-// The ref_type filter is a page-level query param: reload only the journal
-// scroll props so <InfiniteScroll> resets to the filtered first page.
-watch(filter, (newValue) => {
-    router.reload({
-        only: journalKeys.value,
-        // reset: without it InfiniteScroll *merges* the filtered page onto the
-        // existing rows instead of replacing them, so the filter looks ignored.
-        reset: journalKeys.value,
-        data: { ref_type: newValue },
-        preserveState: true,
-        preserveScroll: true,
-    })
-})
+const { filter, areJournalsLoaded } = useJournalFilter(() => props.character_ids)
 </script>
 
 <style scoped>

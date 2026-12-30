@@ -39,7 +39,3 @@ defineProps({
 
 const pageTitle = 'Corporation Member Tracking'
 </script>
-
-<style scoped>
-
-</style>

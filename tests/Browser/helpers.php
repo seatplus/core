@@ -31,6 +31,7 @@ use Seatplus\Eveapi\Models\Universe\Group;
 use Seatplus\Eveapi\Models\Universe\Location;
 use Seatplus\Eveapi\Models\Universe\Station;
 use Seatplus\Eveapi\Models\Universe\Type;
+use Seatplus\Eveapi\Models\Wallet\WalletJournal;
 use Seatplus\Web\Models\Onboarding;
 use Seatplus\Web\Models\Recruitment\Enlistment;
 use Seatplus\Web\Models\Recruitment\EnlistmentReviewRound;
@@ -71,8 +72,7 @@ function deviceVisit(string $device, string $url, array $options = []): mixed
 
 // Views whose pages still have fixed colours. This list may only shrink, together with FILES_WITH_FIXED_COLORS.
 const VIEWS_WITHOUT_DARK_MODE = [
-    'acl-', 'corporation-member-tracking-', 'hub-', 'login-', 'manual-locations-', 'observation', 'onboarding-',
-    'recruitment-', 'scope-settings-', 'settings-',
+    'acl-', 'hub-', 'login-', 'manual-locations-', 'onboarding-', 'scope-settings-', 'settings-',
 ];
 
 /**
@@ -820,6 +820,35 @@ function makeNestedAssetChain(CharacterInfo $character): array
     $cargo = makeCharacterAsset($character, $container->item_id, $root, ['location_flag' => 'Cargo']);
 
     return compact('location', 'capital', 'freighter', 'container', 'cargo');
+}
+
+/** Shows $tab of the inspection tabs, which are a select on a phone. */
+function openInspectionTab($page, string $device, string $tab): void
+{
+    $device === 'iphone' ? $page->select('#tabs', $tab) : $page->click('[data-tab="'.$tab.'"]');
+}
+
+/** Creates one journal entry per ref_type, the first one is the newest. */
+function makeJournalEntries(CharacterInfo $character, string ...$refTypes): void
+{
+    foreach ($refTypes as $index => $refType) {
+        WalletJournal::factory()->create([
+            'wallet_journable_id' => $character->character_id,
+            'wallet_journable_type' => CharacterInfo::class,
+            'date' => now()->subHours($index * 6),
+            'ref_type' => $refType,
+        ]);
+    }
+}
+
+/** Waits until the journal of each character has the given number of rows and the filter is ready. */
+function waitForJournalRows($page, array $rowsByCharacterId): void
+{
+    foreach ($rowsByCharacterId as $characterId => $rows) {
+        waitUntil($page, "document.querySelectorAll('#journal-body-{$characterId} > li').length === {$rows}", 4000);
+    }
+
+    waitUntil($page, "document.getElementById('wallet-ref-type-filter').disabled === false", 4000);
 }
 
 /** Scrolls down and up in turn, because a location loads its items only once it is in view. */

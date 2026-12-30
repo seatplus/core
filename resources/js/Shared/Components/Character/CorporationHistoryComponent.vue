@@ -1,12 +1,12 @@
 <template>
   <CardWithHeader>
     <template #header>
-      <div class="flex">
+      <div class="flex gap-4">
         <EntityBlock
-          class="grow"
+          class="min-w-0 grow"
           :entity="character"
         />
-        <div class="flex-none text-right text-sm text-gray-500">
+        <div class="shrink-0 text-right text-sm text-content-muted">
           Corporation History
         </div>
       </div>
@@ -33,7 +33,7 @@
                 <div class="relative pb-8">
                   <span
                     v-if="(eventIdx !== events.length - 1)"
-                    class="absolute top-4 left-4 -ml-px h-full w-0.5 bg-gray-200"
+                    class="absolute top-4 left-4 -ml-px h-full w-0.5 bg-line"
                     aria-hidden="true"
                   />
                   <div class="relative flex space-x-3">
@@ -45,15 +45,12 @@
                       />
                     </div>
                     <div class="min-w-0 flex-1 pt-1.5 flex justify-between space-x-4">
-                      <div>
-                        <p class="text-sm text-gray-500">
-                          <ResolveIdToName
-                            :id="event.corporation_id"
-                            tailwind-class="font-medium text-gray-900"
-                          />
-                        </p>
-                      </div>
-                      <div class="text-right text-sm whitespace-nowrap text-gray-500">
+                      <ResolveIdToName
+                        :id="event.corporation_id"
+                        class="min-w-0"
+                        tailwind-class="text-sm font-medium text-content wrap-break-word"
+                      />
+                      <div class="shrink-0 text-right text-sm whitespace-nowrap text-content-muted">
                         <Time :timestamp="event.start_date" />
                       </div>
                     </div>
@@ -87,15 +84,9 @@ const props = defineProps({
 
 const page = usePage();
 
-// The hosting page (CharacterInspectionScrollProps) supplies one scroll prop per inspected
-// character, so read this character's history straight off the page props.
 const scrollKey = computed(() => `corporation_history_${props.character.character_id}`)
 
 const scrollBodyId = computed(() => `corporation-history-body-${props.character.character_id}`)
 
 const events = computed(() => page.props[scrollKey.value]?.data ?? [])
 </script>
-
-<style scoped>
-
-</style>

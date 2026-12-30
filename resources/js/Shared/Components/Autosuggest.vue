@@ -87,7 +87,7 @@ import { useHttp } from "@inertiajs/vue3";
 import { typesOrGroupsOrCategories } from "@/actions/Seatplus/Web/Http/Controllers/Shared/HelperController";
 import { useCombobox } from "@/composables/useCombobox";
 
-defineProps({
+const props = defineProps({
     label: {
         required: false,
         type: String,
@@ -96,6 +96,11 @@ defineProps({
     placeholder: {
         required: true,
         type: String
+    },
+    clearOnSelect: {
+        required: false,
+        type: Boolean,
+        default: false
     }
 });
 
@@ -116,8 +121,14 @@ const { listId, isOpen, hasList, activeIndex, optionId, inputAttributes, close, 
     options,
     canOpen: () => options.value.length > 0,
     onSelect: (option) => {
-        selected.value = option
-        query.value = option.name
+        if (props.clearOnSelect) {
+            suggestions.value = []
+            query.value = ''
+        } else {
+            selected.value = option
+            query.value = option.name
+        }
+
         emit('selected', option.id)
         emit('selectedObject', option)
     },

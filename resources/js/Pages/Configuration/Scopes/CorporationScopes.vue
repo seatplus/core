@@ -1,9 +1,9 @@
 <template>
   <div>
-    <h3 class="text-lg font-medium leading-6 text-gray-900">
+    <h3 class="text-lg font-medium leading-6 text-content">
       Corporation Scopes
     </h3>
-    <div class="space-y-1">
+    <div class="mt-2 space-y-2">
       <ScopeToggle
         v-for="flavour in flavours"
         :key="`${flavour.text}:${scopesAsString}`"
@@ -73,7 +73,3 @@ const flavours = computed(() => _.map(props.scopes, (value, prop) => ({
 
 const scopesAsString = computed(() => _.toString(props.selectedScopes))
 </script>
-
-<style scoped>
-
-</style>
