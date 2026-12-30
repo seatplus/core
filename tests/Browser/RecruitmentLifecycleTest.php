@@ -369,6 +369,21 @@ it('reviews — the inspection tabs render the applicant\'s data', function (str
     snap($page, "recruitment-review-tab-contracts-{$device}");
 })->with(['desktop', 'iphone']);
 
+it('reviews — a recruiter opens the containers and contracts of an applicant', function (string $device) {
+    $character = actingAsCharacter();
+    makeRecruiterOfCorporation($character, 'can accept or deny applications');
+    openPostingWithStages($character->corporation_id, [['label' => 'Open', 'role' => null]]);
+    $application = seedApplicantAtStage($character->corporation_id, 'Jane Applicant', stage: 0);
+    $applicant = User::query()->findOrFail($application->applicationable_id);
+    makeInspectableDetails(
+        CharacterInfo::query()->findOrFail($applicant->main_character_id),
+        Location::factory()->for(Station::factory(), 'locatable')->create()->location_id,
+    );
+    cache()->flush();
+
+    assertInspectableDetailsOpen($device, "/recruitment/application/{$application->id}", 'recruitment-details');
+})->with(['desktop', 'iphone']);
+
 it('reviews — the watchlist narrows the locations and their items', function (string $device) {
     $character = actingAsCharacter();
     makeRecruiterOfCorporation($character, 'can accept or deny applications');

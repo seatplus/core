@@ -27,9 +27,7 @@ bootstrap/cache/*
 modules/*/.github
 modules/*/build
 modules/*/tests
-modules/*/phpstan*
 modules/*/phpunit.xml
-modules/*/rector.php
 modules/*/vendor
 public/build
 public/hot

@@ -12,7 +12,9 @@ use Inertia\Response;
 use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 use Seatplus\Eveapi\Models\Corporation\CorporationMemberTracking;
+use Seatplus\Web\Http\Actions\Character\Asset\GetAssetContentsAction;
 use Seatplus\Web\Http\Actions\Character\Asset\GetLocationTopLevelAssetsAction;
+use Seatplus\Web\Http\Actions\Character\Contract\GetContractDetailsAction;
 use Seatplus\Web\Http\Actions\Corporation\Recruitment\WatchlistArrayAction;
 use Seatplus\Web\Http\Controllers\Controller;
 use Seatplus\Web\Http\Resources\AssetResource;
@@ -117,6 +119,16 @@ class ObservationController extends Controller
             ...$request->only(['types', 'groups', 'categories']),
             'character_ids' => $this->authorizedCharacterIds($corporation_id, $user),
         ]))->response();
+    }
+
+    public function item(int $corporation_id, User $user, int $item_id, GetAssetContentsAction $action): JsonResponse
+    {
+        return response()->json(AssetResource::collection($action->execute($this->authorizedCharacterIds($corporation_id, $user), $item_id))->resolve());
+    }
+
+    public function contract(int $corporation_id, User $user, int $contract_id, GetContractDetailsAction $action): JsonResponse
+    {
+        return response()->json($action->execute($this->authorizedCharacterIds($corporation_id, $user), $contract_id));
     }
 
     /**

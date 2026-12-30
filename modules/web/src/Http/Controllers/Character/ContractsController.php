@@ -32,6 +32,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Contracts\Contract;
+use Seatplus\Web\Http\Actions\Character\Contract\GetContractDetailsAction;
 use Seatplus\Web\Http\Controllers\Controller;
 use Seatplus\Web\Http\Resources\ContractRessource;
 use Seatplus\Web\Services\Controller\CreateDispatchTransferObject;
@@ -90,20 +91,18 @@ class ContractsController extends Controller
             ->with(['items', 'items.type', 'items.type.group', 'startLocation.locatable', 'endLocation.locatable', 'assigneeCharacter', 'assigneeCorporation', 'issuerCharacter', 'issuerCorporation']);
     }
 
-    public function getContractDetails(int $character_id, int $contract_id): string|Response
+    public function getContractDetails(int $character_id, int $contract_id, GetContractDetailsAction $action): string|Response
     {
         // Authorisation (incl. the recruiter → recruit extended-scope case) is handled by the
         // CheckAuthorizationWithExtendedScope middleware on the contract.details route.
-        $query = Contract::query()->whereHas('characters', fn (Builder $query) => $query->where('character_id', $character_id))
-            ->where('contract_id', $contract_id)
-            ->with('items', 'items.type', 'startLocation', 'endLocation', 'assigneeCharacter', 'assigneeCorporation', 'issuerCharacter', 'issuerCorporation');
+        $contracts = $action->execute([$character_id], $contract_id);
 
         if (request()->header('X-Modal')) {
-            return $query->get()->toJson();
+            return $contracts->toJson();
         }
 
         return inertia('Character/Contract/ContractDetails', [
-            'contract' => $query->first(),
+            'contract' => $contracts->first(),
             'activeSidebarElement' => 'character.contracts',
         ]);
     }

@@ -39,7 +39,9 @@ use Seatplus\Eveapi\Models\Application;
 use Seatplus\Eveapi\Models\BatchUpdate;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\RefreshToken;
+use Seatplus\Web\Http\Actions\Character\Asset\GetAssetContentsAction;
 use Seatplus\Web\Http\Actions\Character\Asset\GetLocationTopLevelAssetsAction;
+use Seatplus\Web\Http\Actions\Character\Contract\GetContractDetailsAction;
 use Seatplus\Web\Http\Actions\Corporation\Recruitment\WatchlistArrayAction;
 use Seatplus\Web\Http\Actions\Recruitment\CreateApplicationLogEntryAction;
 use Seatplus\Web\Http\Actions\Recruitment\DeleteCharacterApplicationAction;
@@ -128,6 +130,20 @@ class ApplicationsController extends Controller
             ...$request->only(['types', 'groups', 'categories']),
             'character_ids' => $this->characterIds($characters),
         ]))->response();
+    }
+
+    public function item(string $application_id, int $item_id, ApplicationGroupService $groupService, GetAssetContentsAction $action): JsonResponse
+    {
+        $characters = $this->inspectedCharacters(Application::findOrFail($application_id), $groupService);
+
+        return response()->json(AssetResource::collection($action->execute($this->characterIds($characters), $item_id))->resolve());
+    }
+
+    public function contract(string $application_id, int $contract_id, ApplicationGroupService $groupService, GetContractDetailsAction $action): JsonResponse
+    {
+        $characters = $this->inspectedCharacters(Application::findOrFail($application_id), $groupService);
+
+        return response()->json($action->execute($this->characterIds($characters), $contract_id));
     }
 
     /**

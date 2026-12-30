@@ -18,6 +18,7 @@ use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Character\CharacterRole;
 use Seatplus\Eveapi\Models\Contacts\Contact;
 use Seatplus\Eveapi\Models\Contracts\Contract;
+use Seatplus\Eveapi\Models\Contracts\ContractItem;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 use Seatplus\Eveapi\Models\Corporation\CorporationMemberTracking;
 use Seatplus\Eveapi\Models\Recruitment\ApplicationLogs;
@@ -637,19 +638,58 @@ function makeNestedAssetChain(CharacterInfo $character): array
     return compact('location', 'capital', 'freighter', 'container', 'cargo');
 }
 
-/**
- * Assert a JS condition on the assets page, re-scrolling the list to the bottom on each poll so
- * per-location items — which lazy-load when their location scrolls into view — are present.
- * On mobile the stacked filter block pushes the first location below the fold, so a plain
- * waitForText never triggers the load; scrolling the list container does.
- */
+/** Scrolls down and up in turn, because a location loads its items only once it is in view. */
 function assertAssetsScript($page, string $condition): void
 {
-    $page->assertScript("(document.getElementById('assets-body')?.closest('.overflow-y-auto')?.scrollTo(0, 1e6), {$condition})");
+    $page->assertScript("(((list) => list?.scrollTo(0, list.scrollTop > 0 ? 0 : 1e6))(document.getElementById('assets-body')?.closest('.overflow-y-auto')), {$condition})");
 }
 
 /** Wait (with scroll) for a single asset/item name to appear on the assets list. */
 function assetTextVisible($page, string $text): void
 {
     assertAssetsScript($page, "document.body.innerText.includes('".addslashes($text)."')");
+}
+
+/** A container in a container and a contract with an item, for the inspection tabs. */
+function makeInspectableDetails(CharacterInfo $character, int $locationId): void
+{
+    $outer = makeCharacterAsset($character, $locationId, $locationId, ['name' => 'Outer Container']);
+    $inner = makeCharacterAsset($character, $outer->item_id, $locationId, ['name' => 'Inner Container']);
+    makeCharacterAsset($character, $inner->item_id, $locationId, ['name' => 'Hidden Treasure']);
+
+    ContractItem::factory()->create([
+        'contract_id' => makeCharacterContracts($character, 1)->first()->contract_id,
+        'type_id' => Type::factory()->state(['group_id' => Group::factory(), 'name' => 'Contract Item']),
+        'is_included' => true,
+    ]);
+}
+
+/** Opens what makeInspectableDetails() creates on the inspection page at $url. */
+function assertInspectableDetailsOpen(string $device, string $url, string $screenshot): void
+{
+    $openTab = function (string $tab) use ($device, $url) {
+        $page = deviceVisit($device, $url);
+        $page->waitForText('Jane');
+        $device === 'iphone' ? $page->select('#tabs', $tab) : $page->click('[data-tab="'.$tab.'"]');
+
+        return $page;
+    };
+
+    $page = $openTab('Assets');
+    assetTextVisible($page, 'Outer Container');
+    $page->script("document.querySelector('#assets-body li button').click()");
+    $page->waitForText('Inner Container');
+    $page->script("document.querySelector('[role=dialog] button.absolute').click()");
+    $page->waitForText('Hidden Treasure');
+    $page->assertScript("[...document.querySelectorAll('[role=dialog] .shadow-xl')].every((dialog) => getComputedStyle(dialog).opacity === '1')");
+    snap($page, "{$screenshot}-container-{$device}");
+    $page->assertNoSmoke();
+
+    $page = $openTab('Contracts');
+    $page->assertScript("document.querySelector('[id^=contracts-body-] button') !== null");
+    $page->script("document.querySelector('[id^=contracts-body-] button').click()");
+    $page->waitForText('Contract Item');
+    $page->assertScript("getComputedStyle(document.querySelector('[role=dialog] .shadow-xl')).opacity === '1'");
+    snap($page, "{$screenshot}-contract-{$device}");
+    $page->assertNoSmoke();
 }

@@ -72,7 +72,8 @@ For each new minor or major version, also change these places on `main`, for exa
 
 - `branch-alias` in the four `composer.json` files to `5.3.x-dev`
 - the constraints of `modules/auth` and `modules/web` on the other Seatplus packages to `^5.3`
-- `CHANGELOG.md`: remove the section "Before you install 5.2"
+- `CHANGELOG.md`: remove the section "Before you install 5.2.0". Write a new one, "Before you install 5.3.0", only if operators
+  must do something. It appears in the notes of 5.3.0 and its candidates, not in those of patch releases
 
 ## Wrong version
 

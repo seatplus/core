@@ -1,6 +1,6 @@
 # Changelog
 
-## Before you install 5.2
+## Before you install 5.2.0
 
 Seatplus 5.2 is the first supported 5.x release.
 

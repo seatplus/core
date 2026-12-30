@@ -12,4 +12,6 @@ Route::middleware(CheckAuthorization::class.':view member compliance,director')
         Route::get('', 'index')->name('employment.observe');
         Route::get('/{corporation_id}/member/{user}', 'member')->name('employment.observe.member');
         Route::get('/{corporation_id}/member/{user}/assets/location/{location_id}', 'location')->name('employment.observe.member.location');
+        Route::get('/{corporation_id}/member/{user}/assets/item/{item_id}', 'item')->name('employment.observe.member.item');
+        Route::get('/{corporation_id}/member/{user}/contracts/{contract_id}', 'contract')->name('employment.observe.member.contract');
     });

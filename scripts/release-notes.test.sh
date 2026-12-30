@@ -10,7 +10,7 @@ cp scripts/release-notes.sh "$work/scripts/"
 cat >"$work/CHANGELOG.md" <<'MD'
 # Changelog
 
-## Before you install 5.2
+## Before you install 5.2.0
 
 operator notes
 
@@ -55,7 +55,7 @@ check() {
 check 5.2.0-rc.1 'operator notes first'
 check 5.2.0-rc.2 'operator notes second fix'
 check 5.2.0 'operator notes stable second fix first'
-check 5.2.1 'operator notes one'
+check 5.2.1 'one'
 check 5.2.2 fails
 
 exit "$((failures > 0))"

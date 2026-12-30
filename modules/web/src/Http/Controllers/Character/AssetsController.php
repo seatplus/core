@@ -26,7 +26,6 @@
 
 namespace Seatplus\Web\Http\Controllers\Character;
 
-use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -34,6 +33,7 @@ use Inertia\Response;
 use Seatplus\Eveapi\Models\Assets\Asset as EveApiAsset;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Universe\Location;
+use Seatplus\Web\Http\Actions\Character\Asset\GetAssetContentsAction;
 use Seatplus\Web\Http\Actions\Character\Asset\GetAssetLocationFilterOptionsAction;
 use Seatplus\Web\Http\Actions\Character\Asset\GetCharacterAssetLocationAction;
 use Seatplus\Web\Http\Actions\Character\Asset\GetLocationTopLevelAssetsAction;
@@ -117,30 +117,23 @@ class AssetsController extends Controller
         return AssetResource::collection($action->execute($location_id, $validated))->response();
     }
 
-    public function item(int $character_id, int $item_id, Request $request): Response|JsonResponse
+    public function item(int $character_id, int $item_id, Request $request, GetAssetContentsAction $action): Response|JsonResponse
     {
-        $query = EveApiAsset::query()
-            ->where('assetable_id', $character_id)
-            ->where('assetable_type', CharacterInfo::class)
-            ->where('item_id', $item_id);
-
         // Modal drill: the item + ONE level of contents (+ a count for deeper chevrons), as JSON.
         if ($request->header('X-Modal')) {
-            return response()->json(
-                AssetResource::collection(
-                    (clone $query)
-                        ->with(['type.group', 'content' => fn (Relation $contentQuery) => $contentQuery->with('type.group')->withCount('content')])
-                        ->get()
-                )->resolve()
-            );
+            return response()->json(AssetResource::collection($action->execute([$character_id], $item_id))->resolve());
         }
 
         // Shareable deep link: full ItemDetails page.
         $item = AssetResource::collection(
-            $query->with([
-                'location', 'type', 'type.group', 'container',
-                'content' => ['content', 'type', 'type.group', 'assetable'],
-            ])->get()
+            EveApiAsset::query()
+                ->where('assetable_id', $character_id)
+                ->where('assetable_type', CharacterInfo::class)
+                ->where('item_id', $item_id)
+                ->with([
+                    'location', 'type', 'type.group', 'container',
+                    'content' => ['content', 'type', 'type.group', 'assetable'],
+                ])->get()
         );
 
         return Inertia::render('Character/ItemDetails', [
