@@ -6,8 +6,10 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
+use Seatplus\Auth\Models\AccessControl\RoleMembership;
 use Seatplus\Auth\Models\CharacterUser;
 use Seatplus\Auth\Models\Permissions\Permission;
+use Seatplus\Auth\Models\Permissions\Role;
 use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\Jobs\Seatplus\UpdateCharacter;
 use Seatplus\Eveapi\Models\Alliance\AllianceInfo;
@@ -259,6 +261,27 @@ test('an applicant who administrates access control groups cannot be impersonate
     openPostingForTestUser($this, $this->superuser);
     applyAsSecondary($this);
     $this->secondary_user->givePermissionTo(Permission::findOrCreate('administrate access control groups'));
+    $application = Application::first();
+
+    $this->actingAs($this->test_user)
+        ->get(route('get.application', ['application_id' => $application->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('can_impersonate', false));
+    $this->actingAs($this->test_user)
+        ->post(route('impersonate.recruit', ['application_id' => $application->id]))
+        ->assertForbidden()
+        ->assertSessionMissing('impersonation_origin');
+    $this->assertAuthenticatedAs($this->test_user);
+});
+
+test('an applicant who moderates an access control group cannot be impersonated', function () {
+    openPostingForTestUser($this, $this->superuser);
+    applyAsSecondary($this);
+    RoleMembership::query()->create([
+        'role_id' => Role::create(['name' => 'Moderated Group'])->id,
+        'entity_type' => User::class,
+        'entity_id' => $this->secondary_user->id,
+        'can_moderate' => true,
+    ]);
     $application = Application::first();
 
     $this->actingAs($this->test_user)
