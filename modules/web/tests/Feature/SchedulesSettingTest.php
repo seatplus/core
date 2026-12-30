@@ -69,3 +69,12 @@ test('one can delete schedule', function () {
 
     $response->assertInertia(fn (Assert $page) => $page->component('Configuration/Schedules/SchedulesIndex'));
 });
+
+it('answers with not found when the schedule is already deleted', function () {
+    $schedule = Schedules::create(['job' => 'test-job', 'expression' => 'test-expression']);
+    $schedule->delete();
+
+    $this->actingAs($this->test_user)
+        ->delete(route('schedules.delete', $schedule->id))
+        ->assertNotFound();
+});
