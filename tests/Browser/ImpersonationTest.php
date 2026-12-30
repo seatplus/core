@@ -2,6 +2,8 @@
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Seatplus\Auth\Models\Permissions\Permission;
+use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
+use Seatplus\Eveapi\Models\SsoScopes;
 use Seatplus\Web\Models\Onboarding;
 
 require_once __DIR__.'/helpers.php';
@@ -143,4 +145,64 @@ it('navigating to the stop url does not end impersonation', function () {
     $page->assertSee('Characters');
     $page->assertVisible('@impersonating-banner');
     $page->assertScript("document.querySelector('[data-test=impersonating-banner]').textContent.includes('Jane Target')");
+});
+
+it('offers no login with EVE while impersonating', function () {
+    config(['web.config.ONBOARDING' => true]);
+    $character = actingAsCharacter();
+    userOfCharacter($character->character_id)->givePermissionTo(Permission::findOrCreate('superuser'));
+    $target = makeOnboardedUser('Jane Target');
+    cache()->flush();
+
+    $loginLinks = "document.querySelectorAll('a[href*=\"/auth/eve\"]').length";
+    $assets = route('character.assets', absolute: false);
+    $search = route('enable_esi_search', absolute: false);
+
+    $page = visit('/home');
+    $page->waitForText('Add characters');
+    $page->assertScript("{$loginLinks} > 0");
+    $page->navigate($assets);
+    $page->waitForText('Missing scopes warning');
+    $page->assertScript("{$loginLinks} > 0");
+    $page->navigate('/onboarding?step=3');
+    $page->waitForText('Add another character');
+
+    $page->navigate(route('server.settings', absolute: false));
+    $page->click('li:has-text("Jane Target") button:has-text("Impersonate")');
+    waitUntil($page, "location.pathname === '/home' && document.querySelector('[data-test=impersonating-banner]') !== null");
+    $page->waitForText('Below you find all characters');
+    $page->assertScript("{$loginLinks} === 0");
+    $page->assertDontSee('Add characters');
+
+    $page->navigate($assets);
+    $page->waitForText('Missing scopes warning');
+    $page->assertScript("{$loginLinks} === 0");
+
+    $page->navigate('/onboarding?step=3');
+    $page->waitForText('Please add all characters');
+    $page->assertScript("{$loginLinks} === 0");
+
+    $page->navigate($search);
+    $page->waitForText('Update characters ESI scopes');
+    $page->assertSee('Jane Target');
+    $page->assertSee('Only the owner of the account can update the scopes.');
+    $page->assertScript("{$loginLinks} === 0");
+
+    $targetCharacter = $target->characters()->firstOrFail();
+    updateRefreshTokenWithScopes($targetCharacter->refreshToken, ['publicData']);
+    SsoScopes::query()->create([
+        'morphable_id' => $targetCharacter->corporation->corporation_id,
+        'morphable_type' => CorporationInfo::class,
+        'type' => 'default',
+        'selected_scopes' => ['esi-skills.read_skills.v1'],
+    ]);
+    cache()->flush();
+    // Only production enforces the scopes.
+    app()->detectEnvironment(fn (): string => 'production');
+    $page->navigate('/home');
+    $page->waitForText('The characters listed below');
+    $page->assertSee('Jane Target');
+    $page->assertSee('Only the owner of the account can update the scopes.');
+    $page->assertScript("{$loginLinks} === 0");
+    snap($page, 'impersonation-missing-scopes');
 });

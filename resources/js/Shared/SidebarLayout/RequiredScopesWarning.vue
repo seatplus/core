@@ -46,7 +46,10 @@
                   </div>
                 </div>
               </div>
-              <div class="mt-4 sm:mt-0 sm:ml-6 sm:shrink-0">
+              <div
+                v-if="!$page.props.user.data.impersonating"
+                class="mt-4 sm:mt-0 sm:ml-6 sm:shrink-0"
+              >
                 <span class="inline-flex rounded-md shadow-xs">
                   <a
                     :href="stepUpUrl(character)"
