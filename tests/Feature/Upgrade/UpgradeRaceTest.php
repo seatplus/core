@@ -26,7 +26,8 @@ function startUpgrade(string $version, string $migrations = 'working'): InvokedP
 
 function waitForLockHolder(): void
 {
-    $isHeld = fn (): bool => DB::table('pg_locks')->where(['locktype' => 'advisory', 'objid' => UpgradeCommand::LOCK_KEY, 'granted' => true])->exists();
+    // pg_locks lists the locks of every database on the server.
+    $isHeld = fn (): bool => DB::table('pg_locks')->whereRaw('database = (select oid from pg_database where datname = current_database())')->where(['locktype' => 'advisory', 'objid' => UpgradeCommand::LOCK_KEY, 'granted' => true])->exists();
 
     retry(100, fn () => throw_unless($isHeld(), RuntimeException::class, 'No upgrade holds the lock.'), 50);
 }

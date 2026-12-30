@@ -123,8 +123,8 @@ jobs:
       matrix:
         include:
           - { module: web, options: --testsuite=web, coverage: none }
-          - { module: auth, php: -d pcov.directory=., options: -c modules/auth/phpunit.xml --coverage --min=100, coverage: pcov }
-          - { module: eveapi, php: -d pcov.directory=., options: -c modules/eveapi/phpunit.xml --coverage --min=100, coverage: pcov }
+          - { module: auth, options: -c modules/auth/phpunit.xml --coverage --min=100 --passthru-php='-d pcov.directory=.', coverage: pcov }
+          - { module: eveapi, options: -c modules/eveapi/phpunit.xml --coverage --min=100 --passthru-php='-d pcov.directory=.', coverage: pcov }
           - { module: core, options: --testsuite=core, coverage: none }
     env: &test-env
       APP_ENV: testing
@@ -166,7 +166,7 @@ jobs:
           coverage: ${{ matrix.coverage }}
       - run: cp .env.example .env && php artisan key:generate
       # Without the directory, pcov would only record the first of src, lib and app.
-      - run: php ${{ matrix.php }} vendor/bin/pest ${{ matrix.options }}
+      - run: vendor/bin/pest ${{ matrix.options }} --parallel --processes=4
 
   browser:
     name: Browser Smoke Tests

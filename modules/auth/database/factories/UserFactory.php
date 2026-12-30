@@ -44,7 +44,7 @@ class UserFactory extends Factory
     public function configure(): UserFactory
     {
         return $this->afterCreating(function (User $user) {
-            $user->characterUsers()->save(CharacterUser::factory()->make());
+            $user->characterUsers()->save(CharacterUser::factory()->make(['character_id' => $user->main_character_id]));
         });
     }
 

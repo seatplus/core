@@ -110,15 +110,15 @@
         "test:rector": "rector process --dry-run",
         "test:suites": [
             "Composer\\Config::disableProcessTimeout",
-            "pest --testsuite=core",
-            "pest --testsuite=eveapi",
-            "pest --testsuite=auth",
-            "pest --testsuite=web"
+            "pest --testsuite=core --parallel --processes=4",
+            "pest --testsuite=eveapi --parallel --processes=4",
+            "pest --testsuite=auth --parallel --processes=4",
+            "pest --testsuite=web --parallel --processes=4"
         ],
         "test:coverage": [
             "Composer\\Config::disableProcessTimeout",
-            "@php -d pcov.directory=. vendor/bin/pest -c modules/eveapi/phpunit.xml --coverage --min=100",
-            "@php -d pcov.directory=. vendor/bin/pest -c modules/auth/phpunit.xml --coverage --min=100"
+            "pest -c modules/eveapi/phpunit.xml --coverage --min=100 --parallel --processes=4 --passthru-php='-d pcov.directory=.'",
+            "pest -c modules/auth/phpunit.xml --coverage --min=100 --parallel --processes=4 --passthru-php='-d pcov.directory=.'"
         ],
         "test": [
             "Composer\\Config::disableProcessTimeout",
@@ -134,7 +134,7 @@
         ],
         "browser": [
             "Composer\\Config::disableProcessTimeout",
-            "pest tests/Browser"
+            "pest tests/Browser --parallel --processes=4"
         ],
         "browser:debug": [
             "Composer\\Config::disableProcessTimeout",
