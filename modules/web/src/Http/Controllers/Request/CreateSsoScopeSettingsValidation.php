@@ -47,7 +47,7 @@ class CreateSsoScopeSettingsValidation extends FormRequest
     public function messages(): array
     {
         return [
-            'selectedEntities.required' => 'At least one corporation or alliance is required to be selected',
+            'selectedEntities.required_unless' => 'At least one corporation or alliance is required to be selected',
             'selectedScopes.required' => 'At least one character or corporation scope is required',
         ];
     }

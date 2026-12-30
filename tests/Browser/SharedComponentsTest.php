@@ -1,9 +1,11 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Seatplus\Auth\Models\Permissions\Permission;
 use Seatplus\EsiClient\EsiClient;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Contracts\ContractItem;
+use Seatplus\Eveapi\Models\SsoScopes;
 use Seatplus\Eveapi\Models\Universe\Group;
 use Seatplus\Eveapi\Models\Universe\Location;
 use Seatplus\Eveapi\Models\Universe\Type;
@@ -150,6 +152,27 @@ it('selects a result of the ESI search with the keyboard', function () {
     waitUntil($page, "{$input}.value === 'Karma Wing'", 3000);
     waitUntil($page, SHARED_OPTION_COUNT.' === 0', 3000);
     $page->assertNoSmoke();
+});
+
+it('saves global scopes without a corporation that was chosen before', function () {
+    $character = actingAsCharacter();
+    userOfCharacter($character->character_id)->givePermissionTo(Permission::findOrCreate('superuser'));
+    fakeSharedEsiSearch($character);
+    $selector = 'input[placeholder="corporation or alliance name"]';
+
+    $page = visit(route('view.create.scopes', absolute: false));
+    $page->type($selector, 'Karma');
+    waitUntil($page, SHARED_OPTION_COUNT.' > 0');
+    pressOnFocused($page, 'ArrowDown');
+    pressOnFocused($page, 'Enter');
+    waitUntil($page, SHARED_OPTION_COUNT.' === 0', 3000);
+
+    $page->script("[...document.querySelectorAll('[role=radio]')].find((option) => option.textContent.trim().startsWith('global')).click()");
+    $page->script(scopeSwitch('Character Scopes', 'Skills').'.click()');
+    $page->click('button:has-text("Save")');
+    waitUntil($page, 'location.pathname === '.json_encode(route('settings.scopes', absolute: false)));
+
+    expect(SsoScopes::query()->get(['morphable_id', 'type'])->toArray())->toBe([['morphable_id' => null, 'type' => 'global']]);
 });
 
 it('adds an item to the watchlist with the keyboard and the mouse', function (bool $usesKeyboard) {

@@ -1,10 +1,9 @@
 <template>
-  <section class="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5">
-    <h3 class="text-sm font-semibold text-gray-900">
+  <section class="rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:p-6">
+    <h2 class="text-base font-semibold text-content">
       {{ trans('web::access_control.sections.moderators') }}
-    </h3>
+    </h2>
 
-    <!-- Only admins manage moderators. -->
     <div
       v-if="canManage"
       class="mt-3"
@@ -14,26 +13,27 @@
 
     <ul
       v-if="moderators.length"
-      class="mt-2 divide-y divide-gray-100"
+      class="mt-3 divide-y divide-line"
     >
       <MemberRow
         v-for="moderator in moderators"
         :key="moderator.user_id"
         :member="moderator"
       >
-        <button
+        <Button
           v-if="canManage"
-          type="button"
-          class="rounded-md px-3 py-1.5 text-sm font-medium text-rose-600 ring-1 ring-rose-200 hover:bg-rose-50"
+          button-size="small"
+          :is-inertia-button="false"
+          class="text-danger-content"
           @click="actions.removeModerator(roleId, moderator.user_id)"
         >
           {{ trans('web::access_control.actions.remove_moderator') }}
-        </button>
+        </Button>
       </MemberRow>
     </ul>
     <p
       v-else
-      class="mt-3 text-sm text-gray-400"
+      class="mt-3 text-sm text-content-muted"
     >
       {{ trans('web::access_control.moderate.no_moderators') }}
     </p>
@@ -41,6 +41,7 @@
 </template>
 
 <script setup>
+import Button from "@/Shared/Layout/Button.vue";
 import MemberRow from "./MemberRow.vue";
 import UserPicker from "./UserPicker.vue";
 import { useRoleActions } from "@/composables/useRoleActions";

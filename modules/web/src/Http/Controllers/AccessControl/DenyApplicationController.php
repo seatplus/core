@@ -23,7 +23,7 @@ class DenyApplicationController
         /** @var User $authenticated_user */
         $authenticated_user = auth()->user();
 
-        $can_moderate = $authenticated_user->can('superuser')
+        $can_moderate = $authenticated_user->can('administrate access control groups')
             || $this->baseRoleService->for($role)->canModerate($authenticated_user);
 
         abort_unless($can_moderate, 403, 'You are not allowed to moderate this role');

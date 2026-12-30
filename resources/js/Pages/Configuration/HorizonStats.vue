@@ -1,168 +1,79 @@
 <template>
   <div>
-    <h3 class="text-lg leading-6 font-medium text-gray-900">
-      Horizon worker stats
-    </h3>
-    <div class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      <div class="bg-white overflow-hidden shadow-sm rounded-lg">
-        <div class="px-4 py-5 sm:p-6">
-          <div class="flex items-center">
-            <div class="shrink-0 bg-indigo-500 rounded-md p-3">
-              <svg
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                class="h-6 w-6 text-white"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
-                />
-              </svg>
-            </div>
-            <div class="ml-5 w-0 flex-1">
-              <dl>
-                <dt class="text-sm leading-5 font-medium text-gray-500 truncate">
-                  Worker load
-                </dt>
-                <dd class="flex items-baseline">
-                  <div class="text-2xl leading-8 font-semibold text-gray-900">
-                    {{ stats.queue_count }}
-                  </div>
-                </dd>
-              </dl>
-            </div>
-          </div>
-        </div>
-        <div class="bg-gray-50 px-4 py-4 sm:px-6">
-          <div class="text-sm leading-5">
-            <a
-              :href="horizonUrl"
-              class="font-medium text-indigo-600 hover:text-indigo-500 transition ease-in-out duration-150"
-            >
-              View all
-            </a>
-          </div>
-        </div>
-      </div>
-      <div class="bg-white overflow-hidden shadow-sm rounded-lg">
-        <div class="px-4 py-5 sm:p-6">
-          <div class="flex items-center">
-            <div class="shrink-0 bg-indigo-500 rounded-md p-3">
-              <svg
-                class="h-6 w-6 text-white"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M13 10V3L4 14h7v7l9-11h-7z"
-                />
-              </svg>
-              <!--<svg class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 19v-8.93a2 2 0 01.89-1.664l7-4.666a2 2 0 012.22 0l7 4.666A2 2 0 0121 10.07V19M3 19a2 2 0 002 2h14a2 2 0 002-2M3 19l6.75-4.5M21 19l-6.75-4.5M3 10l6.75 4.5M21 10l-6.75 4.5m0 0l-1.14.76a2 2 0 01-2.22 0l-1.14-.76"/>
-                            </svg>-->
-            </div>
-            <div class="ml-5 w-0 flex-1">
-              <dl>
-                <dt class="text-sm leading-5 font-medium text-gray-500 truncate">
-                  Error count
-                </dt>
-                <dd class="flex items-baseline">
-                  <div class="text-2xl leading-8 font-semibold text-gray-900">
-                    {{ stats.error_count }}
-                  </div>
-                </dd>
-              </dl>
-            </div>
-          </div>
-        </div>
-        <div class="bg-gray-50 px-4 py-4 sm:px-6">
-          <div class="text-sm leading-5">
-            <a
-              :href="horizonUrl"
-              class="font-medium text-indigo-600 hover:text-indigo-500 transition ease-in-out duration-150"
-            >
-              View all
-            </a>
-          </div>
-        </div>
-      </div>
-      <div class="bg-white overflow-hidden shadow-sm rounded-lg">
-        <div class="px-4 py-5 sm:p-6">
-          <div class="flex items-center">
-            <div class="shrink-0 bg-indigo-500 rounded-md p-3">
-              <!-- eslint-disable vue/no-v-html -- static, in-component SVG path markup -->
-              <svg
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                class="h-6 w-6 text-white"
-                v-html="symbols[stats.status]"
-              />
-              <!-- eslint-enable vue/no-v-html -->
-            </div>
-            <div class="ml-5 w-0 flex-1">
-              <dl>
-                <dt class="text-sm leading-5 font-medium text-gray-500 truncate">
-                  Status
-                </dt>
-                <dd class="flex items-baseline">
-                  <div class="text-2xl leading-8 font-semibold text-gray-900 capitalize">
-                    {{ stats.status }}
-                  </div>
-                </dd>
-              </dl>
-            </div>
-          </div>
-        </div>
-        <div class="bg-gray-50 px-4 py-4 sm:px-6">
-          <div class="text-sm leading-5">
-            <a
-              :href="horizonUrl"
-              class="font-medium text-indigo-600 hover:text-indigo-500 transition ease-in-out duration-150"
-            >
-              View all
-            </a>
-          </div>
-        </div>
-      </div>
+    <div class="flex items-baseline justify-between gap-4">
+      <h2 class="text-lg leading-6 font-medium text-content">
+        Horizon worker stats
+      </h2>
+      <a
+        :href="horizonUrl"
+        class="shrink-0 rounded-sm text-sm font-medium text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      >
+        Open Horizon
+      </a>
     </div>
+    <dl class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div
+        v-for="card in cards"
+        :key="card.label"
+        class="flex items-center gap-4 rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:p-6"
+      >
+        <div class="shrink-0 rounded-md bg-accent-soft p-3 text-accent-soft-content">
+          <component
+            :is="card.icon"
+            class="h-6 w-6"
+            aria-hidden="true"
+          />
+        </div>
+        <div class="min-w-0">
+          <dt class="text-sm leading-5 text-content-muted">
+            {{ card.label }}
+          </dt>
+          <dd
+            class="text-2xl leading-8 font-semibold tabular-nums capitalize"
+            :class="card.isAlarming ? 'text-danger-content' : 'text-content'"
+          >
+            {{ card.value ?? '–' }}
+          </dd>
+        </div>
+      </div>
+    </dl>
   </div>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted } from "vue";
 import { router, usePage } from '@inertiajs/vue3'
-// horizon.index is a Laravel Horizon (vendor) named route; use its Wayfinder @/routes helper.
+import {
+    ExclamationTriangleIcon,
+    PauseCircleIcon,
+    PlayCircleIcon,
+    QuestionMarkCircleIcon,
+    QueueListIcon,
+    StopCircleIcon,
+} from "@heroicons/vue/24/outline";
 import { index as horizonIndex } from "@/routes/horizon";
+
+const STATUS_ICONS = {
+    running: PlayCircleIcon,
+    inactive: StopCircleIcon,
+    paused: PauseCircleIcon,
+}
 
 const page = usePage()
 
-const timer = ref('')
-const symbols = {
-    'running'   : '<path d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>',
-    'inactive'  : '<path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path><path d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"></path>',
-    'paused'    : '<path d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>'
-}
-
-// Horizon stats arrive as the `queueStats` optional Inertia prop, refreshed by the
-// partial reload in refreshStats() — no client-side HTTP.
+// queueStats is an optional prop, so it is missing until the first partial reload has answered.
 const stats = computed(() => page.props.queueStats ?? {})
 
-const horizonUrl = computed(() => horizonIndex.url())
+const cards = computed(() => [
+    { label: 'Worker load', value: stats.value.queue_count, icon: QueueListIcon },
+    { label: 'Error count', value: stats.value.error_count, icon: ExclamationTriangleIcon, isAlarming: stats.value.error_count > 0 },
+    { label: 'Status', value: stats.value.status, icon: STATUS_ICONS[stats.value.status] ?? QuestionMarkCircleIcon },
+])
 
-/**
- * Pull a fresh queueStats prop from the server via an Inertia partial reload.
- */
+const horizonUrl = horizonIndex.url()
+
+let timer = null
+
 function refreshStats() {
     router.reload({ only: ['queueStats'] })
 }
@@ -170,16 +81,8 @@ function refreshStats() {
 onMounted(() => {
     refreshStats()
 
-    timer.value = setInterval(() => {
-        refreshStats()
-    }, 5000)
+    timer = setInterval(refreshStats, 5000)
 })
 
-onBeforeUnmount(() => {
-    clearInterval(timer.value)
-})
+onBeforeUnmount(() => clearInterval(timer))
 </script>
-
-<style scoped>
-
-</style>

@@ -1,13 +1,13 @@
 <template>
-  <div class="absolute min-h-full min-w-full bg-gray-100 px-4 py-16 sm:px-6 sm:py-24 md:grid md:place-items-center lg:px-8">
+  <div class="flex min-h-screen flex-col justify-center bg-surface px-4 py-12 sm:px-6 lg:px-8">
+    <AppHead app-title="Onboarding" />
     <Toasts class="z-40" />
-    <main class="mx-auto flex w-full max-w-7xl grow flex-col justify-center px-4 sm:px-6 lg:px-8">
-      <div class="flex shrink-0 justify-center">
+    <main class="mx-auto w-full max-w-6xl">
+      <div class="mb-8 flex justify-center sm:mb-12">
         <a
           href="/"
-          class="inline-flex"
+          class="inline-flex rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
-          <span class="sr-only">Seat Plus</span>
           <img
             class="h-12 w-auto"
             src="/img/seat_plus_logo.svg"
@@ -15,76 +15,75 @@
           >
         </a>
       </div>
-      <div>
-        <Introduction
-          v-if="step === 1"
-          :main-character-id="mainCharacterId"
+      <Introduction
+        v-if="step === 1"
+        :main-character-id="mainCharacterId"
+      >
+        <Button
+          variant="primary"
+          button-size="large"
+          class="w-full sm:w-auto"
+          :href="nextUrl"
         >
-          <Link
-            class="block w-full rounded-md border border-transparent bg-white py-3 px-5 text-center text-base font-medium text-indigo-700 shadow-md hover:bg-gray-50 sm:inline-block sm:w-auto"
-            :href="nextUrl"
-          >
-            Next
-          </Link>
-        </Introduction>
-        <OnboardingEnlistment
-          v-if="step === 2"
-          :main-character-id="mainCharacterId"
-          :enlistments="user_enlistments"
+          Next
+        </Button>
+      </Introduction>
+      <OnboardingEnlistment
+        v-if="step === 2"
+        :enlistments="user_enlistments"
+      >
+        <Button
+          variant="primary"
+          button-size="large"
+          class="w-full sm:w-auto"
+          :href="nextUrl"
         >
-          <Link
-            as="button"
-            :href="nextUrl"
-            class="mt-2 inline-flex w-full items-center justify-center rounded-md border border-transparent bg-indigo-600 px-6 py-3 text-base font-medium text-white shadow-xs hover:bg-indigo-700 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 sm:w-auto"
-          >
-            Next
-          </Link>
-        </OnboardingEnlistment>
-        <AddCharacters
-          v-if="step === 3"
-          :characters="characters"
+          Next
+        </Button>
+      </OnboardingEnlistment>
+      <AddCharacters
+        v-if="step === 3"
+        :characters="characters"
+      >
+        <Button
+          :key="character_enlistments.length"
+          variant="primary"
+          button-size="large"
+          class="w-full sm:w-auto"
+          :method="character_enlistments.length > 0 ? 'get' : 'post'"
+          :href="nextUrl"
         >
-          <Link
-            :key="character_enlistments.length"
-            as="button"
-            :method="character_enlistments.length > 0 ? 'get' : 'post'"
-            :href="nextUrl"
-            class="mt-2 inline-flex w-full items-center justify-center rounded-md border border-transparent bg-indigo-600 px-6 py-3 text-base font-medium text-white shadow-xs hover:bg-indigo-700 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 sm:w-auto"
-          >
-            {{ character_enlistments.length > 0 ? 'Next' : 'Finish' }}
-          </Link>
-        </AddCharacters>
-        <OnboardingEnlistment
-          v-if="step === 4"
-          :main-character-id="mainCharacterId"
-          :enlistments="character_enlistments"
+          {{ character_enlistments.length > 0 ? 'Next' : 'Finish' }}
+        </Button>
+      </AddCharacters>
+      <OnboardingEnlistment
+        v-if="step === 4"
+        :enlistments="character_enlistments"
+      >
+        <Button
+          variant="primary"
+          button-size="large"
+          class="w-full sm:w-auto"
+          :href="nextUrl"
+          method="post"
         >
-          <Link
-            as="button"
-            :href="nextUrl"
-            method="post"
-            class="mt-2 inline-flex w-full items-center justify-center rounded-md border border-transparent bg-indigo-600 px-6 py-3 text-base font-medium text-white shadow-xs hover:bg-indigo-700 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 sm:w-auto"
-          >
-            Finish
-          </Link>
-        </OnboardingEnlistment>
-      </div>
+          Finish
+        </Button>
+      </OnboardingEnlistment>
     </main>
   </div>
 </template>
 
-
 <script>
-
 export default {
     layout: null,
 }
 </script>
 
 <script setup>
-
 import { computed } from "vue";
-import { Link } from '@inertiajs/vue3';
+import AppHead from "@/Shared/AppHead.vue";
+import Button from "@/Shared/Layout/Button.vue";
 import OnboardingEnlistment from "@/Pages/Onboarding/OnboardingEnlistment.vue";
 import Introduction from "@/Pages/Onboarding/Introduction.vue";
 import AddCharacters from "@/Pages/Onboarding/AddCharacters.vue";

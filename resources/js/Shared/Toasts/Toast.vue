@@ -43,7 +43,7 @@ const isError = ref(props.toast.appearance === 'error')
           />
           <InformationCircleIcon
             v-if="isInfo"
-            class="h-6 w-6 text-accent-soft-icon"
+            class="h-6 w-6 text-accent"
             aria-hidden="true"
           />
           <ExclamationCircleIcon

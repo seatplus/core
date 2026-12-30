@@ -96,11 +96,10 @@ it('walks a missing location from unknown → add → accepted → shown in asse
     $manage->assertNoSmoke();
     $manage->waitForText('Manual Locations');
     $manage->waitForText('This location could not be resolved'); // deferred list resolved
-    // The radio option's label is "{system|'?'} - {name}"; no system is seeded, so match the
-    // exact label text (pest-browser click targets an element by its exact text).
-    $manage->waitForText('? - Some Awesome Fortizar');
+    // No system is seeded, so the label of the radio option is only the name.
+    $manage->waitForText('Some Awesome Fortizar');
     snap($manage, "manual-locations-lifecycle-3-review-{$device}");
-    $manage->click('? - Some Awesome Fortizar');                  // select the radio option
+    $manage->click('Some Awesome Fortizar');                      // select the radio option
     $manage->click('Save');                                       // accept it
 
     // 4) The assets view now shows the accepted name instead of "Unknown Structure".

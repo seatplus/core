@@ -1,14 +1,12 @@
 <template>
-  <span
-    class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
-    :class="classes"
-  >
+  <Badge :variant="variant">
     {{ label }}
-  </span>
+  </Badge>
 </template>
 
 <script setup>
 import { computed } from "vue";
+import Badge from "@/Shared/Layout/Badge.vue";
 
 const props = defineProps({
     // The RoleType value: automatic | manual | on-request | opt-in
@@ -23,11 +21,10 @@ const props = defineProps({
     },
 });
 
-// One colour per join method so the type is scannable at a glance.
-const classes = computed(() => ({
-    automatic: "bg-slate-100 text-slate-700",
-    manual: "bg-blue-100 text-blue-700",
-    "on-request": "bg-amber-100 text-amber-800",
-    "opt-in": "bg-teal-100 text-teal-800",
-}[props.type] ?? "bg-gray-100 text-gray-700"));
+const variant = computed(() => ({
+    automatic: "neutral",
+    manual: "accent",
+    "on-request": "warning",
+    "opt-in": "success",
+}[props.type] ?? "neutral"));
 </script>

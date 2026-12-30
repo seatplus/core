@@ -4,7 +4,7 @@
     class="mt-2"
   >
     <p
-      class="text-xs font-medium text-gray-400"
+      class="text-xs font-medium text-content-muted"
       :class="align === 'end' ? 'text-right' : ''"
     >
       {{ label }}
@@ -17,7 +17,7 @@
         v-for="entity in entities"
         :key="`${entity.entity_type ?? entity.category}-${entity.id}`"
         :entity="entity"
-        :chip-class="chipClass"
+        :variant="variant"
       />
     </div>
   </div>
@@ -30,7 +30,7 @@ defineProps({
     label: { type: String, required: true },
     // list of { id, entity_type | category, name }
     entities: { type: Array, default: () => [] },
-    chipClass: { type: String, default: "bg-indigo-50 text-indigo-700" },
+    variant: { type: String, default: "accent" },
     align: { type: String, default: "start" },
 });
 </script>

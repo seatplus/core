@@ -6,6 +6,8 @@
     >
       <template #secondary>
         <RoleTypeBadge
+          class="self-center"
+          data-test="role-type"
           :type="role.type"
           :label="role.type_label"
         />
@@ -14,18 +16,17 @@
         v-if="canConfigure"
         #primary
       >
-        <button
-          type="button"
-          class="rounded-md px-3 py-2 text-sm font-medium text-rose-600 ring-1 ring-rose-200 hover:bg-rose-50"
+        <Button
+          :is-inertia-button="false"
+          class="text-danger-content"
           @click="confirmDelete = true"
         >
           {{ trans('web::access_control.actions.delete') }}
-        </button>
+        </Button>
       </template>
     </PageHeader>
 
-    <!-- Tabs — the discover/moderate/configure surfaces on one page, gated by permission. -->
-    <div class="border-b border-gray-200">
+    <div class="border-b border-line">
       <nav
         class="-mb-px flex gap-6"
         aria-label="Tabs"
@@ -34,11 +35,12 @@
           v-for="tab in tabs"
           :key="tab.key"
           type="button"
+          :aria-current="tab.key === activeTab ? 'page' : undefined"
           :class="[
             tab.key === activeTab
-              ? 'border-indigo-500 text-indigo-600'
-              : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700',
-            'whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium',
+              ? 'border-accent text-accent'
+              : 'border-transparent text-content-muted hover:border-line-strong hover:text-content-secondary',
+            'cursor-pointer whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
           ]"
           @click="activeTab = tab.key"
         >
@@ -47,13 +49,11 @@
       </nav>
     </div>
 
-    <!-- Overview — read-only summary + self-service join/apply/leave. -->
     <RoleOverviewSection
       v-if="activeTab === 'overview'"
       :role="role"
     />
 
-    <!-- Members — moderators/admins approve, add and kick. -->
     <div
       v-else-if="activeTab === 'members'"
       class="space-y-6"
@@ -75,7 +75,6 @@
       />
     </div>
 
-    <!-- Configure — admins edit the group (delete lives in the header). -->
     <RoleConfigSection
       v-else-if="activeTab === 'configure'"
       :role="role"
@@ -92,13 +91,14 @@
           {{ trans('web::access_control.delete_confirm', { name: role.name }) }}
         </template>
         <template #buttons>
-          <button
-            type="button"
-            class="inline-flex w-full justify-center rounded-md bg-rose-600 px-4 py-2 text-sm font-medium text-white hover:bg-rose-700 sm:w-auto"
+          <Button
+            variant="danger"
+            :is-inertia-button="false"
+            class="w-full sm:w-auto"
             @click="destroy"
           >
             {{ trans('web::access_control.actions.delete') }}
-          </button>
+          </Button>
         </template>
       </ModalWithFooter>
     </teleport>
@@ -109,6 +109,7 @@
 import { computed, ref } from "vue";
 import { router } from "@inertiajs/vue3";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
+import Button from "@/Shared/Layout/Button.vue";
 import RoleTypeBadge from "@/Shared/Components/AccessControl/RoleTypeBadge.vue";
 import RoleOverviewSection from "@/Shared/Components/AccessControl/RoleOverviewSection.vue";
 import RoleApplicationsSection from "@/Shared/Components/AccessControl/RoleApplicationsSection.vue";
@@ -182,7 +183,6 @@ const confirmDelete = ref(false);
 
 const breadcrumbs = computed(() => [
     { name: trans("web::access_control.hub.title"), route: RoleHubIndexController.url() },
-    { name: props.role.name, route: "" },
 ]);
 
 const destroy = () => {

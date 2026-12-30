@@ -10,7 +10,10 @@
       {{ listLabel }}
     </ListboxLabel>
     <div class="mt-1 relative">
-      <ListboxButton class="relative w-full bg-surface-raised border border-line-strong rounded-md shadow-xs pl-3 pr-10 py-2 text-left cursor-default focus:border-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:text-sm">
+      <ListboxButton
+        :aria-label="buttonLabel ? `${buttonLabel}: ${selectedOption.name}` : undefined"
+        class="relative w-full bg-surface-raised border border-line-strong rounded-md shadow-xs pl-3 pr-10 py-2 text-left cursor-default focus:border-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:text-sm"
+      >
         <span class="flex items-center">
           <EveImage
             :object="selectedOption"
@@ -78,6 +81,12 @@ const props = defineProps({
         required: false,
         type: String,
         default: null
+    },
+    // Names the button if there is no visible label.
+    buttonLabel: {
+        required: false,
+        type: String,
+        default: undefined
     },
     selected: {
         required: true,

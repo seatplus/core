@@ -3,7 +3,6 @@
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Str;
 use Pest\Browser\Api\PendingAwaitablePage;
 use Pest\Browser\Enums\Device;
 use Pest\Browser\Playwright\Playwright;
@@ -70,11 +69,6 @@ function deviceVisit(string $device, string $url, array $options = []): mixed
     return visit($url, $options);
 }
 
-// Views whose pages still have fixed colours. This list may only shrink, together with FILES_WITH_FIXED_COLORS.
-const VIEWS_WITHOUT_DARK_MODE = [
-    'acl-', 'hub-', 'login-', 'manual-locations-', 'onboarding-', 'scope-settings-', 'settings-',
-];
-
 /**
  * Settle before screenshotting: flip lazy EVE-image portraits/logos to eager so off-screen
  * (full-page) images fetch, wait for the network to go idle, then capture — so screenshots show
@@ -85,10 +79,6 @@ function snap($page, string $name): void
     $page->script("document.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; });");
     $page->waitForEvent('networkidle');
     $page->screenshot(true, $name);
-
-    if (Str::startsWith($name, VIEWS_WITHOUT_DARK_MODE)) {
-        return;
-    }
 
     $unreadable = ['light' => unreadableElements($page)];
 
@@ -271,10 +261,142 @@ function tabToWithVisibleFocus($page, string $element): void
     waitUntil($page, "{$indicator} !== ".json_encode($unfocused), 2000);
 }
 
+/** A JS expression for the switch $name in the group with the heading $group. */
+function scopeSwitch(string $group, string $name): string
+{
+    $accessibleName = accessibleName('element');
+
+    return <<<JS
+        ((heading) => {
+            let group = heading?.parentElement;
+            while (group && ! group.querySelector('[role=switch]')) group = group.parentElement;
+
+            return [...group?.querySelectorAll('[role=switch]') ?? []].find((element) => {$accessibleName} === '{$name}');
+        })([...document.querySelectorAll('main *')].find((element) => element.children.length === 0 && element.textContent.trim() === '{$group}'))
+        JS;
+}
+
 /** Presses $key on the element that has the focus. */
 function pressOnFocused($page, string $key): void
 {
     $page->keys('html > body', $key);
+}
+
+/** A JS expression for every focus indicator on $container (a JS expression) and what it contains. */
+function outlinesAndShadowsIn(string $container): string
+{
+    $outlineAndShadow = visibleOutlineAndShadow('element');
+
+    return "((container) => JSON.stringify([container, ...container.querySelectorAll('*')].map((element) => {$outlineAndShadow})))({$container})";
+}
+
+/** Tabs to $element (a JS expression) and expects that $container around it looks different with the focus. */
+function tabToWithVisibleFocusIn($page, string $element, string $container): void
+{
+    waitUntil($page, "!! ({$element})", 3000);
+    $unfocused = $page->script(outlinesAndShadowsIn($container));
+
+    tabTo($page, $element);
+
+    waitUntil($page, outlinesAndShadowsIn($container).' !== '.json_encode($unfocused), 2000);
+}
+
+/** A JS expression for the accessible name of $element (a JS expression), without the title as a fallback. */
+function accessibleName(string $element): string
+{
+    return <<<JS
+        ((element) => {
+            const labelledBy = (element.getAttribute('aria-labelledby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
+            const labels = [...(element.labels ?? [])].map((label) => label.textContent).join(' ');
+            const ownText = element.matches('input, select, textarea') ? '' : element.textContent;
+
+            return [labelledBy, element.getAttribute('aria-label') ?? '', labels, ownText].map((name) => name.trim()).find(Boolean) ?? '';
+        })({$element})
+        JS;
+}
+
+/** @return list<string> the ids that several elements of the page share */
+function duplicateIds($page): array
+{
+    return $page->script(<<<'JS'
+        [...document.querySelectorAll('[id]')].map((element) => element.id).filter((id, index, ids) => ids.indexOf(id) !== index)
+        JS);
+}
+
+/** @return list<string> */
+function firstLevelHeadings($page): array
+{
+    return $page->script("[...document.querySelectorAll('h1')].map((heading) => heading.textContent.trim().replace(/\\s+/g, ' '))");
+}
+
+/** Holds back every request whose URL and headers match $pattern (a JS regex) until releaseRequests(). */
+function holdRequests($page, string $pattern): void
+{
+    $pattern = json_encode($pattern);
+
+    $page->script(<<<JS
+        (() => {
+            const { open, setRequestHeader, send, abort } = XMLHttpRequest.prototype;
+            const descriptions = new WeakMap();
+            window.heldRequests = new Map();
+            window.holdsRequests = true;
+
+            XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+                descriptions.set(this, String(url));
+                return open.call(this, method, url, ...rest);
+            };
+            XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
+                descriptions.set(this, descriptions.get(this) + ' ' + name + ': ' + value);
+                return setRequestHeader.call(this, name, value);
+            };
+            XMLHttpRequest.prototype.send = function (body) {
+                if (window.holdsRequests && new RegExp({$pattern}).test(descriptions.get(this))) {
+                    window.heldRequests.set(this, () => send.call(this, body));
+                    return;
+                }
+                send.call(this, body);
+            };
+            // A request that was never sent would not report that it was cancelled.
+            XMLHttpRequest.prototype.abort = function () {
+                window.heldRequests.delete(this) ? this.dispatchEvent(new ProgressEvent('abort')) : abort.call(this);
+            };
+        })()
+        JS);
+}
+
+/** Sends the held requests and waits until the page has handled and rendered the answers. */
+function releaseRequests($page): void
+{
+    $page->assertScript(<<<'JS'
+        () => {
+            window.holdsRequests = false;
+            const requests = [...window.heldRequests];
+            window.heldRequests.clear();
+            const answers = requests.map(([request, send]) => new Promise((resolve) => {
+                request.addEventListener('loadend', () => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+                send();
+            }));
+
+            return Promise.all(answers).then(() => true);
+        }
+        JS);
+}
+
+/** Replaces $search by $replacement in the next request body that contains it, to get an error the form itself prevents. */
+function rewriteNextRequest($page, string $search, string $replacement): void
+{
+    [$search, $replacement] = [json_encode($search), json_encode($replacement)];
+
+    $page->script(<<<JS
+        (() => {
+            const send = XMLHttpRequest.prototype.send;
+            XMLHttpRequest.prototype.send = function (body) {
+                if (! String(body).includes({$search})) return send.call(this, body);
+                XMLHttpRequest.prototype.send = send;
+                send.call(this, body.replace({$search}, () => {$replacement}));
+            };
+        })()
+        JS);
 }
 
 /* -------------------------------------------------------------------- provisioning */
@@ -375,6 +497,16 @@ function attachOwnedCharacter(CharacterInfo $existing): CharacterInfo
         'character_id' => $character->character_id,
         'character_owner_hash' => sha1((string) $character->character_id),
     ]);
+
+    return $character;
+}
+
+/** Logs in a user who may see and change every setting. */
+function actingAsSuperuser(): CharacterInfo
+{
+    $character = actingAsCharacter();
+    userOfCharacter($character->character_id)->givePermissionTo(Permission::findOrCreate('superuser'));
+    cache()->flush();
 
     return $character;
 }

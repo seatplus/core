@@ -15,51 +15,8 @@ const FIXED_COLOR_PATTERN = <<<'REGEX'
     |--color-(?:white|black|(?:slate|gray|zinc|neutral|stone|mauve|olive|mist|taupe|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d+)~x
     REGEX;
 
-// Pages that still wait for the semantic colours. This list may only shrink.
-const FILES_WITH_FIXED_COLORS = [
-    'resources/js/Pages/AccessControl/CreateRole.vue',
-    'resources/js/Pages/AccessControl/RoleHub.vue',
-    'resources/js/Pages/AccessControl/RoleHubIndex.vue',
-    'resources/js/Pages/Auth/Login.vue',
-    'resources/js/Pages/Auth/MissingRequiredScopes.vue',
-    'resources/js/Pages/Configuration/Commands.vue',
-    'resources/js/Pages/Configuration/HorizonStats.vue',
-    'resources/js/Pages/Configuration/ManualLocations/ManualLocation.vue',
-    'resources/js/Pages/Configuration/ManualLocations/ManualLocationComponent.vue',
-    'resources/js/Pages/Configuration/Performance/Overview.vue',
-    'resources/js/Pages/Configuration/Schedules/SchedulesCreate.vue',
-    'resources/js/Pages/Configuration/Schedules/SchedulesDetails.vue',
-    'resources/js/Pages/Configuration/Schedules/SchedulesIndex.vue',
-    'resources/js/Pages/Configuration/Scopes/OverviewScopeSettings.vue',
-    'resources/js/Pages/Configuration/Scopes/ScopeSettings.vue',
-    'resources/js/Pages/Configuration/Settings.vue',
-    'resources/js/Pages/Configuration/UserList.vue',
-    'resources/js/Pages/Configuration/UserListElement.vue',
-    'resources/js/Pages/EnableEsiSearch.vue',
-    'resources/js/Pages/Error.vue',
-    'resources/js/Pages/Onboarding/AddCharacters.vue',
-    'resources/js/Pages/Onboarding/Index.vue',
-    'resources/js/Pages/Onboarding/Introduction.vue',
-    'resources/js/Pages/Onboarding/OnboardingEnlistment.vue',
-    'resources/js/Shared/Components/AccessControl/AppliesToGroup.vue',
-    'resources/js/Shared/Components/AccessControl/EntityChip.vue',
-    'resources/js/Shared/Components/AccessControl/EntitySummary.vue',
-    'resources/js/Shared/Components/AccessControl/MemberRow.vue',
-    'resources/js/Shared/Components/AccessControl/RoleApplicationsSection.vue',
-    'resources/js/Shared/Components/AccessControl/RoleCard.vue',
-    'resources/js/Shared/Components/AccessControl/RoleConfigSection.vue',
-    'resources/js/Shared/Components/AccessControl/RoleMembersSection.vue',
-    'resources/js/Shared/Components/AccessControl/RoleModeratorsSection.vue',
-    'resources/js/Shared/Components/AccessControl/RoleOverviewSection.vue',
-    'resources/js/Shared/Components/AccessControl/RoleTypeBadge.vue',
-    'resources/js/Shared/Components/AccessControl/UserPicker.vue',
-    'resources/js/Shared/Components/AccessControl/WizardSteps.vue',
-    'resources/js/Shared/Components/AccessControl/fields/AppliesToField.vue',
-    'resources/js/Shared/Components/AccessControl/fields/EligibilityField.vue',
-    'resources/js/Shared/Components/AccessControl/fields/JoinMethodField.vue',
-    'resources/js/Shared/Components/AccessControl/fields/NameField.vue',
-    'resources/js/Shared/Components/AccessControl/fields/PermissionsField.vue',
-];
+// Every page uses the semantic colours, so this list stays empty.
+const FILES_WITH_FIXED_COLORS = [];
 
 /** @return list<string> */
 function fixedColors(string $code): array
