@@ -71,7 +71,7 @@
           class="relative z-10 mt-1 max-h-60 overflow-auto rounded-md bg-white py-1 text-base shadow-lg ring-1 ring-black/5 focus:outline-hidden sm:text-sm"
         >
           <!-- Loading: pulsing skeleton rows while the search runs -->
-          <template v-if="loading">
+          <template v-if="http.processing">
             <div class="flex items-center gap-2 px-3 py-2 text-xs font-medium text-gray-400">
               <span class="h-2 w-2 animate-pulse rounded-full bg-indigo-500" />
               Searching…
@@ -141,7 +141,7 @@
 
 <script setup>
 import {CheckIcon, ExclamationTriangleIcon} from '@heroicons/vue/20/solid';
-import { Link } from '@inertiajs/vue3';
+import { Link, useHttp } from '@inertiajs/vue3';
 import {
     Listbox,
     ListboxOptions,
@@ -149,9 +149,8 @@ import {
     ListboxLabel, TransitionRoot
 } from '@headlessui/vue'
 import EntityBlock from "@/Shared/Layout/Eve/EntityBlock.vue";
-import {computed, ref, watch, watchEffect} from "vue";
+import {computed, ref, watch} from "vue";
 import InputWithValidation from "@/Shared/Layout/Forms/InputWithValidation.vue";
-import { getJson } from "@/Functions/http";
 import EnableEsiSearchController from "@/actions/Seatplus/Web/Http/Controllers/Shared/EnableEsiSearchController";
 import { esiSearch, token } from "@/actions/Seatplus/Web/Http/Controllers/Shared/HelperController";
 
@@ -161,9 +160,10 @@ const open = ref(false);
 const term = ref('');
 const selected = ref(null);
 const suggestions = ref([]);
-const loading = ref(false);
 
 const hasToken = ref(null);
+
+const http = useHttp({});
 
 const props = defineProps({
     categories: {
@@ -214,16 +214,13 @@ const getStuggestions = async () => {
     }
 
     // Open the dropdown immediately and show the loading state while the request runs.
-    loading.value = true;
     open.value = true;
 
-    await getJson(esiSearch.url({ query: { search: term.value, categories: props.categories } }))
+    await http.get(esiSearch.url({ query: { search: term.value, categories: props.categories } }))
         .then((result) => {
             suggestions.value = result
         }).catch((error) => {
             console.log(error)
-        }).finally(() => {
-            loading.value = false
         })
 }
 
@@ -232,7 +229,7 @@ const checkToken = async () => {
     // If hasToken is null, we don't know yet if the user has a token
     if (_.isNull(hasToken.value)) {
         // check if the user has a token with required scope
-        await getJson(token.url())
+        await http.get(token.url())
             .then(response => {
                 // if the user has a token, set hasToken to true
                 // we don't need to check again
@@ -244,7 +241,7 @@ const checkToken = async () => {
     }
 }
 
-watchEffect(async () => {
+watch(term, async () => {
 
     if (term.value === undefined) {
         return;
@@ -261,7 +258,7 @@ watchEffect(async () => {
     }
 
     await getStuggestions();
-})
+}, { immediate: true })
 
 watch(selected, (newValue) => {
     if (! newValue) {

@@ -30,7 +30,7 @@
 <script setup>
 import {computed, onMounted, onUnmounted, ref} from "vue";
 import EveImage from "@/Shared/EveImage.vue"
-import { resolveEntity } from "@/Functions/resolveEntity";
+import { useResolveEntity } from "@/Functions/useResolveEntity";
 
 const props = defineProps({
     id: {
@@ -53,6 +53,8 @@ const props = defineProps({
         type: String
     }
 });
+
+const resolveEntity = useResolveEntity();
 
 const entityByIdBlockComponent = ref(null)
 const isReady = ref(false)

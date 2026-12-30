@@ -70,7 +70,7 @@
         <!-- In-location pagination: sentinel loads the next page of top-level items when reached. -->
         <div ref="sentinel" />
         <div
-          v-if="hasLoaded && loading"
+          v-if="hasLoaded && http.processing"
           class="py-4 text-center text-sm font-medium text-gray-500"
         >
           loading more…
@@ -92,7 +92,7 @@ import ItemList from "./ItemList.vue";
 import AddManualLocationModal from "./AddManualLocationModal.vue";
 import LocationName from "./LocationName.vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { getJson } from "@/Functions/http";
+import { useHttp } from "@inertiajs/vue3";
 import { location as locationAction } from "@/actions/Seatplus/Web/Http/Controllers/Character/AssetsController";
 
 const props = defineProps({
@@ -124,12 +124,12 @@ const props = defineProps({
     },
 });
 
+const http = useHttp({});
 const openModal = ref(false);
 const items = ref([]);
 const total = ref(0);
 const currentPage = ref(0);
 const lastPage = ref(1);
-const loading = ref(false);
 const isVisible = ref(false);
 const rootEl = ref(null);
 const sentinel = ref(null);
@@ -138,25 +138,20 @@ const hasLoaded = computed(() => currentPage.value > 0);
 const canLoadMore = computed(() => currentPage.value > 0 && currentPage.value < lastPage.value);
 
 const fetchPage = async (page) => {
-    if (loading.value) {
+    if (http.processing) {
         return;
     }
-    loading.value = true;
 
     const url = props.locationUrl(props.location.location_id, { query: { ...props.filter, items: page } });
 
-    try {
-        const response = await getJson(url);
-        const data = response?.data ?? [];
-        const meta = response?.meta ?? {};
+    const response = await http.get(url);
+    const data = response?.data ?? [];
+    const meta = response?.meta ?? {};
 
-        items.value = page === 1 ? data : [...items.value, ...data];
-        currentPage.value = meta.current_page ?? page;
-        lastPage.value = meta.last_page ?? page;
-        total.value = meta.total ?? items.value.length;
-    } finally {
-        loading.value = false;
-    }
+    items.value = page === 1 ? data : [...items.value, ...data];
+    currentPage.value = meta.current_page ?? page;
+    lastPage.value = meta.last_page ?? page;
+    total.value = meta.total ?? items.value.length;
 };
 
 const loadFirstPage = () => {

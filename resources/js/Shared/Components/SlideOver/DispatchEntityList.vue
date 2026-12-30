@@ -7,7 +7,7 @@
     />
 
     <li
-      v-if="isLoading"
+      v-if="http.processing"
       class="px-6 py-4 text-center text-sm text-gray-400"
     >
       loading…
@@ -21,7 +21,7 @@
     </li>
 
     <li
-      v-if="nextUrl && !isLoading"
+      v-if="nextUrl && !http.processing"
       class="px-6 py-3"
     >
       <button
@@ -37,7 +37,7 @@
 
 <script setup>
 import { onMounted, ref } from "vue";
-import { post } from "@/Functions/http";
+import { useHttp } from "@inertiajs/vue3";
 import { getEntities } from "@/actions/Seatplus/Web/Http/Controllers/Queue/DispatchJobController";
 import DispatchableEntry from "./DispatchableEntry.vue";
 
@@ -56,28 +56,24 @@ const props = defineProps({
     },
 });
 
+const http = useHttp({});
 const entities = ref([]);
 const nextUrl = ref(getEntities.url());
-const isLoading = ref(false);
 
 // The endpoint returns a Laravel paginator; `links.next` carries the page cursor as
 // a query string, so the same body params fetch each subsequent page.
 const load = async () => {
-    if (isLoading.value || nextUrl.value == null) {
+    if (http.processing || nextUrl.value == null) {
         return;
     }
 
-    isLoading.value = true;
-
     try {
-        const page = await (await post(nextUrl.value, props.params)).json();
+        const page = await http.transform(() => props.params).post(nextUrl.value);
 
         entities.value.push(...page.data);
         nextUrl.value = page.links?.next ?? null;
     } catch (error) {
         console.error(error);
-    } finally {
-        isLoading.value = false;
     }
 };
 

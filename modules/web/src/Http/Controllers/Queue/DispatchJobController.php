@@ -27,6 +27,7 @@
 namespace Seatplus\Web\Http\Controllers\Queue;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -56,7 +57,7 @@ class DispatchJobController extends Controller
         parent::__construct($request, $getAffiliatedIds);
     }
 
-    public function dispatch(DispatchIndividualJob $job): RedirectResponse|string
+    public function dispatch(DispatchIndividualJob $job): RedirectResponse|JsonResponse
     {
         $this->dispatch_transfer_object = $job->input('dispatch_transfer_object');
 
@@ -90,7 +91,7 @@ class DispatchJobController extends Controller
 
         cache([$cache_key => $batch_id], now()->addHour());
 
-        return $batch_id;
+        return response()->json($batch_id);
     }
 
     /** @return LengthAwarePaginator<int, covariant array<string, mixed>> */

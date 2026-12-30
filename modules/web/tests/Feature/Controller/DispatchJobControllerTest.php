@@ -54,7 +54,8 @@ it('dispatches job', function () {
             'character_id' => $character_id,
             'dispatch_transfer_object' => $dispatch_transfer_object,
         ])
-        ->assertOk();
+        ->assertOk()
+        ->assertContent(json_encode(cache($cache_key)));
 
     Bus::assertBatched(fn (PendingBatch $batch): bool => $batch->name === $batch_name);
 

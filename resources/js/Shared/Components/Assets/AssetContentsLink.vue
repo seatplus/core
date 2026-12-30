@@ -49,7 +49,7 @@ import { inject, ref } from "vue";
 import { DialogTitle } from "@headlessui/vue";
 import WithDismissButtonModal from "@/Shared/Modals/WithDismissButtonModal.vue";
 import ItemList from "./ItemList.vue";
-import { getJson } from "@/Functions/http";
+import { useHttp } from "@inertiajs/vue3";
 import { item as itemAction } from "@/actions/Seatplus/Web/Http/Controllers/Character/AssetsController";
 
 // Renders <a> + <teleport> (two roots), so it can't auto-inherit fallthrough attrs.
@@ -66,6 +66,7 @@ const props = defineProps({
     },
 });
 
+const http = useHttp({})
 const openModal = ref(false)
 const contents = ref([])
 
@@ -76,7 +77,7 @@ const itemUrl = inspectionUrls?.item(props.itemId)
 const open = async () => {
     if (! contents.value.length) {
         // X-Modal returns [the container]; its `content` is the one level of contents.
-        const data = await getJson(itemUrl, { 'X-Modal': true })
+        const data = await http.get(itemUrl, { headers: { 'X-Modal': true } })
         contents.value = data[0]?.content ?? []
     }
 

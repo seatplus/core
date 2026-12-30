@@ -36,7 +36,7 @@ import {inject, ref} from "vue";
 import WithDismissButtonModal from "@/Shared/Modals/WithDismissButtonModal.vue";
 import {DialogTitle} from "@headlessui/vue";
 import ContractDetailsComponent from "./ContractDetailsComponent.vue";
-import { getJson } from "@/Functions/http";
+import { useHttp } from "@inertiajs/vue3";
 import { getContractDetails } from "@/actions/Seatplus/Web/Http/Controllers/Character/ContractsController";
 
 const props = defineProps({
@@ -50,6 +50,7 @@ const props = defineProps({
     }
 });
 
+const http = useHttp({})
 const openModal = ref(false)
 const contractDetails = ref()
 
@@ -58,7 +59,7 @@ const url = inspectionUrls?.contract(props.contract.contract_id)
     ?? getContractDetails.url({character_id: props.characterId, contract_id: props.contract.contract_id})
 
 const fetchDetails = async () => {
-    const details = await getJson(url, {'X-Modal': true})
+    const details = await http.get(url, { headers: { 'X-Modal': true } })
     contractDetails.value = details[0]
 }
 

@@ -14,8 +14,8 @@
 
 <script setup>
 import EveImage from "@/Shared/EveImage.vue";
-import { computed, ref, watchEffect } from "vue";
-import { resolveEntity } from "@/Functions/resolveEntity";
+import { computed, ref, watch } from "vue";
+import { useResolveEntity } from "@/Functions/useResolveEntity";
 
 const props = defineProps({
     // { id, name, category | entity_type }
@@ -38,16 +38,18 @@ const imageObject = computed(() => {
 // Affiliations can reference an entity the app has never persisted (e.g. a character/corp added by
 // id via ESI search), so the resource carries no name. Resolve it lazily by id through the cached
 // resolve.id endpoint — the portrait already renders from the id alone.
+const resolveEntity = useResolveEntity();
+
 const resolvedName = ref(null);
 
-watchEffect(async () => {
-    if (props.entity?.name || ! props.entity?.id) {
+watch(() => props.entity, async (entity) => {
+    if (entity?.name || ! entity?.id) {
         return;
     }
 
-    const data = await resolveEntity(props.entity.id);
+    const data = await resolveEntity(entity.id);
     resolvedName.value = data?.name ?? null;
-});
+}, { immediate: true });
 
 const label = computed(() => props.entity?.name ?? resolvedName.value ?? props.entity?.id);
 </script>

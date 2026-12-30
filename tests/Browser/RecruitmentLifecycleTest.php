@@ -2,6 +2,7 @@
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Seatplus\Auth\Models\User;
+use Seatplus\EsiClient\EsiClient;
 use Seatplus\Eveapi\Models\Application;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Character\CorporationHistory;
@@ -9,6 +10,7 @@ use Seatplus\Eveapi\Models\Recruitment\ApplicationLogs;
 use Seatplus\Eveapi\Models\Universe\Location;
 use Seatplus\Eveapi\Models\Universe\Station;
 use Seatplus\Eveapi\Models\Wallet\WalletJournal;
+use Seatplus\Eveapi\Services\Esi\AccessTokenProvider;
 use Seatplus\Web\Models\Recruitment\Enlistment;
 
 require_once __DIR__.'/helpers.php';
@@ -37,6 +39,27 @@ function commentAsRecruiter(Application $application): void
 }
 
 // ═══ HR manager — Manage Recruitment ══════════════════════════════════════════════════════════
+
+it('manage — an HR manager finds a corporation through the ESI search', function () {
+    $character = actingAsCharacter();
+    makeRecruiterOfCorporation($character, 'can open or close corporations for recruitment');
+    updateRefreshTokenWithScopes($character->refreshToken, ['esi-search.search_structures.v1']);
+    cache()->flush();
+
+    $this->mock(AccessTokenProvider::class)->shouldReceive('get')->andReturn('token');
+    $esi = $this->mock(EsiClient::class);
+    $esi->shouldReceive('withToken')->andReturnSelf();
+    $esi->shouldReceive('invoke')->andReturnUsing(fn (string $method) => makeEsiRawResponse(makeEsiResult($method === 'get'
+        ? (object) ['corporation' => [98000001]]
+        : [(object) ['id' => 98000001, 'name' => 'Karma Fleet', 'category' => 'corporation']])));
+
+    $page = visit('/recruitment/manage');
+    $page->click('Open posting');
+    $page->type('input[placeholder="Search any corporation"]', 'Karma');
+    $page->waitForText('Karma Fleet');
+    $page->click('Karma Fleet');
+    $page->assertScript("document.querySelector('input[placeholder=\"Search any corporation\"]').value === 'Karma Fleet'");
+});
 
 it('manage — an HR manager sees their posting and its staged review process', function (string $device) {
     $character = actingAsCharacter();
@@ -426,15 +449,14 @@ it('reviews — a reviewer dispatches an on-demand character update (fetch, no a
     cache()->flush();
 
     // The applicant header renders an Update control per covered character; the migrated
-    // UpdateCharacterComponent dispatches the batch update via the native fetch (http.js +
-    // Wayfinder), not axios. Captured on both viewports for the Desktop | iPhone matrix.
+    // UpdateCharacterComponent dispatches the batch update via useHttp + Wayfinder. Captured on both viewports for the Desktop | iPhone matrix.
     $page = deviceVisit($device, "/recruitment/application/{$application->id}");
     $page->assertNoSmoke();
     $page->waitForText('Jane Applicant');
 
     // Clicking Update flips the control to its "updating" state; assertNoSmoke afterwards proves the
-    // POST to dispatch.batch_update fired cleanly through the fetch wrapper (a broken Wayfinder URL
-    // or fetch would surface as a console error here).
+    // POST to dispatch.batch_update fired cleanly (a broken Wayfinder URL
+    // or request would surface as a console error here).
     $page->click('Update');
     $page->waitForText('updating');
     $page->assertNoSmoke();
