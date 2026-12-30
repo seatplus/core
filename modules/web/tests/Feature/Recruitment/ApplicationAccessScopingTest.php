@@ -3,6 +3,10 @@
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Socialite\Contracts\Provider;
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\User as SocialiteUser;
+use Seatplus\Auth\Models\CharacterUser;
 use Seatplus\Auth\Models\Permissions\Permission;
 use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\Jobs\Seatplus\UpdateCharacter;
@@ -248,6 +252,85 @@ test('a superuser who applies cannot be impersonated', function () {
         ->post(route('impersonate.recruit', ['application_id' => $application->id]))
         ->assertForbidden()
         ->assertSessionMissing('impersonation_origin');
+    $this->assertAuthenticatedAs($this->test_user);
+});
+
+test('an applicant who administrates access control groups cannot be impersonated', function () {
+    openPostingForTestUser($this, $this->superuser);
+    applyAsSecondary($this);
+    $this->secondary_user->givePermissionTo(Permission::findOrCreate('administrate access control groups'));
+    $application = Application::first();
+
+    $this->actingAs($this->test_user)
+        ->get(route('get.application', ['application_id' => $application->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('can_impersonate', false));
+    $this->actingAs($this->test_user)
+        ->post(route('impersonate.recruit', ['application_id' => $application->id]))
+        ->assertForbidden()
+        ->assertSessionMissing('impersonation_origin');
+    $this->assertAuthenticatedAs($this->test_user);
+});
+
+test('an EVE login during an impersonation adds no character to the applicant', function () {
+    openPostingForTestUser($this, $this->superuser);
+    applyAsSecondary($this);
+    impersonateApplicant($this, Application::first());
+
+    $socialiteUser = (new SocialiteUser)->setToken('token')->setRefreshToken('refresh-token')->setExpiresIn(1200);
+    $socialiteUser->map(['character_id' => 95_725_047, 'character_owner_hash' => 'hash-of-the-recruiter']);
+    $socialiteUser->user = ['scp' => []];
+    $provider = Mockery::mock(Provider::class);
+    $provider->shouldReceive('user')->andReturn($socialiteUser);
+    Socialite::shouldReceive('driver')->with('eveonline')->andReturn($provider);
+
+    $response = $this->withSession(['sso_scopes' => []])->get(route('auth.eve.callback'));
+
+    expect(CharacterUser::query()->where('character_id', 95_725_047)->exists())->toBeFalse();
+    $response->assertCookieMissing(auth()->guard()->getRecallerName())
+        ->assertRedirect(route('home'))
+        ->assertSessionHas('error', trans('web::auth.sso_while_impersonating'));
+    $this->assertAuthenticatedAs($this->secondary_user);
+});
+
+test('an EVE login cannot be started during an impersonation', function (Closure $url) {
+    openPostingForTestUser($this, $this->superuser);
+    applyAsSecondary($this);
+    impersonateApplicant($this, Application::first());
+
+    $this->get($url($this->secondary_character))
+        ->assertRedirect(route('home'))
+        ->assertSessionHas('error', trans('web::auth.sso_while_impersonating'));
+})->with([
+    'add a character' => fn (CharacterInfo $character) => route('auth.eve'),
+    'step up' => fn (CharacterInfo $character) => route('auth.eve.step_up', ['character_id' => $character->character_id, 'add_scopes' => 'esi-search.search_structures.v1']),
+]);
+
+test('a logout after the decision logs the recruiter out', function () {
+    openPostingForTestUser($this, $this->superuser);
+    applyAsSecondary($this);
+    $application = Application::first();
+    impersonateApplicant($this, $application);
+
+    $application->update(['status' => 'accepted']);
+
+    $this->post(route('logout'))->assertSessionMissing('impersonation_origin');
+    $this->assertGuest();
+});
+
+test('a background request after the decision gets no data and leaves the end to the next page', function () {
+    openPostingForTestUser($this, $this->superuser);
+    applyAsSecondary($this);
+    $application = Application::first();
+    impersonateApplicant($this, $application);
+
+    $application->update(['status' => 'rejected']);
+
+    $this->getJson(route('home'))
+        ->assertForbidden()
+        ->assertSessionHas('impersonation_origin');
+    $this->get(route('home'))
+        ->assertRedirect(route('recruitment.reviews'))
+        ->assertSessionHas('warning');
     $this->assertAuthenticatedAs($this->test_user);
 });
 
@@ -664,6 +747,15 @@ function decideAsTestUser(TestCase $case, Application $application, string $deci
             'explanation' => 'Some reason',
         ])
         ->assertRedirect(route('recruitment.reviews'));
+}
+
+function impersonateApplicant(TestCase $test, Application $application): void
+{
+    $test->actingAs($test->test_user)
+        ->post(route('impersonate.recruit', ['application_id' => $application->id]))
+        ->assertRedirect(route('home'));
+    $test->get(route('home'));
+    $test->assertAuthenticatedAs($test->secondary_user);
 }
 
 /** An open whole-account application to $corporationId, by a fresh applicant. */

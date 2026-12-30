@@ -16,7 +16,8 @@ class EndDecidedImpersonation
 
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->hasSession()) {
+        // A logout ends the impersonation together with the session.
+        if (! $request->hasSession() || $request->routeIs('logout')) {
             return $next($request);
         }
 
@@ -25,6 +26,9 @@ class EndDecidedImpersonation
         if ($applicationId === null || Application::query()->whereKey($applicationId)->where('status', 'open')->exists()) {
             return $next($request);
         }
+
+        // A background request can't show that the user has changed, so the next page ends the impersonation.
+        abort_if($request->wantsJson() && ! $request->header('X-Inertia'), 403, trans('web::recruitment.impersonation_ended'));
 
         $this->impersonateService->stop();
 

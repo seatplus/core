@@ -52,6 +52,7 @@ use Seatplus\Web\Http\Controllers\Controller;
 use Seatplus\Web\Http\Controllers\Request\ApplicationRequest;
 use Seatplus\Web\Http\Resources\AssetResource;
 use Seatplus\Web\Services\CharacterInspectionScrollProps;
+use Seatplus\Web\Services\ImpersonateService;
 use Seatplus\Web\Services\Recruitment\ApplicationGroupService;
 use Seatplus\Web\Support\Translations;
 
@@ -81,7 +82,7 @@ class ApplicationsController extends Controller
             : back()->with('warning', trans('web::recruitment.withdraw_locked'));
     }
 
-    public function getApplication(string $application_id, WatchlistArrayAction $action, CharacterInspectionScrollProps $inspectionProps, ApplicationGroupService $groupService): Response
+    public function getApplication(string $application_id, WatchlistArrayAction $action, CharacterInspectionScrollProps $inspectionProps, ApplicationGroupService $groupService, ImpersonateService $impersonateService): Response
     {
         $application = Application::query()
             ->with([
@@ -116,7 +117,7 @@ class ApplicationsController extends Controller
         return inertia('Recruitment/Review/Application', array_merge([
             'recruit' => $recruit->toArray(),
             'application' => $application,
-            'can_impersonate' => $application->status === 'open' && $applicationable instanceof User && ! $applicationable->can('superuser'),
+            'can_impersonate' => $application->status === 'open' && $applicationable instanceof User && $impersonateService->mayBeImpersonatedByRecruiters($applicationable),
             'watchlist' => $watchlist,
             'activeSidebarElement' => 'recruitment.reviews',
             'pageTranslations' => Translations::gather(['web::wallet_journal']),

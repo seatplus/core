@@ -31,6 +31,12 @@ use Seatplus\Eveapi\Models\Application;
 
 class ImpersonateService
 {
+    // With these permissions a recruiter could give their own account every permission for good.
+    public function mayBeImpersonatedByRecruiters(User $applicant): bool
+    {
+        return ! $applicant->canAny(['superuser', 'administrate access control groups']);
+    }
+
     public function impersonateUser(User $user, ?Application $application = null): void
     {
         // Nesting would overwrite the stored origin, so Stop would no longer return to the real user.
