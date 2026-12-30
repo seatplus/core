@@ -132,3 +132,31 @@ it('renders a wallet card for every character the user owns', function (string $
 
     snap($page, "character-wallet-multiple-characters-{$device}");
 })->with(['desktop', 'iphone']);
+
+it('offers to load a failed list again without losing the others', function () {
+    $character = actingAsCharacter();
+
+    WalletJournal::factory()->create([
+        'wallet_journable_id' => $character->character_id,
+        'wallet_journable_type' => CharacterInfo::class,
+    ]);
+    WalletTransaction::factory()->create([
+        'wallet_transactionable_id' => $character->character_id,
+        'wallet_transactionable_type' => CharacterInfo::class,
+    ]);
+
+    $isBroken = true;
+    WalletTransaction::retrieved(function () use (&$isBroken) {
+        throw_if($isBroken, RuntimeException::class, 'broken transaction');
+    });
+
+    $page = visit('/character/wallets');
+    $page->waitForText('This could not be loaded.');
+    $page->assertCount("#journal-body-{$character->character_id} > li", 1);
+    snap($page, 'character-wallet-failed-list');
+
+    $isBroken = false;
+    $page->click('Try again');
+    $page->assertCount("#transaction-body-{$character->character_id} > li", 1);
+    $page->assertDontSee('This could not be loaded.');
+});

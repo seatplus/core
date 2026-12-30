@@ -36,28 +36,31 @@
         </div>
       </div>
 
-      <InfiniteScroll
-        :data="scrollKey"
-        :items-element="`#${scrollBodyId}`"
-        preserve-url
-      >
-        <ul
-          :id="scrollBodyId"
-          class="relative z-0 divide-y divide-gray-200"
+      <DeferredContent :data="scrollKey">
+        <InfiniteScroll
+          :data="scrollKey"
+          :items-element="`#${scrollBodyId}`"
+          preserve-url
         >
-          <WalletTransactionRowComponent
-            v-for="(entry, index) in transactionEntries"
-            :key="entry.transaction_id"
-            :entry="entry"
-            :even="index%2"
-          />
-        </ul>
-      </InfiniteScroll>
+          <ul
+            :id="scrollBodyId"
+            class="relative z-0 divide-y divide-gray-200"
+          >
+            <WalletTransactionRowComponent
+              v-for="(entry, index) in transactionEntries"
+              :key="entry.transaction_id"
+              :entry="entry"
+              :even="index%2"
+            />
+          </ul>
+        </InfiniteScroll>
+      </DeferredContent>
     </div>
   </CardWithHeader>
 </template>
 
 <script setup>
+import DeferredContent from "@/Shared/Components/DeferredContent.vue";
 import { computed } from "vue";
 import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
 import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";

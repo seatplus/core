@@ -108,8 +108,11 @@ it('inspects a member against the watchlist of the corporation', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('watchlist.systems', [$location->locatable->system_id])
-            ->has("watchlist_contracts_{$character_id}.data", 1)
-            ->where("watchlist_contracts_{$character_id}.data.0.contract_id", $watched->contract_id)
+            ->missing("watchlist_contracts_{$character_id}")
+            ->loadDeferredProps(fn (Assert $reload) => $reload
+                ->has("watchlist_contracts_{$character_id}.data", 1)
+                ->where("watchlist_contracts_{$character_id}.data.0.contract_id", $watched->contract_id)
+            )
         );
 });
 

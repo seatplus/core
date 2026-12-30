@@ -12,15 +12,18 @@
       </div>
     </template>
     <div class="relative max-h-48 overflow-y-auto">
-      <Line
-        :data="chartData"
-        :options="chartOptions"
-      />
+      <DeferredContent :data="balanceKey">
+        <Line
+          :data="chartData"
+          :options="chartOptions"
+        />
+      </DeferredContent>
     </div>
   </CardWithHeader>
 </template>
 
 <script setup>
+import DeferredContent from "@/Shared/Components/DeferredContent.vue";
 import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
 import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
 import {Line} from 'vue-chartjs'

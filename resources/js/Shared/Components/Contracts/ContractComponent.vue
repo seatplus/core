@@ -20,32 +20,35 @@
       class="relative max-h-96 overflow-y-auto"
       scroll-region=""
     >
-      <InfiniteScroll
-        :data="scrollKey"
-        :items-element="`#${scrollBodyId}`"
-        preserve-url
-      >
-        <StickyHeaderTable
-          :header-titles="headerTitles"
-          :body-id="scrollBodyId"
+      <DeferredContent :data="scrollKey">
+        <InfiniteScroll
+          :data="scrollKey"
+          :items-element="`#${scrollBodyId}`"
+          preserve-url
         >
-          <template #default="slotProps">
-            <ContractRowComponent
-              v-for="contract in scrollEntries"
-              :key="contract.contract_id"
-              :contract="contract"
-              :columns="slotProps.columns"
-              :count-columns="slotProps.countColumns"
-              :character-id="id"
-            />
-          </template>
-        </StickyHeaderTable>
-      </InfiniteScroll>
+          <StickyHeaderTable
+            :header-titles="headerTitles"
+            :body-id="scrollBodyId"
+          >
+            <template #default="slotProps">
+              <ContractRowComponent
+                v-for="contract in scrollEntries"
+                :key="contract.contract_id"
+                :contract="contract"
+                :columns="slotProps.columns"
+                :count-columns="slotProps.countColumns"
+                :character-id="id"
+              />
+            </template>
+          </StickyHeaderTable>
+        </InfiniteScroll>
+      </DeferredContent>
     </div>
   </CardWithHeader>
 </template>
 
 <script setup>
+import DeferredContent from "@/Shared/Components/DeferredContent.vue";
 import { computed } from "vue";
 import { InfiniteScroll, usePage } from "@inertiajs/vue3";
 import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
