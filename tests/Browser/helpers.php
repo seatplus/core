@@ -681,6 +681,7 @@ function assertInspectableDetailsOpen(string $device, string $url, string $scree
     $page->waitForText('Inner Container');
     $page->script("document.querySelector('[role=dialog] button.absolute').click()");
     $page->waitForText('Hidden Treasure');
+    $page->assertScript("[...document.querySelectorAll('[role=dialog] .shadow-xl')].every((dialog) => getComputedStyle(dialog).opacity === '1')");
     snap($page, "{$screenshot}-container-{$device}");
     $page->assertNoSmoke();
 
@@ -688,6 +689,7 @@ function assertInspectableDetailsOpen(string $device, string $url, string $scree
     $page->assertScript("document.querySelector('[id^=contracts-body-] button') !== null");
     $page->script("document.querySelector('[id^=contracts-body-] button').click()");
     $page->waitForText('Contract Item');
+    $page->assertScript("getComputedStyle(document.querySelector('[role=dialog] .shadow-xl')).opacity === '1'");
     snap($page, "{$screenshot}-contract-{$device}");
     $page->assertNoSmoke();
 }
