@@ -31,7 +31,7 @@
 
 
     <div class="grid gap-6 grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      <div class="bg-white overflow-hidden shadow-sm rounded-lg col-span-2">
+      <div class="bg-white overflow-hidden shadow-sm rounded-lg sm:col-span-2">
         <div class="px-4 py-5 sm:p-6">
           <!-- Content goes here -->
           <EsiMultiselect
@@ -108,7 +108,7 @@
           </div>
         </div>
       </div>
-      <div class="col-span-3 md:col-span-2 lg:col-span-1">
+      <div class="sm:col-span-2 lg:col-span-1">
         <RadioListWithDescription
           v-model="selectedModula"
           :options="options"

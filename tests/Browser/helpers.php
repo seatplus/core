@@ -80,6 +80,19 @@ function snap($page, string $name): void
     $page->screenshot(true, $name);
 }
 
+/** Counts the rendered columns, implicit ones included, of the closest grid around $element (a JS expression). */
+function gridColumnCount($page, string $element): ?int
+{
+    return $page->script(<<<JS
+        (() => {
+            let grid = {$element};
+            while (grid && getComputedStyle(grid).display !== 'grid') grid = grid.parentElement;
+
+            return grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').length : null;
+        })()
+        JS);
+}
+
 /* -------------------------------------------------------------------- provisioning */
 
 // actingAsCharacter / giveCorporationRole historically lived in core's ROOT tests/Pest.php (the one

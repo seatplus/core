@@ -11,7 +11,7 @@
     <WalletJournalBalanceChart
       :id="id"
       :division="division"
-      class="col-span-2"
+      class="lg:col-span-2"
     />
     <WalletJournalComponent
       :id="id"

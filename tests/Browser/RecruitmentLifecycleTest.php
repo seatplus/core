@@ -294,6 +294,21 @@ it('reviews — a reviewer opens an application and sees the shared inspection t
     snap($page, "recruitment-review-detail-{$device}");
 })->with(['desktop', 'iphone']);
 
+it('reviews — the application detail stacks in one column on a phone', function () {
+    $character = actingAsCharacter();
+    makeRecruiterOfCorporation($character, 'can accept or deny applications');
+
+    openPostingWithStages($character->corporation_id, [['label' => 'Open', 'role' => null]]);
+    $application = seedApplicantAtStage($character->corporation_id, 'Jane Applicant', stage: 0);
+    cache()->flush();
+
+    $page = deviceVisit('iphone', "/recruitment/application/{$application->id}");
+    $page->waitForText('Jane Applicant');
+
+    snap($page, 'recruitment-review-columns-iphone');
+    expect(gridColumnCount($page, "document.getElementById('tabs')"))->toBe(1);
+});
+
 it('reviews — the inspection tabs render the applicant\'s data', function (string $device) {
     $character = actingAsCharacter();
     makeRecruiterOfCorporation($character, 'can accept or deny applications');

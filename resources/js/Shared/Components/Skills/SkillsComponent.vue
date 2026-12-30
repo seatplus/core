@@ -7,7 +7,7 @@
       <div>
         <SkillQueue :skill-queue="skillQueue" />
       </div>
-      <div class="col-span-2 space-y-4">
+      <div class="sm:col-span-2 space-y-4">
         <Skills :skills="skills" />
       </div>
     </div>
