@@ -228,9 +228,9 @@ const props = defineProps({
     }
 });
 
-const requested_items = computed(() => _.filter(props.contract.items, 'is_included'))
+const requested_items = computed(() => _.reject(props.contract.items, 'is_included'))
 
-const included_items = computed(() => _.filter(props.contract.items, !'is_included'))
+const included_items = computed(() => _.filter(props.contract.items, 'is_included'))
 
 function getMetricPrefix(numeric_value) {
     return prefix(numeric_value, {precision: 3, unit: 'm³'})
