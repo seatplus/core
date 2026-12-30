@@ -2,80 +2,74 @@
   <WideListElement
     v-for="asset in items"
     :key="asset.item_id"
-    :url="''"
   >
     <template #avatar>
       <span class="inline-block relative">
         <EveImage
           v-if="asset.type"
-          :tailwind_class="'h-12 w-12 rounded-full text-white shadow-solid bg-white'"
+          tailwind_class="h-12 w-12 rounded-full bg-surface-muted"
           :object="asset.type"
           :size="128"
         />
         <span
           v-else
-          class="inline-flex items-center justify-center h-12 w-12 shrink-0 mx-auto rounded-full bg-gray-500"
-        >
-          <span class="text-xl font-medium leading-none text-white">N/A</span>
-        </span>
+          class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-surface-strong text-sm font-medium text-content-secondary"
+        >N/A</span>
 
         <span
           v-if="asset.quantity > 1"
-          class="absolute bottom-0 right-0 inline-flex items-center justify-center h-3 w-3 rounded-full text-white shadow-solid bg-gray-400"
-        >
-          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium leading-4 bg-indigo-200 text-indigo-600">{{ asset.quantity }}</span>
-        </span>
+          class="absolute -bottom-1 -right-1 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium leading-4 tabular-nums text-accent-soft-content"
+        >{{ asset.quantity }}</span>
       </span>
       <EveImage
         v-if="hasOwnerPicture"
-        :tailwind_class="'-ml-1 inline-block h-12 w-12 rounded-full text-white shadow-solid'"
+        tailwind_class="ml-1 h-12 w-12 rounded-full bg-surface-muted"
         :object="ownerObject(asset)"
         :size="128"
       />
     </template>
 
     <template #upper_left>
-      {{ asset.name }}
+      <span :class="{ 'text-accent': hasContent(asset) }">{{ getName(asset) }}</span>
     </template>
 
     <template #lower_left>
-      <TagIcon
-        class="shrink-0 mr-1.5 h-5 w-5"
-        :class="hasContent(asset) ? 'text-indigo-400' : 'text-gray-400'"
-      />
-
-      <!-- Indigo type name signals the row is expandable (has contents). -->
-      <span
-        class="truncate"
-        :class="{ 'text-indigo-600': hasContent(asset) }"
-      >{{ getType(asset).name }}</span>
+      <template v-if="asset.name">
+        <TagIcon
+          class="shrink-0 mr-1.5 h-5 w-5 text-content-subtle"
+          aria-hidden="true"
+        />
+        <span class="truncate">{{ getType(asset).name }}</span>
+      </template>
     </template>
 
     <template #upper_right>
-      {{ getType(asset).group.name }} <span
-        v-if="!asset.is_singleton"
-        class="text-info"
-      >(packaged)</span>
-    </template>
-
-    <template #lower_right>
-      <ScaleIcon class="shrink-0 mr-1.5 h-5 w-5" />
-      <span v-if="asset.volume">{{ getMetricPrefix(asset.volume) }}</span>
-      <span v-else>N/A</span>
+      <div class="flex justify-between gap-4">
+        <span>
+          {{ getType(asset).group.name }} <span
+            v-if="!asset.is_singleton"
+            class="text-content-muted"
+          >(packaged)</span>
+        </span>
+        <span
+          v-if="asset.volume"
+          class="shrink-0 whitespace-nowrap text-right tabular-nums"
+        >{{ getMetricPrefix(asset.volume) }}</span>
+      </div>
     </template>
 
     <template #navigation>
-      <!-- Chevron is purely a visual affordance; the whole row is the click target via the
-           stretched-link overlay below (kept transparent when the row has no contents so the
-           layout stays aligned). -->
+      <!-- Stays in the layout without contents, so that the columns of all rows align. -->
       <ChevronRightIcon
-        class="h-5 w-5"
-        :class="hasContent(asset) ? 'text-indigo-500' : 'text-transparent'"
+        class="h-5 w-5 text-content-subtle"
+        :class="{ invisible: ! hasContent(asset) }"
+        aria-hidden="true"
       />
       <AssetContentsLink
         v-if="hasContent(asset)"
         :character-id="asset.owner_id"
         :item-id="asset.item_id"
+        :name="getName(asset)"
       />
     </template>
   </WideListElement>
@@ -89,11 +83,9 @@ import { usePage } from '@inertiajs/vue3';
 import { prefix } from 'metric-prefix'
 import {computed, defineAsyncComponent} from "vue";
 
-// Lazily resolved to break the ItemList ↔ AssetContentsLink import cycle (drilling a container
-// renders another ItemList). Async on the list-side chevron — not on the modal's ItemList — so
-// modal content still renders instantly at full size.
+// Async to break the import cycle between ItemList and AssetContentsLink.
 const AssetContentsLink = defineAsyncComponent(() => import("./AssetContentsLink.vue"));
-import {TagIcon, ScaleIcon, ChevronRightIcon} from "@heroicons/vue/20/solid";
+import {TagIcon, ChevronRightIcon} from "@heroicons/vue/20/solid";
 
 defineProps({
   items: {
@@ -130,6 +122,9 @@ const getType = function (asset) {
 
   return type
 }
+
+// Most assets have no name of their own.
+const getName = (asset) => asset.name ?? getType(asset).name
 
 const ownerObject = function (asset) {
 

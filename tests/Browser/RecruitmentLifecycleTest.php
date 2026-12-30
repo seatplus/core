@@ -205,7 +205,7 @@ it('onboarding — a refused removal shows the notice and keeps the application'
     cache()->flush();
 
     $page = deviceVisit($device, '/onboarding?step=4');
-    $page->click('span.bg-indigo-100');
+    $page->click('[data-test="open-application"]');
     $page->waitForText('Remove Application');
     $page->click('Remove Application');
 

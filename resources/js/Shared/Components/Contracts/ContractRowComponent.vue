@@ -1,38 +1,40 @@
 <template>
-  <StickyHeaderTableRow :number-columns="countColumns">
-    <!-- Issuer -->
+  <StickyHeaderTableRow
+    :number-columns="countColumns"
+    data-test="contract-row"
+    class="max-sm:py-2"
+  >
     <StickyHeaderCell
       :cell="columns[0]"
-      class="self-center truncate"
-    >
-      <IssuerComponent :contract="contract" />
-    </StickyHeaderCell>
-    <!-- Assignee -->
-    <StickyHeaderCell
-      :cell="columns[1]"
-      class="self-center truncate"
-    >
-      <AssigneeComponent :contract="contract" />
-    </StickyHeaderCell>
-    <!-- Contract type -->
-    <StickyHeaderCell
-      :cell="columns[2]"
-      class="flex flex-wrap text-sm font-medium text-gray-500 sm:self-center truncate"
+      class="max-sm:py-2 sm:py-3 sm:pr-0"
     >
       <ContractTypeComponent :contract="contract" />
     </StickyHeaderCell>
     <StickyHeaderCell
+      :cell="columns[1]"
+      class="max-sm:py-2 sm:py-3 sm:pr-0"
+    >
+      <IssuerComponent :contract="contract" />
+    </StickyHeaderCell>
+    <StickyHeaderCell
+      :cell="columns[2]"
+      class="max-sm:py-2 sm:py-3 sm:pr-0"
+    >
+      <AssigneeComponent :contract="contract" />
+    </StickyHeaderCell>
+    <StickyHeaderCell
       :cell="columns[3]"
-      class="flex flex-wrap gap-x-2 text-sm font-medium text-gray-500 sm:self-center"
+      class="max-sm:py-2 sm:py-3 sm:pr-0"
     >
       <DetailsComponent :contract="contract" />
     </StickyHeaderCell>
+    <!-- The button names itself, so the cell needs no label on phones. -->
     <StickyHeaderCell
-      :cell="columns[4]"
-      class="sm:self-center sm:place-self-end"
+      v-if="contract.items > 0"
+      :cell="{ ...columns[4], label: '' }"
+      class="max-sm:py-2 sm:py-3 sm:pl-0 sm:text-right"
     >
       <ExpandContractComponent
-        v-if="contract.items > 0"
         :character-id="characterId"
         :contract="contract"
       />

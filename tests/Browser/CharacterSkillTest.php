@@ -116,5 +116,5 @@ it('stacks the loading skeleton of the skills in one column on a phone', functio
 
     $page->assertDontSee('Skill Queue');
     $page->screenshot(true, 'character-skills-skeleton-columns-iphone');
-    expect(gridColumnCount($page, "document.querySelector('.grid .animate-pulse')"))->toBe(1);
+    expect(gridColumnCount($page, "document.querySelector('[data-test=skills-skeleton]')"))->toBe(1);
 });

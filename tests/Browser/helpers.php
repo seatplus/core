@@ -93,6 +93,61 @@ function gridColumnCount($page, string $element): ?int
         JS);
 }
 
+/**
+ * How far the document and <main> scroll sideways, because the layout clips a page that is too wide.
+ *
+ * @return list<int>
+ */
+function sidewaysOverflow($page): array
+{
+    return $page->script(<<<'JS'
+        [document.documentElement, document.querySelector('main')].map((element) => Math.max(0, element.scrollWidth - element.clientWidth))
+        JS);
+}
+
+/**
+ * The $texts that $container (a JS expression) does not show in full, also if they are missing.
+ *
+ * @param  list<string>  $texts
+ * @return list<string>
+ */
+function cutTexts($page, string $container, array $texts): array
+{
+    $texts = json_encode($texts);
+
+    return $page->script(<<<JS
+        (() => {
+            const container = {$container};
+            const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+            const nodes = [];
+            while (walker.nextNode()) nodes.push(walker.currentNode);
+
+            const boxOf = (node) => {
+                const range = document.createRange();
+                range.selectNodeContents(node);
+
+                return range.getBoundingClientRect();
+            };
+            const isCut = (node) => {
+                const text = boxOf(node);
+                for (let element = node.parentElement; element; element = element === container ? null : element.parentElement) {
+                    const box = element.getBoundingClientRect();
+                    const clips = element === container || getComputedStyle(element).overflowX !== 'visible';
+                    if (clips && (text.right > box.right + 1 || text.left < box.left - 1 || text.bottom > box.bottom + 1)) return true;
+                }
+
+                return false;
+            };
+
+            return {$texts}.filter((text) => {
+                const shown = nodes.filter((node) => node.textContent.includes(text) && boxOf(node).width > 0);
+
+                return shown.length === 0 || shown.some(isCut);
+            });
+        })()
+        JS);
+}
+
 /** A JS expression for the first button whose text is exactly $label. */
 function buttonLabelled(string $label): string
 {
@@ -736,7 +791,7 @@ function assertInspectableDetailsOpen(string $device, string $url, string $scree
     assetTextVisible($page, 'Outer Container');
     $page->script("document.querySelector('#assets-body li button').click()");
     $page->waitForText('Inner Container');
-    $page->script("document.querySelector('[role=dialog] button.absolute').click()");
+    $page->script("document.querySelector('[role=dialog] [data-test=asset-contents]').click()");
     $page->waitForText('Hidden Treasure');
     $page->assertScript("[...document.querySelectorAll('[role=dialog] .shadow-xl')].every((dialog) => getComputedStyle(dialog).opacity === '1')");
     snap($page, "{$screenshot}-container-{$device}");

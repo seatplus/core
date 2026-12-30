@@ -1,72 +1,55 @@
 <template>
+  <!-- Two lines per asset on small screens, the columns of CompactAssetListComponent on large ones. -->
   <li
-    :class="[even ? 'bg-gray-50' : 'bg-white', {'cursor-pointer': hasContent}]"
-    class="relative list-none grid grid-cols-2 sm:grid-cols-8 sm:gap-x-0 sm:gap-y-1 grid-flow-row justify-items-auto text-sm text-gray-500 focus-within:ring-2 focus-within:ring-inset focus-within:ring-indigo-500"
+    :class="[even ? 'bg-surface-muted' : 'bg-surface-raised', {'hover:bg-surface-strong/60': hasContent}]"
+    class="relative grid grid-flow-col grid-cols-[minmax(0,1fr)_auto_1.25rem] grid-rows-[auto_auto] items-center gap-x-4 px-4 py-2 text-sm text-content-muted transition-colors duration-150 ease-in-out sm:px-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)_5rem_7rem_1.25rem] lg:grid-rows-1 lg:py-1"
   >
-    <!-- Whole-row drill-in: stretched-link overlay fills the (relative) row. -->
+    <div class="flex min-w-0 items-center gap-3">
+      <div class="flex shrink-0 -space-x-1">
+        <EveImage
+          :object="type"
+          :size="256"
+          tailwind_class="h-5 w-5 rounded-full"
+        />
+        <EveImage
+          v-if="hasOwnerPicture"
+          tailwind_class="h-5 w-5 rounded-full"
+          :object="{character_id: entry.owner_id, name: 'N/A'}"
+          :size="128"
+        />
+      </div>
+      <span
+        class="min-w-0 font-medium leading-6 wrap-break-word"
+        :class="hasContent ? 'text-accent' : 'text-content'"
+      >{{ type.name }}</span>
+    </div>
+
+    <div class="min-w-0 wrap-break-word">
+      {{ group }}
+    </div>
+
+    <div class="whitespace-nowrap text-right tabular-nums text-content">
+      <span class="lg:hidden">×</span>{{ entry.quantity }}
+    </div>
+
+    <div class="whitespace-nowrap text-right tabular-nums">
+      <span v-if="entry.volume">{{ getMetricPrefix(entry.volume) }}</span>
+    </div>
+
+    <div class="row-span-2 lg:row-span-1">
+      <ChevronRightIcon
+        v-if="hasContent"
+        class="h-5 w-5 text-content-subtle"
+        aria-hidden="true"
+      />
+    </div>
+
     <AssetContentsLink
       v-if="hasContent"
       :character-id="entry.owner_id"
       :item-id="entry.item_id"
+      :name="type.name"
     />
-    <div class="px-6 sm:px-3 py-4 sm:py-1 self-center whitespace-normal sm:col-span-1">
-      <label class="block text-sm font-medium text-gray-700 sm:hidden">
-        Quantity
-      </label>
-      {{ entry.quantity }}
-    </div>
-
-    <div class="px-6 sm:px-3 py-4 sm:py-1 self-center whitespace-normal sm:col-span-3">
-      <label class="block text-sm font-medium text-gray-700 sm:hidden">
-        Type
-      </label>
-      <div class="flex items-center">
-        <div class="flex -space-x-1 relative z-0 overflow-hidden">
-          <EveImage
-            :object="type"
-            :size="256"
-            tailwind_class="relative z-10 h-5 w-5 rounded-full"
-          />
-          <EveImage
-            v-if="hasOwnerPicture"
-            :tailwind_class="'relative z-0 inline-block h-5 w-5 rounded-full text-white shadow-solid'"
-            :object="{character_id: entry.owner_id, name: 'N/A'}"
-            :size="128"
-          />
-        </div>
-        <div class="ml-4">
-          <!-- Indigo name signals the row is expandable (has contents). -->
-          <h3
-            class="text-sm leading-6 font-medium"
-            :class="hasContent ? 'text-indigo-600' : 'text-gray-900'"
-          >
-            {{ type.name }}
-          </h3>
-        </div>
-      </div>
-    </div>
-
-    <div class="px-6 sm:px-3 py-4 sm:py-1 self-center whitespace-normal sm:col-span-1">
-      <label class="block text-sm font-medium text-gray-700 sm:hidden">
-        Volume
-      </label>
-      <span v-if="entry.volume">{{ getMetricPrefix(entry.volume) }}</span>
-    </div>
-
-    <div class="px-6 sm:px-3 py-4 sm:py-1 self-center whitespace-normal sm:col-span-2">
-      <label class="block text-sm font-medium text-gray-700 sm:hidden">
-        Group
-      </label>
-      {{ group }}
-    </div>
-
-    <div class="px-6 sm:px-3 py-4 sm:py-1 self-center truncate text-right sm:col-span-1 justify-self-end">
-      <span class="sr-only">Expand</span>
-      <ChevronRightIcon
-        v-if="hasContent"
-        class="text-indigo-500 h-5 w-5 justify-self-end"
-      />
-    </div>
   </li>
 </template>
 
@@ -77,7 +60,7 @@ import EveImage from "@/Shared/EveImage.vue"
 import {computed, defineAsyncComponent} from "vue";
 import {usePage} from "@inertiajs/vue3";
 
-// Async to break the ItemList <-> AssetContentsLink import cycle (drilling renders another ItemList).
+// Async to break the import cycle between ItemList and AssetContentsLink.
 const AssetContentsLink = defineAsyncComponent(() => import("./AssetContentsLink.vue"));
 
 const props = defineProps({
@@ -115,9 +98,7 @@ const hasOwnerPicture = computed(() => usePage().props.user.data.characters.leng
 
 // Methods
 const getMetricPrefix = function (numeric_value) {
-    // An asset whose type is unresolved has no volume; metric-prefix/big.js throws
-    // "Invalid number" on null/NaN, which would crash the whole render. Guard defensively
-    // (the template also v-if's on volume).
+    // metric-prefix throws on null and NaN, which would crash the whole render.
     if (numeric_value === null || numeric_value === undefined || isNaN(numeric_value)) {
         return ''
     }

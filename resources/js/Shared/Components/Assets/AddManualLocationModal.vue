@@ -1,27 +1,11 @@
 <template>
   <ModalWithFooter v-model="open">
     <template #symbol>
-      <div class="mx-auto shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-emerald-100 sm:mx-0 sm:h-10 sm:w-10">
-        <svg
-          class="h-6 w-6 text-emerald-600"
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-          />
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-          />
-        </svg>
+      <div class="mx-auto shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-accent-soft sm:mx-0 sm:h-10 sm:w-10">
+        <MapPinIcon
+          class="h-6 w-6 text-accent-soft-icon"
+          aria-hidden="true"
+        />
       </div>
     </template>
     <template #title>
@@ -32,7 +16,7 @@
         <div>
           <label
             for="location_name"
-            class="block text-sm font-medium text-gray-700"
+            class="block text-sm font-medium text-content-secondary"
           >Structure name</label>
           <div class="mt-1 relative shadow-xs rounded-md">
             <input
@@ -40,33 +24,26 @@
               v-model="form.name"
               type="text"
               name="location_name"
-              :class="[form.errors.name ? ' focus:ring-red-500 border-red-300 text-red-900 focus:outline-hidden placeholder-red-300 focus:border-red-500' : 'focus:ring-indigo-500 focus:border-indigo-500 border-gray-300' ,'block w-full pr-10  sm:text-sm rounded-md']"
+              :class="form.errors.name ? 'border-danger-line text-danger-content focus:border-danger-solid focus:ring-danger-solid' : 'border-line-strong focus:border-focus focus:ring-focus'"
+              class="block w-full rounded-md pr-10 sm:text-sm"
+              :aria-invalid="form.errors.name ? true : undefined"
+              :aria-describedby="form.errors.name ? 'location_name-error' : undefined"
               placeholder="Structure name"
             >
             <div
               v-if="form.errors.name"
               class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none"
             >
-              <!-- Heroicon name: solid/exclamation-circle -->
-              <svg
-                class="h-5 w-5 text-red-500"
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 20 20"
-                fill="currentColor"
+              <ExclamationCircleIcon
+                class="h-5 w-5 text-danger-icon"
                 aria-hidden="true"
-              >
-                <path
-                  fill-rule="evenodd"
-                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
-                  clip-rule="evenodd"
-                />
-              </svg>
+              />
             </div>
           </div>
           <div
             v-if="form.errors.name"
-            id="ename-error"
-            class="mt-2 text-sm text-red-600"
+            id="location_name-error"
+            class="mt-2 text-sm text-danger-content"
           >
             {{ form.errors.name.find(Boolean) }}
           </div>
@@ -76,14 +53,14 @@
           v-model="form.solar_system_id"
           placeholder="Search for a solar system"
           :categories="['solar_system']"
-          label="Search"
+          label="Solar system"
           @selected="(id) => form.solar_system_id = id"
         />
 
         <div
           v-if="form.errors.solar_system_id"
           id="solar_system-error"
-          class="mt-2 text-sm text-red-600"
+          class="mt-2 text-sm text-danger-content"
         >
           {{ form.errors.solar_system_id.find(Boolean) }}
         </div>
@@ -91,29 +68,31 @@
         <div
           v-if="form.errors.location_id"
           id="location_id-error"
-          class="mt-2 text-sm text-red-600"
+          class="mt-2 text-sm text-danger-content"
         >
           {{ form.errors.location_id.find(Boolean) }}
         </div>
       </div>
     </template>
     <template #buttons>
-      <span class="flex w-full rounded-md shadow-xs sm:w-auto">
-        <button
-          :disabled="form.processing"
-          type="submit"
-          class="inline-flex justify-center w-full rounded-md border border-transparent px-4 py-2 bg-emerald-600 text-base leading-6 font-medium text-white shadow-xs hover:bg-emerald-500 focus:outline-hidden focus:border-emerald-700 focus:ring-emerald transition ease-in-out duration-150 sm:text-sm sm:leading-5"
-          @click="submit()"
-        >
-          Submit
-        </button>
-      </span>
+      <Button
+        variant="primary"
+        :is-inertia-button="false"
+        :disabled="form.processing"
+        class="w-full sm:w-auto"
+        @click="submit()"
+      >
+        Submit
+      </Button>
     </template>
   </ModalWithFooter>
 </template>
 
 <script setup>
 import { ref, watch } from "vue";
+import { ExclamationCircleIcon } from "@heroicons/vue/20/solid";
+import { MapPinIcon } from "@heroicons/vue/24/outline";
+import Button from "@/Shared/Layout/Button.vue";
 import ModalWithFooter from "@/Shared/Modals/ModalWithFooter.vue";
 import EsiAutosuggest from "@/Shared/Components/EsiAutosuggest.vue";
 import {useForm} from "@inertiajs/vue3";
@@ -163,7 +142,3 @@ function submit() {
     })
 }
 </script>
-
-<style scoped>
-
-</style>

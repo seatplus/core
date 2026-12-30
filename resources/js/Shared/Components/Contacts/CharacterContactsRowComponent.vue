@@ -1,71 +1,74 @@
 <template>
-  <StickyHeaderTableRow :number-columns="numberColumns">
-    <StickyHeaderCell
-      :cell="columns[0]"
-      class="self-center whitespace-normal"
+  <li
+    data-test="contact-row"
+    class="grid grid-cols-3 items-center gap-y-3 bg-surface-raised px-1 py-4 hover:bg-surface-muted sm:grid-cols-12 sm:px-3 sm:py-1"
+  >
+    <EntityByIdBlock
+      :id="entry.contact_id"
+      :image-size="10"
+      name-font-size="base"
+      class="col-span-3 min-w-0 px-3 sm:col-span-4"
+    />
+    <div
+      class="col-span-3 flex-wrap gap-1 px-3 sm:col-span-2 sm:flex"
+      :class="entry.labels?.length ? 'flex' : 'hidden'"
     >
-      <EntityByIdBlock
-        :id="entry.contact_id"
-        :image-size="10"
-        name-font-size="text-base"
-      />
-    </StickyHeaderCell>
-    <StickyHeaderCell
-      :cell="columns[1]"
-      class="self-center whitespace-normal"
+      <Badge
+        v-for="label in entry.labels"
+        :key="label.id"
+      >
+        {{ label.label_name }}
+      </Badge>
+    </div>
+    <div
+      v-for="{ label, value } in standings"
+      :key="label"
+      class="self-end px-3 text-right sm:col-span-2 sm:self-center"
     >
-      <div class="flex space-x-1 space-y-1 flex-wrap flex-row-reverse">
-        <span
-          v-for="label in entry.labels"
-          :key="label.id"
-          class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800"
-        >
-          {{ label.label_name }}
-        </span>
-      </div>
-    </StickyHeaderCell>
-    <StickyHeaderCell
-      :cell="columns[2]"
-      class="self-center whitespace-normal"
-    >
-      {{ entry.standing }}
-    </StickyHeaderCell>
-    <StickyHeaderCell
-      :cell="columns[3]"
-      class="self-center whitespace-normal"
-    >
-      {{ entry.corporation_standing != null ? entry.corporation_standing : 'N.A.' }}
-    </StickyHeaderCell>
-    <StickyHeaderCell
-      :cell="columns[4]"
-      class="self-center whitespace-normal"
-    >
-      {{ entry.alliance_standing != null ? entry.alliance_standing : 'N.A.' }}
-    </StickyHeaderCell>
-  </StickyHeaderTableRow>
+      <span class="block text-sm text-content-muted sm:hidden">
+        {{ label }}
+      </span>
+      <span
+        v-if="value === null"
+        class="text-content-muted"
+      >
+        <span aria-hidden="true">—</span>
+        <span class="sr-only">Not set</span>
+      </span>
+      <span
+        v-else
+        class="font-medium tabular-nums"
+        :class="standingClass(value)"
+      >
+        {{ value > 0 ? `+${value}` : value }}
+      </span>
+    </div>
+  </li>
 </template>
 
 <script setup>
+import { computed } from "vue";
+import Badge from "@/Shared/Layout/Badge.vue";
 import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
-import StickyHeaderTableRow from "@/Shared/Layout/Table/StickyHeaderTableRow.vue";
-import StickyHeaderCell from "@/Shared/Layout/Table/StickyHeaderCell.vue";
 
-defineProps({
+const props = defineProps({
     entry: {
         required: true,
         type: Object,
     },
-    columns: {
-        required: true,
-        type: Array,
-    },
-    numberColumns: {
-        required: true,
-        type: Number,
-    },
 });
+
+const standings = computed(() => [
+    { label: 'Standing', value: props.entry.standing ?? null },
+    { label: 'Corporation', value: props.entry.corporation_standing ?? null },
+    { label: 'Alliance', value: props.entry.alliance_standing ?? null },
+])
+
+function standingClass(value) {
+    if (value > 0) {
+        return 'text-success-content'
+    }
+
+    return value < 0 ? 'text-danger-content' : 'text-content-muted'
+}
 </script>
-
-<style scoped>
-
-</style>
