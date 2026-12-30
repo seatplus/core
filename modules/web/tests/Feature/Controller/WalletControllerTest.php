@@ -79,4 +79,21 @@ describe('the wallet lists', function () {
 
         Exceptions::assertReported(fn (RuntimeException $exception) => $exception->getMessage() === 'broken transaction');
     });
+
+    it('add only the next page to the rows that are shown', function (array $headers, array $mergeProps) {
+        $page = $this->actingAs($this->test_user)->get(route('character.wallets'))->inertiaPage();
+
+        $response = $this->get(route('character.wallets'), [
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => $page['version'],
+            'X-Inertia-Partial-Component' => $page['component'],
+            'X-Inertia-Partial-Data' => "journal_{$this->id}",
+            ...$headers,
+        ])->assertOk();
+
+        expect($response->json('mergeProps') ?? [])->toBe(array_map(fn (string $key) => "journal_{$this->id}.{$key}", $mergeProps));
+    })->with([
+        'first load' => [[], []],
+        'next page' => [['X-Inertia-Infinite-Scroll-Merge-Intent' => 'append'], ['data']],
+    ]);
 });

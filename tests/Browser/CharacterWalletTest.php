@@ -44,6 +44,7 @@ it('merges the next journal and transaction pages in on scroll', function (strin
     // there's no fixed-wait timing assumption.
     $assertScrollMerges = function ($page, string $bodyId) {
         $rows = "#{$bodyId} > li";
+        $page->assertScript("document.querySelectorAll('{$rows}').length > 0");
         $before = (int) $page->script("document.querySelectorAll('{$rows}').length");
         expect($before)->toBeGreaterThan(0);
 
