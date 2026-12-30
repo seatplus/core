@@ -1,11 +1,11 @@
 <template>
   <div 
     ref="entityByIdBlockComponent"
-    class="sm:flex"
+    class="flex items-center"
   >
     <div
       v-if="entity"
-      class="mb-4 shrink-0 sm:mb-0 sm:mr-4 self-center"
+      class="mr-4 shrink-0"
     >
       <EveImage
         :object="entity"
@@ -13,7 +13,10 @@
         :tailwind_class="image_class"
       />
     </div>
-    <div v-if="entity">
+    <div
+      v-if="entity"
+      class="min-w-0"
+    >
       <h3 :class="name_class">
         {{ name }}
       </h3>
@@ -108,7 +111,7 @@ const sub_text_class = computed(() => {
     switch (props.nameFontSize) {
         case 'xs':
         case 'sm':
-        case 'text-base':
+        case 'base':
             size = 'xs';
             break;
         case 'lg':

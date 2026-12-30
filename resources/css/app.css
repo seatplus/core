@@ -82,7 +82,7 @@
   --line: color-mix(in oklab, var(--color-white) 12%, transparent);
   --line-strong: var(--color-gray-500);
 
-  --accent: var(--color-indigo-400);
+  --accent: color-mix(in oklab, var(--color-indigo-400) 60%, var(--color-indigo-300));
   --accent-hover: var(--color-indigo-300);
   --accent-solid: var(--color-indigo-600);
   --accent-solid-hover: var(--color-indigo-700);

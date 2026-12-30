@@ -55,6 +55,7 @@ import { usePage } from "@inertiajs/vue3";
 import HeaderButton from "../../Layout/HeaderButton.vue";
 import SlideOver from "../../Layout/SlideOver.vue";
 import EntitySelection from "./EntitySelection.vue";
+import { selectedIdsFromUrl } from "@/composables/useSelectedIds";
 import { MagnifyingGlassIcon } from '@heroicons/vue/20/solid';
 
 const props = defineProps({
@@ -69,18 +70,7 @@ const page = usePage();
 const open = ref(false)
 const search = ref('')
 
-const has_selected = computed(() => {
-    // The picker writes the current selection into the page URL as `${type}_ids[…]`.
-    const params = new URLSearchParams(window.location.search)
-
-    for (const key of params.keys()) {
-        if (key.startsWith(`${props.type}_ids`)) {
-            return true
-        }
-    }
-
-    return false
-})
+const has_selected = computed(() => selectedIdsFromUrl(window.location.search, props.type).length > 0)
 
 const dispatchTransferObject = computed(() => page.props.dispatch_transfer_object != null ? page.props.dispatch_transfer_object : page.props.dispatchTransferObject)
 

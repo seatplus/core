@@ -36,6 +36,7 @@
 import { computed, onBeforeMount, onBeforeUnmount, ref, watch } from "vue";
 import { router, usePage, WhenVisible } from "@inertiajs/vue3";
 import SelectionEntity from "./SelectionEntity.vue";
+import { selectedIdsFromUrl } from "@/composables/useSelectedIds";
 
 const props = defineProps({
     dispatchTransferObject: {
@@ -104,17 +105,7 @@ watch(() => props.search, () => {
 })
 
 onBeforeMount(() => {
-    // The current selection is carried in the page URL. Ziggy used to serialise it as
-    // `character_ids[0]=…`; Inertia serialises `character_ids[]=…` — both share the
-    // `${type}_ids` key prefix, so collect every matching entry.
-    const params = new URLSearchParams(window.location.search)
-    const ids = []
-
-    for (const [key, value] of params.entries()) {
-        if (key.startsWith(`${props.type}_ids`)) {
-            ids.push(parseInt(value))
-        }
-    }
+    const ids = selectedIdsFromUrl(window.location.search, props.type)
 
     selected_ids.value = ids
     initial_ids.value = [...ids]

@@ -31,7 +31,7 @@
     <p
       v-if="error"
       :id="`${id}-error`"
-      class="mt-2 text-sm text-danger-icon"
+      class="mt-2 text-sm text-danger-content"
     >
       {{ error }}
     </p>

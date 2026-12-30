@@ -35,7 +35,7 @@
         >
           <div
             :class="{'sm:max-w-lg': width === 'lg', 'sm:max-w-xl': width === 'xl', 'sm:max-w-2xl': width === '2xl', 'sm:max-w-3xl': width === '3xl', 'sm:max-w-4xl': width === '4xl', 'sm:max-w-5xl': width === '5xl' }"
-            class="relative inline-block align-bottom bg-surface-overlay rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transition-all dark:ring-1 dark:ring-line sm:my-8 sm:align-middle sm:w-full sm:p-6"
+            class="relative inline-block w-full align-bottom bg-surface-overlay rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transition-all dark:ring-1 dark:ring-line sm:my-8 sm:align-middle sm:p-6"
           >
             <div class="absolute top-0 right-0 z-20 pt-4 pr-4">
               <button
