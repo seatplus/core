@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Seatplus\Auth\Models\Permissions\Affiliation;
 use Seatplus\Auth\Models\Permissions\Permission;
@@ -50,6 +51,22 @@ it('lists the user\'s own character in the update sidebar', function (string $de
 
     snap($page, "dispatch-owned-character-{$device}");
 })->with(['desktop', 'iphone']);
+
+it('dispatches an update and follows its batch until it is finished', function () {
+    $character = actingAsCharacter();
+    updateRefreshTokenWithScopes($character->refreshToken, config('eveapi.scopes.character.wallet'));
+
+    $page = visit('/character/wallets');
+    $page->click('Update');
+    $page->waitForText('job can be dispatched');
+    $page->script("document.querySelector('#destination li').click()");
+    $page->assertPresent('#destination .animate-spin');
+
+    DB::table('job_batches')->update(['pending_jobs' => 0, 'finished_at' => now()->timestamp]);
+
+    $page->assertPresent('#destination .text-emerald-400');
+    $page->assertNoSmoke();
+});
 
 it('reveals an affiliated (non-owned) character only when the affiliated section is expanded', function (string $device) {
     $character = actingAsCharacter();

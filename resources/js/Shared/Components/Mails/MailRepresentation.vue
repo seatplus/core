@@ -65,6 +65,8 @@
 
 <script setup>
 import {onBeforeMount, ref} from "vue";
+import { useHttp } from "@inertiajs/vue3";
+import { getMail } from "@/actions/Seatplus/Web/Http/Controllers/Character/MailsController";
 import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
 import Time from "@/Shared/Time.vue";
 
@@ -77,19 +79,14 @@ const props = defineProps({
 
 const messages = ref([])
 
+const http = useHttp({})
+
 const fetchMails = async () => {
-
-    // Plain same-origin fetch — no axios, no Ziggy route(). (Wayfinder would be
-    // the typed alternative, but its generated routes aren't built in CI yet — B3.)
-    const response = await fetch(`/character/mails/content/${props.mailId}`, {
-        headers: { Accept: 'application/json' },
-    })
-
-    if (! response.ok) {
-        return
+    try {
+        messages.value.push(...await http.get(getMail.url(props.mailId)))
+    } catch (error) {
+        console.error(error)
     }
-
-    messages.value.push(...await response.json())
 }
 
 onBeforeMount(() => fetchMails())

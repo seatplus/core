@@ -25,7 +25,7 @@
 import { computed, onMounted, ref } from "vue";
 import LeftAligned from "@/Shared/Layout/DataDisplay/LeftAligned.vue";
 import EntityBlock from "@/Shared/Layout/Eve/EntityBlock.vue";
-import { resolveEntity } from "@/Functions/resolveEntity";
+import { useResolveEntity } from "@/Functions/useResolveEntity";
 
 const props = defineProps({
     characterId: {
@@ -33,6 +33,8 @@ const props = defineProps({
         required: true
     }
 });
+
+const resolveEntity = useResolveEntity();
 
 const name = ref('New character');
 

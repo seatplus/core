@@ -56,8 +56,7 @@ import EveImage from "@/Shared/EveImage.vue"
 import Time from "@/Shared/Time.vue";
 import { PlayIcon, ArrowPathIcon, CheckCircleIcon, XCircleIcon} from "@heroicons/vue/24/outline"
 import { computed, onBeforeMount, onUnmounted, ref, watch } from "vue";
-import { usePage } from "@inertiajs/vue3";
-import { getJson, post } from "@/Functions/http";
+import { useHttp, usePage } from "@inertiajs/vue3";
 import { getBatchStatus, dispatch } from "@/actions/Seatplus/Web/Http/Controllers/Queue/DispatchJobController";
 
 const props = defineProps({
@@ -67,6 +66,9 @@ const props = defineProps({
     }
 });
 
+const statusRequest = useHttp({});
+const dispatchRequest = useHttp({});
+
 const status = ref(_.get(props.entry, 'batch.state'))
 const batch_id = ref(_.get(props.entry, 'batch.batch_id'))
 const updateStatus = ref()
@@ -74,7 +76,7 @@ const dispatch_transfer_object = computed(() => usePage().props.dispatchTransfer
 const time = computed(() => _.get(props.entry, 'batch.time'))
 
 async function getStatus() {
-    const result = await getJson(getBatchStatus.url(batch_id.value))
+    const result = await statusRequest.get(getBatchStatus.url(batch_id.value))
     status.value = result.state
 }
 
@@ -97,13 +99,18 @@ onUnmounted(() => {
 
 const dispatchJob = async () => {
     try {
-        const response = await post(dispatch.url(), {
+        const batchId = await dispatchRequest.transform(() => ({
             character_id: props.entry.character_id,
             corporation_id: props.entry.corporation_id,
             dispatch_transfer_object: dispatch_transfer_object.value,
-        })
+        })).post(dispatch.url())
 
-        batch_id.value = (await response.text()).trim()
+        // A validation error resolves without a response.
+        if (! batchId) {
+            return
+        }
+
+        batch_id.value = batchId
         status.value = 'pending'
         getStatus()
     } catch (error) {

@@ -121,7 +121,7 @@ All security and permission logic lives here. When behaviour is unclear, `module
 
 - Limit queries to what the user may see with `GetAffiliatedIds` (`constrainToAffiliated()`, …). It composes subqueries; don't load the ids into PHP.
 - Inject `EsiClient` into services; never resolve it from the container (guarded by `EsiClientInjectionTest`).
-- Import URLs from Wayfinder (`@/actions/…`, `@/routes/…`). The files are generated and gitignored. Ziggy and axios are gone; use `resources/js/Functions/http.js` for the few JSON endpoints.
+- Import URLs from Wayfinder (`@/actions/…`, `@/routes/…`). The files are generated and gitignored. Ziggy and axios are gone; use `useHttp` for the few JSON endpoints, and never call it inside `watchEffect`, which would track its state.
 - Long lists use `<InfiniteScroll>` with `Inertia::scroll(fn () => …->paginate(pageName: …))`, one prop and `pageName` per entity.
 - Deferred props need a loading state. Lists that a page renders once per character or corporation load after it: `DeferredScrollProp` in PHP, `DeferredContent.vue` around the list.
 - `app.js` sets the default layout only when `layout === undefined`. A page opts out with `layout: null`.
