@@ -1,10 +1,10 @@
 <template>
   <RadioGroup
     v-model="theme"
-    class="flex rounded-md bg-sidebar-active p-0.5"
+    class="flex rounded-md bg-surface p-1"
   >
     <RadioGroupLabel class="sr-only">
-      Theme
+      Appearance
     </RadioGroupLabel>
     <RadioGroupOption
       v-for="option in options"
@@ -12,18 +12,15 @@
       v-slot="{ checked }"
       :value="option.value"
       :data-test="`theme-${option.value}`"
-      class="flex-1 cursor-pointer rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-400"
+      class="flex-1 cursor-pointer rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
     >
-      <span
-        :class="[checked ? 'bg-gray-500 text-white' : 'text-gray-300 hover:text-white', 'flex items-center justify-center rounded-sm py-1.5']"
-        :title="option.label"
-      >
+      <span :class="[checked ? 'bg-surface-overlay text-content shadow-xs' : 'text-content-muted hover:text-content', 'flex items-center justify-center gap-2 rounded-sm py-1.5 text-sm font-medium']">
         <component
           :is="option.icon"
           class="h-5 w-5"
           aria-hidden="true"
         />
-        <span class="sr-only">{{ option.label }}</span>
+        {{ option.label }}
       </span>
     </RadioGroupOption>
   </RadioGroup>

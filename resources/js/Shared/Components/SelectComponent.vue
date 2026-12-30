@@ -6,12 +6,12 @@
   >
     <ListboxLabel
       v-if="listLabel"
-      class="block text-sm font-medium text-gray-700"
+      class="block text-sm font-medium text-content-secondary"
     >
       {{ listLabel }}
     </ListboxLabel>
     <div class="mt-1 relative">
-      <ListboxButton class="relative w-full bg-white border border-gray-300 rounded-md shadow-xs pl-3 pr-10 py-2 text-left cursor-default focus:outline-hidden focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+      <ListboxButton class="relative w-full bg-surface-raised border border-line-strong rounded-md shadow-xs pl-3 pr-10 py-2 text-left cursor-default focus:outline-hidden focus:ring-1 focus:ring-focus focus:border-focus sm:text-sm">
         <span class="flex items-center">
           <EveImage
             :object="selectedOption"
@@ -21,7 +21,7 @@
         </span>
         <span class="ml-3 absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none">
           <ChevronUpDownIcon
-            class="h-5 w-5 text-gray-400"
+            class="h-5 w-5 text-content-subtle"
             aria-hidden="true"
           />
         </span>
@@ -32,7 +32,7 @@
         leave-from-class="opacity-100"
         leave-to-class="opacity-0"
       >
-        <ListboxOptions class="absolute z-10 mt-1 w-full bg-white shadow-lg max-h-56 rounded-md py-1 text-base ring-1 ring-black/5 overflow-auto focus:outline-hidden sm:text-sm">
+        <ListboxOptions class="absolute z-10 mt-1 w-full bg-surface-overlay shadow-lg max-h-56 rounded-md py-1 text-base ring-1 ring-black/5 dark:ring-white/10 overflow-auto focus:outline-hidden sm:text-sm">
           <ListboxOption
             v-for="option in options"
             :key="option.id"
@@ -40,7 +40,7 @@
             as="template"
             :value="option"
           >
-            <li :class="[active ? 'text-white bg-indigo-600' : 'text-gray-900', 'cursor-default select-none relative py-2 pl-3 pr-9']">
+            <li :class="[active ? 'text-white bg-accent-solid' : 'text-content', 'cursor-default select-none relative py-2 pl-3 pr-9']">
               <div class="flex items-center">
                 <EveImage
                   :object="option"
@@ -53,7 +53,7 @@
 
               <span
                 v-if="isSelected"
-                :class="[active ? 'text-white' : 'text-indigo-600', 'absolute inset-y-0 right-0 flex items-center pr-4']"
+                :class="[active ? 'text-white' : 'text-accent', 'absolute inset-y-0 right-0 flex items-center pr-4']"
               >
                 <CheckIcon
                   class="h-5 w-5"

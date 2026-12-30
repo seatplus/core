@@ -90,8 +90,7 @@
                 </div>
               </nav>
             </div>
-            <div class="shrink-0 space-y-4 bg-sidebar-raised p-4">
-              <ThemeSwitcher />
+            <div class="shrink-0 flex bg-sidebar-raised p-4">
               <Link
                 :href="userSettingsUri"
                 class="shrink-0 group block"
@@ -194,8 +193,7 @@
             </nav>
           </div>
           <!-- User Menu          -->
-          <div class="shrink-0 space-y-4 bg-sidebar-raised p-4">
-            <ThemeSwitcher />
+          <div class="shrink-0 flex bg-sidebar-raised p-4">
             <Link
               :href="userSettingsUri"
               class="shrink-0 w-full group block"
@@ -289,7 +287,6 @@ import {
 } from '@headlessui/vue'
 import {usePage, Link } from "@inertiajs/vue3";
 import ImpersonatingBanner from "./ImpersonatingBanner.vue";
-import ThemeSwitcher from "./ThemeSwitcher.vue";
 import EveImage from "@/Shared/EveImage.vue"
 import Toasts from "@/Shared/Toasts/Toasts.vue";
 
