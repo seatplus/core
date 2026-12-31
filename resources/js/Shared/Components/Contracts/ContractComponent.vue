@@ -14,7 +14,7 @@
 
     <!-- scroll-region keeps the position of this container when the next page merges in. -->
     <div
-      class="relative max-h-96 overflow-y-auto"
+      class="@container relative max-h-96 overflow-y-auto"
       scroll-region=""
     >
       <DeferredContent :data="scrollKey">
@@ -30,6 +30,7 @@
         >
           <StickyHeaderTable
             :header-titles="headerTitles"
+            :grid-class="gridClass"
             :body-id="scrollBodyId"
           >
             <template #default="slotProps">
@@ -38,7 +39,7 @@
                 :key="contract.contract_id"
                 :contract="contract"
                 :columns="slotProps.columns"
-                :count-columns="slotProps.countColumns"
+                :grid-class="gridClass"
                 :character-id="id"
               />
             </template>
@@ -81,12 +82,15 @@ const props = defineProps({
 const page = usePage();
 
 const headerTitles = computed(() => [
-    {title: trans('Contract'), columnSpan: 4, singleRowElement: true},
-    {title: trans('Issuer'), columnSpan: 2, singleRowElement: true},
-    {title: trans('Assignee'), columnSpan: 2, singleRowElement: true},
-    {title: trans('Amounts'), columnSpan: 3, singleRowElement: true},
-    {title: trans('Content'), columnSpan: 1, singleRowElement: true, srOnly: true},
+    {title: trans('Contract'), singleRowElement: true},
+    {title: trans('Issuer'), singleRowElement: true},
+    {title: trans('Assignee'), singleRowElement: true},
+    {title: trans('Amounts'), singleRowElement: true},
+    {title: trans('Content'), singleRowElement: true, srOnly: true},
 ])
+
+// The names of the parties need more width than the wrapping texts of the contract.
+const gridClass = '@3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1.15fr)_14rem_4.5rem]'
 
 const scrollBodyId = computed(() => `contracts-body-${props.id}`)
 

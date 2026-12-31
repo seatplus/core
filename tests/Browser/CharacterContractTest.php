@@ -274,3 +274,22 @@ it('keeps the button of a contract in the same row as its amounts', function () 
         })()
         JS))->toBe(['sharesTheRow' => true, 'isBesideTheAmounts' => true, 'isInsideTheRow' => true]);
 });
+
+it('keeps the parties of a contract readable in the table', function (int $width) {
+    $character = actingAsCharacter();
+    $character->forceFill(['name' => 'Sylvara Dunmorrow'])->save();
+    $character->corporation->forceFill(['name' => 'Helix Meridian Logistics'])->save();
+    $character->alliance->forceFill(['name' => 'Meridian Accord'])->save();
+    makeCharacterContracts($character, 1, ['type' => 'courier', 'price' => 1_284_650_300, 'collateral' => 1_284_650_300]);
+    $parties = "[...document.querySelectorAll('[data-test=contract-party]')]";
+
+    $page = visit('/character/contracts')->resize($width, 900);
+    waitUntil($page, "{$parties}.filter((party) => party.innerText.includes('Sylvara Dunmorrow') && party.innerText.includes('Meridian Accord')).length === 2");
+
+    $lines = '((element) => Math.round(element.clientHeight / parseFloat(getComputedStyle(element).lineHeight)))';
+    expect($page->script("{$parties}.map((party) => {$lines}(party.querySelector('h3')))"))->toBe([1, 1])
+        ->and(max($page->script("{$parties}.map((party) => {$lines}(party.querySelector('h3 + p')))")))->toBeLessThanOrEqual(2)
+        ->and($page->script("(({ columns }) => columns.every(([header, cell]) => header === 0 || Math.abs(header - cell) <= 1))({ columns: [...document.querySelector('[data-test=contract-row]').children].map((cell, index) => [document.querySelector('[id^=contracts-body]').previousElementSibling.children[index].getBoundingClientRect().left, cell.getBoundingClientRect().left]) })"))->toBeTrue()
+        ->and(sidewaysOverflow($page))->toBe([0, 0]);
+    snap($page, "character-contracts-parties-{$width}");
+})->with([768, 1024, 1280, 1728]);
