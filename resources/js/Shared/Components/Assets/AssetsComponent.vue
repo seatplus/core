@@ -5,6 +5,8 @@
         :data="scrollKey"
         items-element="#assets-body"
         :buffer="750"
+        :params="nextPageOptions"
+        :manual="loading"
         preserve-url
       >
         <div
@@ -101,7 +103,7 @@
 
 <script setup>
 import DeferredContent from "@/Shared/Components/DeferredContent.vue";
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import { InfiniteScroll, usePage } from "@inertiajs/vue3";
 import LocationComponent from "./LocationComponent.vue";
 
@@ -126,7 +128,7 @@ const props = defineProps({
         default: false,
         type: Boolean
     },
-    // The applied asset filter, forwarded to each location's lazy per-location fetch.
+    // The applied asset filter, for the next page and each location's lazy per-location fetch.
     filter: {
         required: false,
         type: Object,
@@ -140,6 +142,18 @@ const props = defineProps({
 });
 
 const page = usePage();
+
+let runningNextPage = null
+
+// The URL does not carry the filter, so the next page has to send it.
+const nextPageOptions = computed(() => ({
+    data: props.filter,
+    onCancelToken: (token) => { runningNextPage = token },
+    onFinish: () => { runningNextPage = null },
+}))
+
+// A page of the old filter would otherwise be added to the new results.
+watch(() => props.filter, () => runningNextPage?.cancel())
 
 const locations = computed(() => page.props[props.scrollKey]?.data ?? [])
 </script>
