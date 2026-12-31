@@ -37,6 +37,7 @@ it('renders the server-settings navigation from a shared prop', function (string
     // Every configured tab rendered from the shared prop — no fetch required.
     $page->assertScript("document.body.innerHTML.includes('User List') && document.body.innerHTML.includes('SSO Setting') && document.body.innerHTML.includes('Schedules')");
 
+    $page->assertScript("[...document.querySelectorAll('nav[aria-label=Settings] a')].map((link) => link.querySelectorAll('svg path').length > 0).join()", 'true,true,true');
     $page->assertSee('Seatplus '.SeatplusVersion::current());
 
     snap($page, "settings-navigation-{$device}");

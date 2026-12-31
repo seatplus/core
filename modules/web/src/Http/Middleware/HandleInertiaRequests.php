@@ -101,7 +101,7 @@ class HandleInertiaRequests extends Middleware
                 'logo' => asset(config('web.images.logo')),
                 'icon' => asset(config('web.images.icon')),
             ],
-            // Server-settings navigation tabs. Static config (name/logo/route per tab), so it is
+            // Server-settings navigation tabs. Static config (name/icon/route per tab), so it is
             // shared eagerly as page chrome rather than fetched post-mount by Settings.vue — which
             // removes an axios + Ziggy round-trip and the flash of empty tabs.
             // Each entry's target URL is resolved server-side so the settings tabs need no Ziggy route().

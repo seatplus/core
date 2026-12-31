@@ -68,26 +68,11 @@
             </span>
           </span>
 
-          <template v-if="stepIdx !== steps.length - 1">
-            <div
-              class="absolute top-0 right-0 h-full w-5"
-              aria-hidden="true"
-            >
-              <svg
-                class="size-full text-line-strong"
-                viewBox="0 0 22 80"
-                fill="none"
-                preserveAspectRatio="none"
-              >
-                <path
-                  d="M0 -2L20 40L0 82"
-                  vector-effect="non-scaling-stroke"
-                  stroke="currentcolor"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </div>
-          </template>
+          <ChevronRightIcon
+            v-if="stepIdx !== steps.length - 1"
+            class="absolute top-1/2 -right-2.5 size-5 -translate-y-1/2 text-content-subtle"
+            aria-hidden="true"
+          />
         </li>
       </ol>
     </nav>
@@ -96,7 +81,7 @@
 
 <script setup>
 import { computed } from "vue";
-import { CheckIcon } from "@heroicons/vue/24/solid";
+import { CheckIcon, ChevronRightIcon } from "@heroicons/vue/20/solid";
 
 const props = defineProps({
     // [{ key, label }]

@@ -46,16 +46,13 @@
             :class="navTab === activeTab ? 'border-accent-solid text-accent' : 'border-transparent text-content-muted hover:border-line-strong hover:text-content-secondary'"
             :aria-current="navTab === activeTab ? 'page' : undefined"
           >
-            <!-- eslint-disable vue/no-v-html -- server-provided nav icon SVG markup -->
-            <svg
+            <component
+              :is="OutlineHeroicons[navTab.icon]"
+              v-if="OutlineHeroicons[navTab.icon]"
               class="h-5 w-5"
               :class="{ 'text-content-subtle group-hover:text-content-muted': navTab !== activeTab }"
-              fill="currentColor"
-              viewBox="0 0 20 20"
               aria-hidden="true"
-              v-html="navTab.logo"
             />
-            <!-- eslint-enable vue/no-v-html -->
             {{ navTab.name }}
           </Link>
         </nav>
@@ -74,6 +71,7 @@
 <script setup>
 import { computed } from "vue";
 import { Link, router, usePage } from '@inertiajs/vue3'
+import * as OutlineHeroicons from "@heroicons/vue/24/outline"
 import Commands from "@/Pages/Configuration/Commands.vue"
 import PageHeader from "@/Shared/Layout/PageHeader.vue"
 import Card from "@/Shared/Layout/Cards/Card.vue";
