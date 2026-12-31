@@ -36,14 +36,9 @@
             label="Corporation"
             :show-label="false"
             placeholder="Search any corporation"
+            :error="openForm.errors.corporation_id"
             @selected-object="selection => openForm.corporation = selection"
           />
-          <div
-            v-if="openForm.errors.corporation_id"
-            class="mt-2 text-sm text-danger-content"
-          >
-            {{ firstError(openForm.errors.corporation_id) }}
-          </div>
         </div>
       </div>
 
@@ -117,7 +112,6 @@ import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import HeaderButton from "@/Shared/Layout/HeaderButton.vue";
 import EsiAutosuggest from "@/Shared/Components/EsiAutosuggest.vue";
 import ManagePostingCard from "./ManagePostingCard.vue";
-import { firstError } from "@/Functions/firstError";
 
 const props = defineProps({
   postings: {

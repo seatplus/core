@@ -30,10 +30,7 @@
             class="py-6 text-center"
             role="status"
           >
-            <ArrowPathIcon
-              class="mx-auto h-8 w-8 animate-spin text-content-subtle"
-              aria-hidden="true"
-            />
+            <LoadingSpinner class="mx-auto h-8 w-8 text-content-subtle" />
             <span class="mt-2 block text-sm font-medium text-content-muted">
               loading more locations…
             </span>
@@ -55,10 +52,7 @@
         class="inline-flex items-center gap-x-2 rounded-full bg-surface-overlay px-4 py-2 shadow-lg ring-1 ring-line"
         role="status"
       >
-        <ArrowPathIcon
-          class="h-5 w-5 animate-spin text-content-subtle"
-          aria-hidden="true"
-        />
+        <LoadingSpinner class="h-5 w-5 text-content-subtle" />
         <span class="text-sm font-medium text-content-muted">updating…</span>
       </div>
     </div>
@@ -66,7 +60,7 @@
 </template>
 
 <script setup>
-import { ArrowPathIcon } from "@heroicons/vue/24/outline";
+import LoadingSpinner from "@/Shared/Layout/LoadingSpinner.vue";
 import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import DeferredContent from "@/Shared/Components/DeferredContent.vue";
 import { computed, watch } from "vue";

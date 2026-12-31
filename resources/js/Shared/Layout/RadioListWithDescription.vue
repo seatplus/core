@@ -13,7 +13,7 @@
       >
         <div :class="[settingIdx === 0 ? 'rounded-tl-md rounded-tr-md' : '', settingIdx === options.length - 1 ? 'rounded-bl-md rounded-br-md' : '', checked ? 'bg-accent-soft border-accent-soft-hover z-10' : 'border-line', 'relative border p-4 flex cursor-pointer focus-visible:z-20 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus']">
           <span
-            :class="[checked ? 'bg-accent-solid border-transparent' : 'bg-surface-raised border-line-strong', 'h-4 w-4 mt-0.5 rounded-full border flex items-center justify-center shrink-0']"
+            :class="[checked ? 'bg-accent-solid border-transparent' : 'bg-surface-raised border-content-muted', 'h-4 w-4 mt-0.5 rounded-full border flex items-center justify-center shrink-0']"
             aria-hidden="true"
           >
             <span

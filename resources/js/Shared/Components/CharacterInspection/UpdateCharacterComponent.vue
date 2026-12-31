@@ -10,10 +10,7 @@
           class="inline-flex items-center gap-1"
         >
           updating
-          <ArrowPathIcon
-            class="h-4 w-4 animate-spin text-content-muted"
-            aria-hidden="true"
-          />
+          <LoadingSpinner class="h-4 w-4 text-content-muted" />
         </div>
         <div
           v-else
@@ -45,7 +42,7 @@
 </template>
 
 <script setup>
-import { ArrowPathIcon } from "@heroicons/vue/24/outline";
+import LoadingSpinner from "@/Shared/Layout/LoadingSpinner.vue";
 import LeftAlignedData from "@/Shared/Layout/DataDisplay/LeftAlignedData.vue";
 import Button from "@/Shared/Layout/Button.vue";
 import { computed, onBeforeUnmount, ref } from "vue";

@@ -1,8 +1,5 @@
 <template>
-  <Button
-    :variant="secondary ? 'secondary' : 'primary'"
-    :is-inertia-button="false"
-  >
+  <Button :variant="secondary ? 'secondary' : 'primary'">
     <slot />
   </Button>
 </template>
