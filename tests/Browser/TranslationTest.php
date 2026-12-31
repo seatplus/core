@@ -27,11 +27,11 @@ it('shows German texts and times right after the switch', function (string $devi
     $character->update(['birthday' => now()->subYears(3)->subDay()]);
 
     $page = deviceVisit($device, route('user.settings', absolute: false));
-    $page->assertSee('Language')->assertScript(JSON_TEXTS.'.Language === undefined');
+    $page->assertSee('Language')->assertScript(JSON_TEXTS.'.Language === undefined')->assertScript('document.documentElement.lang', 'en');
     $page->select('select[aria-label="Language"]', 'de');
 
     $page->waitForText('Sprache');
-    $page->assertScript(JSON_TEXTS.'.Language', 'Sprache');
+    $page->assertScript(JSON_TEXTS.'.Language', 'Sprache')->assertScript('document.documentElement.lang', 'de');
     snap($page, "i18n-settings-de-{$device}");
 
     // A click keeps the app running, so the times have to follow without a page load.
@@ -43,7 +43,7 @@ it('shows German texts and times right after the switch', function (string $devi
     $page->navigate(route('user.settings', absolute: false))->assertSee('Sprache');
     $page->select('select[aria-label="Sprache"]', 'en');
     $page->waitForText('Language');
-    $page->assertDontSee('Sprache')->assertNoSmoke();
+    $page->assertDontSee('Sprache')->assertScript('document.documentElement.lang', 'en')->assertNoSmoke();
 })->with(['desktop', 'iphone']);
 
 it('switches the language of a guest', function () {
@@ -51,7 +51,7 @@ it('switches the language of a guest', function () {
     $page->select('select[aria-label="Language"]', 'de');
 
     $page->waitForText('Willkommen, bitte melde dich');
-    $page->assertPresent('select[aria-label="Sprache"]')->assertNoSmoke();
+    $page->assertPresent('select[aria-label="Sprache"]')->assertScript('document.documentElement.lang', 'de')->assertNoSmoke();
 });
 
 it('keeps the texts on pages with partial reloads or without a layout', function (string $url, string $loaded) {

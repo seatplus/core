@@ -6,6 +6,7 @@ import { createInertiaApp } from '@inertiajs/vue3'
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import pluginPages from 'virtual:seatplus-plugin-pages';
 import { pagePath } from '@/Functions/pagePath';
+import { useDocumentLanguage } from '@/composables/useDocumentLanguage';
 import { useTheme } from '@/composables/useTheme';
 import SingleColumnLayout from "@/Shared/SidebarLayout/SingleColumnLayout.vue";
 
@@ -26,6 +27,7 @@ createInertiaApp({
     setup({ el, App, props, plugin }) {
         // Without this only the settings page would follow a change of the system theme.
         useTheme();
+        useDocumentLanguage();
 
         return createApp({ render: () => h(App, props) })
             .use(plugin)

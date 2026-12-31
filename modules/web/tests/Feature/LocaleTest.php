@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Route;
@@ -204,6 +205,50 @@ test('the error page has the JSON texts', function () {
         ->assertInertia(fn (Assert $page) => $page->component('Error')->where('jsonTranslations.Language', 'Sprache'));
 });
 
+test('the impersonation messages speak the language of the page they appear on', function (string $origin, string $target, string $started, string $stopped) {
+    assignPermissionToTestUser(['superuser']);
+    $this->test_user->update(['locale' => $origin]);
+    $user = Event::fakeFor(fn () => User::factory()->create(['locale' => $target]));
+    $name = $user->mainCharacter->name;
+
+    $this->actingAs($this->test_user)
+        ->post(route('impersonate.start', $user->id))
+        ->assertSessionHas('success', "{$started} {$name}");
+
+    $this->post(route('impersonate.stop'))->assertSessionHas('success', $stopped);
+    $this->assertAuthenticatedAs($this->test_user);
+})->with([
+    'German to English' => ['de', 'en', 'Impersonating', 'Du bist wieder du selbst'],
+    'English to German' => ['en', 'de', 'Angemeldet als', 'Impersonation stopped'],
+]);
+
+test('the message for an impersonated applicant speaks the language of the applicant', function () {
+    assignPermissionToTestUser(['superuser']);
+    $this->test_user->update(['locale' => 'de']);
+    $applicant = Event::fakeFor(fn () => User::factory()->create(['locale' => 'en']));
+    $application = $applicant->application()->create(['corporation_id' => $this->test_character->corporation_id]);
+
+    $this->actingAs($this->test_user)
+        ->post(route('impersonate.recruit', ['application_id' => $application->id]))
+        ->assertSessionHas('success', "Impersonating {$applicant->mainCharacter->name}");
+});
+
+test('an unresolved id is called unknown in the language of the user', function (array $entity, string $name) {
+    $this->test_user->update(['locale' => 'de']);
+    cache(['entityById:98000123' => ['id' => 98000123, ...$entity]]);
+
+    $this->actingAs($this->test_user)
+        ->get(route('resolve.id', 98000123))
+        ->assertOk()
+        ->assertExactJson(['id' => 98000123, ...$entity, 'name' => $name]);
+    expect(cache('entityById:98000123')['name'])->toBe($entity['name']);
+})->with([
+    'unresolved' => [['name' => 'Unknown'], 'Unbekannt'],
+    'character of that name' => [['name' => 'Unknown', 'character_id' => 98000123], 'Unknown'],
+    'corporation of that name' => [['name' => 'Unknown', 'corporation_id' => 98000123], 'Unknown'],
+    'alliance of that name' => [['name' => 'Unknown', 'alliance_id' => 98000123], 'Unknown'],
+]);
+
 test('the error page of an unknown URL follows the language', function (Closure $request) {
     $request->call($this)->get('/no-such-page')
         ->assertNotFound()
@@ -239,6 +284,10 @@ test('the error page of an unknown URL opens while the database is down', functi
         config(['database.default' => $connection]);
     }
 });
+
+test('the first response names its language', function (string $url) {
+    $this->withHeader('Accept-Language', 'de')->get($url)->assertSee('<html lang="de">', false);
+})->with(['/login', '/no-such-page']);
 
 test('the error page of a deleted record follows the language', function () {
     Route::middleware('web')->get('/users/{user}', fn (User $user) => $user->id);

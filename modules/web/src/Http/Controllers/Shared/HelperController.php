@@ -29,6 +29,7 @@ namespace Seatplus\Web\Http\Controllers\Shared;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -52,10 +53,15 @@ class HelperController extends Controller
     public function getEntityFromId(EsiClient $esi, int $id): array|JsonResponse
     {
         try {
-            return new GetEntityFromId($id)->execute($esi);
+            $entity = new GetEntityFromId($id)->execute($esi);
         } catch (EsiClientException $exception) {
             return $this->esiFailureResponse($exception, $id);
         }
+
+        // The cache is shared by all languages, and only an unresolved id has no key for its type.
+        $isUnresolved = $entity['name'] === 'Unknown' && ! Arr::hasAny($entity, ['character_id', 'corporation_id', 'alliance_id']);
+
+        return $isUnresolved ? [...$entity, 'name' => __('Unknown')] : $entity;
     }
 
     public function token(): int
