@@ -23,17 +23,17 @@
           :aria-controls="openScopeWarning ? detailsId : undefined"
           @click="flipScopeWarning"
         >
-          {{ openScopeWarning ? 'Hide details' : 'Show details' }}
+          {{ trans(openScopeWarning ? 'Hide details' : 'Show details') }}
         </button>
         <Button
           v-if="affectedCharacters.length === 1"
           external
           :href="stepUpUrl(affectedCharacters[0])"
-          :aria-label="`Fix permissions of ${affectedCharacters[0].name}`"
+          :aria-label="trans('Fix permissions of :name', { name: affectedCharacters[0].name })"
           button-size="small"
           class="shrink-0"
         >
-          Fix
+          {{ trans('Fix') }}
         </Button>
       </div>
     </div>
@@ -72,11 +72,11 @@
           v-if="affectedCharacters.length > 1"
           external
           :href="stepUpUrl(character)"
-          :aria-label="`Fix permissions of ${character.name}`"
+          :aria-label="trans('Fix permissions of :name', { name: character.name })"
           button-size="small"
           class="shrink-0"
         >
-          Fix
+          {{ trans('Fix') }}
         </Button>
       </li>
     </ul>
@@ -91,6 +91,9 @@ import EveImage from "@/Shared/EveImage.vue";
 import Button from "@/Shared/Layout/Button.vue";
 import StepUpController from "@/actions/Seatplus/Auth/Http/Controllers/Auth/StepUpController";
 import { useGlobalState } from "@/Functions/useGlobalState";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans, trans_choice } = useTranslations();
 
 const props = defineProps({
     dispatchTransferObject: {
@@ -113,9 +116,10 @@ const affectedCharacters = computed(() => {
     })).filter((character) => character.missing_scopes.length > 0)
 })
 
-const summary = computed(() => affectedCharacters.value.length === 1
-    ? '1 character is missing permissions'
-    : `${affectedCharacters.value.length} characters are missing permissions`)
+const summary = computed(() => trans_choice(
+    ':count character is missing permissions|:count characters are missing permissions',
+    affectedCharacters.value.length,
+))
 
 // The callback validates `redirect` and returns the user to it.
 const stepUpUrl = (character) => StepUpController.url(character.character_id, {

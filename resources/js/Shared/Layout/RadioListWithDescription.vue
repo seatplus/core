@@ -1,7 +1,7 @@
 <template>
   <RadioGroup v-model="selected">
     <RadioGroupLabel class="sr-only">
-      {{ title }}
+      {{ title || trans('Options') }}
     </RadioGroupLabel>
     <div class="bg-surface-raised rounded-md -space-y-px">
       <RadioGroupOption
@@ -45,6 +45,9 @@
 import {ref, watch} from 'vue'
 import { RadioGroup, RadioGroupDescription, RadioGroupLabel, RadioGroupOption } from '@headlessui/vue'
 import {findIndex} from "lodash";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 const props = defineProps({
   options: {
@@ -53,7 +56,7 @@ const props = defineProps({
   },
   title: {
     type: String,
-    default: 'Options'
+    default: ''
   },
   modelValue: {
     type: Number,

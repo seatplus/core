@@ -15,8 +15,8 @@
                 />
               </span>
               <p class="ml-3 font-medium text-solid-content truncate">
-                <span class="md:hidden">Impersonating {{ name }}</span>
-                <span class="hidden md:inline">You experience everything exactly as if you were {{ name }}. </span>
+                <span class="md:hidden">{{ trans('Impersonating :name', { name }) }}</span>
+                <span class="hidden md:inline">{{ trans('You experience everything exactly as if you were :name.', { name }) }}</span>
               </p>
             </div>
             <div class="shrink-0">
@@ -26,10 +26,10 @@
                 method="post"
                 as="button"
                 type="button"
-                aria-label="Stop impersonation"
+                :aria-label="trans('Stop impersonation')"
                 class="flex w-full cursor-pointer items-center justify-center px-4 py-2 border border-transparent text-sm leading-5 font-medium rounded-md shadow-xs text-content-secondary bg-surface-raised hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid-content transition-colors ease-in-out duration-150"
               >
-                Stop
+                {{ trans('Stop') }}
               </Link>
             </div>
           </div>
@@ -44,10 +44,13 @@ import { computed } from "vue";
 import { Link, usePage } from '@inertiajs/vue3';
 import { UserCircleIcon } from "@heroicons/vue/24/outline";
 import StopImpersonateController from "@/actions/Seatplus/Web/Http/Controllers/Shared/StopImpersonateController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 const page = usePage();
 
-const name = computed(() => page.props.user.data.mainCharacter?.name ?? 'Unknown')
+const name = computed(() => page.props.user.data.mainCharacter?.name ?? trans('Unknown'))
 
 const stopUrl = computed(() => StopImpersonateController.url())
 </script>

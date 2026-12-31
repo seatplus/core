@@ -1,7 +1,7 @@
 <template>
   <RequiredScopesWarning :dispatch-transfer-object="dispatchTransferObject" />
 
-  <PageHeader :page-title="pageTitle">
+  <PageHeader :page-title="trans('Corporation Wallets')">
     <template #primary>
       <DispatchUpdateButton />
     </template>
@@ -26,6 +26,9 @@ import PageHeader from "@/Shared/Layout/PageHeader.vue";
 import DispatchUpdateButton from "@/Shared/Components/SlideOver/DispatchUpdateButton.vue";
 import WalletComponent from "@/Shared/Components/Wallet/WalletComponent.vue";
 import EntitySelectionButton from "@/Shared/Components/SlideOver/EntitySelectionButton.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 defineProps({
     corporationDivisions: {
@@ -37,6 +40,4 @@ defineProps({
         type: Object
     }
 });
-
-const pageTitle = 'Corporation Wallets'
 </script>

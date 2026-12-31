@@ -30,7 +30,7 @@
         class="w-full sm:w-auto"
         @click="open = false"
       >
-        Cancel
+        {{ trans('Cancel') }}
       </Button>
     </div>
   </Modal>
@@ -43,6 +43,9 @@ import { ExclamationTriangleIcon } from "@heroicons/vue/24/outline";
 import Button from "@/Shared/Layout/Button.vue";
 import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import Modal from "./Modal.vue"
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 const props = defineProps({
     modelValue: {

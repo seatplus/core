@@ -2,9 +2,9 @@
   <div class="space-y-2">
     <SectionHeading
       :level="3"
-      description="Below you find all characters you have added to this seatplus instance"
+      :description="trans('Below you find all characters you have added to this seatplus instance')"
     >
-      Characters
+      {{ trans('Characters') }}
     </SectionHeading>
     <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
       <li
@@ -21,7 +21,7 @@
             :class="rowClass"
           >
             <dt class="text-sm text-content-muted">
-              Balance
+              {{ trans('Balance') }}
             </dt>
             <dd class="font-semibold tabular-nums text-content">
               ISK {{ formatNumber(character.balance.balance) }}
@@ -32,7 +32,7 @@
             :class="rowClass"
           >
             <dt class="text-sm text-content-muted">
-              {{ character.batch_update.finished_at ? 'Last update' : 'Update started' }}
+              {{ trans(character.batch_update.finished_at ? 'Last update' : 'Update started') }}
             </dt>
             <dd class="text-sm text-content-secondary">
               <Time :timestamp="character.batch_update.finished_at ?? character.batch_update.started_at" />
@@ -40,7 +40,7 @@
           </div>
           <div :class="rowClass">
             <dt class="text-sm text-content-muted">
-              Created
+              {{ trans('Created') }}
             </dt>
             <dd class="text-sm text-content-secondary">
               <Time :timestamp="character.birthday" />
@@ -63,7 +63,7 @@
             class="h-5 w-5"
             aria-hidden="true"
           />
-          Add characters
+          {{ trans('Add characters') }}
         </a>
       </li>
     </ul>
@@ -80,6 +80,9 @@ import Time from "@/Shared/Time.vue";
 import { useLocaleFormat } from "@/composables/useLocaleFormat";
 import PendingCharacter from "./PendingCharacter.vue";
 import RedirectSSOController from "@/actions/Seatplus/Auth/Http/Controllers/Auth/RedirectSSOController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 const { formatNumber } = useLocaleFormat()
 

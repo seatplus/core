@@ -40,7 +40,7 @@ class CheckTranslationKeys extends Command
         }
 
         $fallbackKeys = $this->keysFor("{$langPath}/{$fallback}");
-        $texts = $this->textsWithoutGroup($fallback);
+        $texts = array_values(array_unique([...$this->textsWithoutGroup($fallback), ...$this->sidebarTexts()]));
         $hasGaps = false;
 
         foreach (Locales::available() as $locale) {
@@ -92,6 +92,19 @@ class CheckTranslationKeys extends Command
             $texts,
             fn (string $text): bool => ! $this->isGroupKey($text) || ! Lang::has($text, $fallback, false),
         ));
+    }
+
+    /**
+     * The sidebar translates its names on every page, so no call contains them literally.
+     *
+     * @return list<string>
+     */
+    private function sidebarTexts(): array
+    {
+        /** @var array<string, list<array{name: string}>> $categories */
+        $categories = require dirname(__DIR__, 3).'/config/package.sidebar.php';
+
+        return [...array_map(ucfirst(...), array_keys($categories)), ...array_column(Arr::collapse($categories), 'name')];
     }
 
     private function isGroupKey(string $text): bool

@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-3">
-    <PageHeader :page-title="pageTitle" />
+    <PageHeader :page-title="trans('Home')" />
 
     <Characters
       :characters="characters"
@@ -15,6 +15,9 @@ import { computed, watch } from "vue";
 import { usePoll } from "@inertiajs/vue3";
 import PageHeader from "@/Shared/Layout/PageHeader.vue"
 import Characters from "./Characters.vue"
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 const props = defineProps({
     characters: {
@@ -27,8 +30,6 @@ const props = defineProps({
         default: () => []
     },
 });
-
-const pageTitle = 'Home'
 
 const { start, stop } = usePoll(3000, { only: ['characters', 'pending_character_ids'] }, { autoStart: false });
 

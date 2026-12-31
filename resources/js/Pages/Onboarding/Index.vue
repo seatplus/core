@@ -1,6 +1,6 @@
 <template>
   <div class="flex min-h-screen flex-col justify-center bg-surface px-4 py-12 sm:px-6 lg:px-8">
-    <AppHead app-title="Onboarding" />
+    <AppHead :app-title="trans('Onboarding')" />
     <Toasts class="z-40" />
     <main class="mx-auto w-full max-w-6xl">
       <div class="mb-8 flex justify-center sm:mb-12">
@@ -25,7 +25,7 @@
           class="w-full sm:w-auto"
           :href="nextUrl"
         >
-          Next
+          {{ trans('Next') }}
         </Button>
       </Introduction>
       <OnboardingEnlistment
@@ -38,7 +38,7 @@
           class="w-full sm:w-auto"
           :href="nextUrl"
         >
-          Next
+          {{ trans('Next') }}
         </Button>
       </OnboardingEnlistment>
       <AddCharacters
@@ -53,7 +53,7 @@
           :method="character_enlistments.length > 0 ? 'get' : 'post'"
           :href="nextUrl"
         >
-          {{ character_enlistments.length > 0 ? 'Next' : 'Finish' }}
+          {{ trans(character_enlistments.length > 0 ? 'Next' : 'Finish') }}
         </Button>
       </AddCharacters>
       <OnboardingEnlistment
@@ -67,7 +67,7 @@
           :href="nextUrl"
           method="post"
         >
-          Finish
+          {{ trans('Finish') }}
         </Button>
       </OnboardingEnlistment>
     </main>
@@ -89,6 +89,9 @@ import Introduction from "@/Pages/Onboarding/Introduction.vue";
 import AddCharacters from "@/Pages/Onboarding/AddCharacters.vue";
 import Toasts from "@/Shared/Toasts/Toasts.vue";
 import { index as onboardingIndex } from "@/actions/Seatplus/Web/Http/Controllers/Onboarding/OnboardingController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 const props = defineProps({
     enlistments: {
