@@ -424,3 +424,19 @@ test('lists a corporation only if a character has one of the required roles', fu
     'another role' => [['Trader'], 0],
     'no roles loaded yet' => [null, 0],
 ]);
+
+test('the reasons for a refused update are German', function () {
+    Bus::fake();
+    $this->test_user->update(['locale' => 'de']);
+    $requestUpdate = fn () => $this->actingAs($this->test_user)->post(route('dispatch.job'), [
+        'character_id' => $this->test_character->character_id,
+        'dispatch_transfer_object' => $this->dispatch_transfer_object,
+    ]);
+
+    $requestUpdate()->assertOk();
+    $requestUpdate()->assertSessionHas('error', 'Der Job ist bereits eingereiht.');
+
+    cache()->forget("{$this->dispatch_transfer_object['manual_job']}:{$this->test_character->character_id}");
+    $this->test_character->refreshToken->delete();
+    $requestUpdate()->assertSessionHas('error', 'Für diese Anfrage gibt es kein Token mit den nötigen Scopes.');
+});
