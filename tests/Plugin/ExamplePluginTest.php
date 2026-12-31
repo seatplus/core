@@ -34,6 +34,19 @@ it('renders the plugin page from the production build', function () {
         ->assertScript("getComputedStyle(document.querySelector('.p-\\\\[37px\\\\]')).padding", '37px');
 });
 
+it('shows the texts of the plugin in the language of the user', function () {
+    actingAsPluginUser();
+
+    $page = visit('/example-plugin');
+    $page->waitForText('2 fleets');
+    auth()->user()->update(['locale' => 'de']);
+
+    $page->navigate('/example-plugin')
+        ->assertSee('Hallo vom Plugin')
+        ->assertSee('2 Flotten')
+        ->assertNoJavaScriptErrors();
+});
+
 it('does not resolve a page outside the pages of the plugin', function (string $name, string $error) {
     Route::middleware('web')->get('/bad-page', fn () => Inertia::render($name, ['greeting' => 'Hello from the plugin']));
     actingAsPluginUser();
