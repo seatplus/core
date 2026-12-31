@@ -67,12 +67,10 @@
       loading more…
     </div>
 
-    <teleport to="#destination">
-      <AddManualLocationModal
-        v-model="openModal"
-        :location_id="location.location_id"
-      />
-    </teleport>
+    <AddManualLocationModal
+      v-model="openModal"
+      :location_id="location.location_id"
+    />
   </Card>
 </template>
 

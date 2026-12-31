@@ -83,25 +83,23 @@
       :available-permissions="availablePermissions"
     />
 
-    <teleport to="#destination">
-      <ModalWithFooter v-model="confirmDelete">
-        <template #title>
+    <ModalWithFooter v-model="confirmDelete">
+      <template #title>
+        {{ trans('web::access_control.actions.delete') }}
+      </template>
+      <template #description>
+        {{ trans('web::access_control.delete_confirm', { name: role.name }) }}
+      </template>
+      <template #buttons>
+        <Button
+          variant="danger"
+          class="w-full sm:w-auto"
+          @click="destroy"
+        >
           {{ trans('web::access_control.actions.delete') }}
-        </template>
-        <template #description>
-          {{ trans('web::access_control.delete_confirm', { name: role.name }) }}
-        </template>
-        <template #buttons>
-          <Button
-            variant="danger"
-            class="w-full sm:w-auto"
-            @click="destroy"
-          >
-            {{ trans('web::access_control.actions.delete') }}
-          </Button>
-        </template>
-      </ModalWithFooter>
-    </teleport>
+        </Button>
+      </template>
+    </ModalWithFooter>
   </div>
 </template>
 

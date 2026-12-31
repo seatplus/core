@@ -11,43 +11,42 @@
   >
     <span class="sr-only">Open contents of {{ name }}</span>
   </component>
-  <teleport to="#destination">
-    <WithDismissButtonModal
-      v-model="openModal"
-      width="4xl"
+  <WithDismissButtonModal
+    v-model="openModal"
+    width="4xl"
+  >
+    <DialogTitle
+      :as="SectionHeading"
+      :level="3"
     >
-      <DialogTitle
-        as="h3"
-        class="text-lg leading-6 font-medium text-content"
-      >
-        Contents
-      </DialogTitle>
+      Contents
+    </DialogTitle>
 
-      <ItemList
-        v-if="contents.length"
-        :items="contents"
-        :compact="false"
-        class="mt-4"
-      />
-      <p
-        v-else
-        class="mt-4 text-sm text-content-muted"
-      >
-        Loading…
-      </p>
-    </WithDismissButtonModal>
-  </teleport>
+    <ItemList
+      v-if="contents.length"
+      :items="contents"
+      :compact="false"
+      class="mt-4"
+    />
+    <p
+      v-else
+      class="mt-4 text-sm text-content-muted"
+    >
+      Loading…
+    </p>
+  </WithDismissButtonModal>
 </template>
 
 <script setup>
 import { inject, ref } from "vue";
 import { DialogTitle } from "@headlessui/vue";
 import WithDismissButtonModal from "@/Shared/Modals/WithDismissButtonModal.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import ItemList from "./ItemList.vue";
 import { useHttp } from "@inertiajs/vue3";
 import { item as itemAction } from "@/actions/Seatplus/Web/Http/Controllers/Character/AssetsController";
 
-// Renders <a> + <teleport> (two roots), so it can't auto-inherit fallthrough attrs.
+// Renders the link and its dialog (two roots), so it can't auto-inherit fallthrough attrs.
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps({

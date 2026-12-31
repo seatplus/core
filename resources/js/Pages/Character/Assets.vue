@@ -61,40 +61,38 @@
       />
     </div>
 
-    <teleport
+    <SlideOver
       v-if="! isWide"
-      to="#destination"
+      v-model:open="filtersOpen"
     >
-      <SlideOver v-model:open="filtersOpen">
-        <template #title>
-          Filters
-        </template>
-        <AssetFilterFields
-          v-model:search="search"
-          v-model:regions="regions"
-          v-model:systems="systems"
-          v-model:compact="switchValue"
-          :options="filterOptions"
-          class="px-6"
-        />
-        <div class="sticky -bottom-6 -mb-6 mt-auto grid grid-cols-[auto_1fr] gap-3 border-t border-line bg-surface-overlay px-6 pt-4 pb-6">
-          <!-- Not disabled, because that would drop the focus after the click. -->
-          <Button
-            :aria-disabled="! hasFilterInput"
-            class="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-            @click="clearFilters"
-          >
-            Clear all
-          </Button>
-          <Button
-            variant="primary"
-            @click="filtersOpen = false"
-          >
-            Show results
-          </Button>
-        </div>
-      </SlideOver>
-    </teleport>
+      <template #title>
+        Filters
+      </template>
+      <AssetFilterFields
+        v-model:search="search"
+        v-model:regions="regions"
+        v-model:systems="systems"
+        v-model:compact="switchValue"
+        :options="filterOptions"
+        class="px-6"
+      />
+      <div class="sticky -bottom-6 -mb-6 mt-auto grid grid-cols-[auto_1fr] gap-3 border-t border-line bg-surface-overlay px-6 pt-4 pb-6">
+        <!-- Not disabled, because that would drop the focus after the click. -->
+        <Button
+          :aria-disabled="! hasFilterInput"
+          class="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+          @click="clearFilters"
+        >
+          Clear all
+        </Button>
+        <Button
+          variant="primary"
+          @click="filtersOpen = false"
+        >
+          Show results
+        </Button>
+      </div>
+    </SlideOver>
   </div>
 </template>
 

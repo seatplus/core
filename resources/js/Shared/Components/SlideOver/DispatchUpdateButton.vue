@@ -2,14 +2,12 @@
   <HeaderButton @click="open = true">
     Update
   </HeaderButton>
-  <teleport to="#destination">
-    <SlideOver v-model:open="open">
-      <template #title>
-        Dispatch Update Job
-      </template>
-      <DispatchUpdate />
-    </SlideOver>
-  </teleport>
+  <SlideOver v-model:open="open">
+    <template #title>
+      Dispatch Update Job
+    </template>
+    <DispatchUpdate />
+  </SlideOver>
 </template>
 
 <script setup>

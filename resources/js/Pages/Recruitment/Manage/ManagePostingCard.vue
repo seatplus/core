@@ -232,28 +232,26 @@
       </Button>
     </div>
 
-    <teleport to="#destination">
-      <ModalWithFooter v-model="confirmScopeClearing">
-        <template #title>
-          Remove the SSO requirement of {{ posting.corporation.name }}?
-        </template>
-        <template #description>
-          Saving with nothing selected deletes the corporation's SSO requirement outright: the
-          corporation leaves Observation and member compliance, no scope is asked of its applicants or
-          members any more, and the configured level ({{ scopeTypeLabel }}) is lost — adding scopes
-          back later starts again from the default level.
-        </template>
-        <template #buttons>
-          <Button
-            variant="danger"
-            class="w-full sm:w-auto"
-            @click="submit"
-          >
-            Remove and save
-          </Button>
-        </template>
-      </ModalWithFooter>
-    </teleport>
+    <ModalWithFooter v-model="confirmScopeClearing">
+      <template #title>
+        Remove the SSO requirement of {{ posting.corporation.name }}?
+      </template>
+      <template #description>
+        Saving with nothing selected deletes the corporation's SSO requirement outright: the
+        corporation leaves Observation and member compliance, no scope is asked of its applicants or
+        members any more, and the configured level ({{ scopeTypeLabel }}) is lost — adding scopes
+        back later starts again from the default level.
+      </template>
+      <template #buttons>
+        <Button
+          variant="danger"
+          class="w-full sm:w-auto"
+          @click="submit"
+        >
+          Remove and save
+        </Button>
+      </template>
+    </ModalWithFooter>
   </Card>
 </template>
 

@@ -12,24 +12,22 @@
     />
     <span class="sm:sr-only">Open contract</span>
   </Button>
-  <teleport to="#destination">
-    <WithDismissButtonModal
-      v-model="openModal"
-      width="5xl"
+  <WithDismissButtonModal
+    v-model="openModal"
+    width="5xl"
+  >
+    <DialogTitle
+      :as="SectionHeading"
+      :level="3"
     >
-      <DialogTitle
-        as="h3"
-        class="text-lg leading-6 font-medium text-content"
-      >
-        Contract Details
-      </DialogTitle>
-      <ContractDetailsComponent
-        v-if="contractDetails"
-        :contract="contractDetails"
-        class="mt-4"
-      />
-    </WithDismissButtonModal>
-  </teleport>
+      Contract Details
+    </DialogTitle>
+    <ContractDetailsComponent
+      v-if="contractDetails"
+      :contract="contractDetails"
+      class="mt-4"
+    />
+  </WithDismissButtonModal>
 </template>
 <script setup>
 import Button from "@/Shared/Layout/Button.vue";
@@ -37,6 +35,7 @@ import {ArrowsPointingOutIcon} from "@heroicons/vue/20/solid";
 import {inject, ref} from "vue";
 import WithDismissButtonModal from "@/Shared/Modals/WithDismissButtonModal.vue";
 import {DialogTitle} from "@headlessui/vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import ContractDetailsComponent from "./ContractDetailsComponent.vue";
 import { useHttp } from "@inertiajs/vue3";
 import { getContractDetails } from "@/actions/Seatplus/Web/Http/Controllers/Character/ContractsController";

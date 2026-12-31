@@ -161,7 +161,7 @@ it('opens the contents modal close to the bottom edge of a phone', function () {
     $page->click("a[href*='/item/{$capital->item_id}']");
     $page->waitForText($freighter->name);
 
-    $page->assertScript("Math.round(window.innerHeight - document.querySelector('[role=dialog] h3').parentElement.getBoundingClientRect().bottom)", 16);
+    $page->assertScript("Math.round(window.innerHeight - document.querySelector('[role=dialog] .shadow-xl').getBoundingClientRect().bottom)", 16);
 });
 
 it('surfaces asset safety as its own location', function (string $device) {

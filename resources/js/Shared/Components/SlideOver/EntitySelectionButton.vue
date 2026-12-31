@@ -14,31 +14,29 @@
       <span class="sr-only">A selection is active</span>
     </span>
   </span>
-  <teleport to="#destination">
-    <SlideOver v-model:open="open">
-      <template #title>
-        Select {{ type }}
-      </template>
-      <div class="relative overflow-y-auto">
-        <div class="z-10 sticky top-0 bg-surface-overlay px-6 pt-1 pb-3">
-          <TextField
-            v-model="search"
-            type="search"
-            name="search"
-            :icon="MagnifyingGlassIcon"
-            :placeholder="`${type} name`"
-            :label="`Search by ${type} name`"
-            hide-label
-          />
-        </div>
-        <EntitySelection
-          :dispatch-transfer-object="dispatchTransferObject"
-          :type="type"
-          :search="search"
+  <SlideOver v-model:open="open">
+    <template #title>
+      Select {{ type }}
+    </template>
+    <div class="relative overflow-y-auto">
+      <div class="z-10 sticky top-0 bg-surface-overlay px-6 pt-1 pb-3">
+        <TextField
+          v-model="search"
+          type="search"
+          name="search"
+          :icon="MagnifyingGlassIcon"
+          :placeholder="`${type} name`"
+          :label="`Search by ${type} name`"
+          hide-label
         />
       </div>
-    </SlideOver>
-  </teleport>
+      <EntitySelection
+        :dispatch-transfer-object="dispatchTransferObject"
+        :type="type"
+        :search="search"
+      />
+    </div>
+  </SlideOver>
 </template>
 
 <script setup>
