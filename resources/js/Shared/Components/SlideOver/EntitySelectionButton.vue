@@ -22,7 +22,6 @@
       <div class="relative overflow-y-auto">
         <div class="z-10 sticky top-0 bg-surface-overlay px-6 pt-1 pb-3">
           <TextField
-            id="search"
             v-model="search"
             type="search"
             name="search"

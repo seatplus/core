@@ -329,3 +329,15 @@ it('shows a stored selection as pressed', function () {
 
     waitUntil($page, '('.slideOverEntryButton($character->name).")?.getAttribute('aria-pressed') === 'true'", 3000);
 });
+
+it('gives the search of the entity picker an id of its own', function () {
+    actingAsCharacter();
+
+    $page = visit('/character/assets');
+    $page->waitForText('Character Assets');
+    $page->click('Select Character');
+    waitUntil($page, "!! document.querySelector('[data-test=slide-over] input[type=search]')", 3000);
+
+    $page->assertPresent('main #search');
+    expect(duplicateIds($page))->toBe([]);
+});
