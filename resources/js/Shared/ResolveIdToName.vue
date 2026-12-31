@@ -21,7 +21,7 @@ const props = defineProps({
     tailwindClass: {
         type: String,
         required: false,
-        default: 'text-sm whitespace-nowrap text-gray-500'
+        default: 'text-sm whitespace-nowrap text-content-muted'
     }
 });
 
@@ -64,7 +64,3 @@ onUnmounted(() => {
     observer.disconnect()
 })
 </script>
-
-<style scoped>
-
-</style>

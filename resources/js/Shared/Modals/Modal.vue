@@ -1,6 +1,5 @@
 <template>
   <div>
-    <!--Background overlay, show/hide based on modal state.-->
     <transition
       enter-active-class="ease-out duration-300"
       enter-from-class="opacity-0"
@@ -10,25 +9,16 @@
       leave-to-class="opacity-0"
     >
       <div
-        v-if="open"
+        v-if="modelValue"
         class="fixed bottom-0 z-10 inset-x-0 px-4 pb-4 sm:inset-0 sm:flex sm:items-center sm:justify-center"
       >
-        <!--
-          -z-10 keeps the backdrop below the panel. The panel used to rely on the `transform`
-          utility for its stacking context, but Tailwind v4 dropped the standalone `transform`
-          class, so the panel became a non-positioned in-flow box and this fixed-position backdrop
-          painted on top of it. Pushing the backdrop to a negative z-index (within this modal's own
-          z-10 stacking context) restores backdrop-behind-panel without depending on the panel's
-          own classes.
-        -->
+        <!-- The negative z-index keeps the backdrop below the panel, which has no stacking context of its own. -->
         <div class="fixed inset-0 transition-opacity -z-10">
           <div
-            class="absolute inset-0 bg-gray-500 opacity-75"
-            @click="toggle"
+            class="absolute inset-0 bg-scrim/75"
+            @click="close"
           />
         </div>
-
-        <!--Modal panel, show/hide based on modal state.-->
         <transition
           enter-active-class="ease-out duration-300"
           enter-from-class="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
@@ -37,7 +27,26 @@
           leave-from-class="opacity-100 translate-y-0 sm:scale-100"
           leave-to-class="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
         >
-          <slot />
+          <div
+            v-if="modelValue"
+            class="bg-surface-overlay rounded-lg overflow-hidden shadow-xl transition-all dark:ring-1 dark:ring-line sm:max-w-lg sm:w-full"
+          >
+            <FocusTrap
+              :initial-focus="panel"
+              :features="trapFeatures"
+            >
+              <div
+                ref="panel"
+                role="dialog"
+                aria-modal="true"
+                :aria-labelledby="labelledby"
+                tabindex="-1"
+                class="outline-none"
+              >
+                <slot />
+              </div>
+            </FocusTrap>
+          </div>
         </transition>
       </div>
     </transition>
@@ -45,32 +54,27 @@
 </template>
 
 <script setup>
-import { ref, watch } from "vue";
+import { ref } from "vue";
+import { FocusTrap } from "@headlessui/vue";
+import { trapFeatures, useDialog } from "@/composables/useDialog";
 
 const props = defineProps({
     modelValue: {
         type: Boolean,
         default: false
+    },
+    // The id of the element with the title.
+    labelledby: {
+        type: String,
+        required: true
     }
 });
 
 const emit = defineEmits(['update:modelValue']);
 
-const open = ref(props.modelValue)
+const panel = ref(null)
 
-watch(() => props.modelValue, (newVal) => {
-    open.value = newVal
-})
+const close = () => emit('update:modelValue', false)
 
-watch(open, (newVal) => {
-    emit('update:modelValue', newVal)
-})
-
-function toggle() {
-    open.value = !open.value
-}
+useDialog(() => props.modelValue, close)
 </script>
-
-<style scoped>
-
-</style>

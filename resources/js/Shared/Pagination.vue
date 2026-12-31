@@ -1,139 +1,88 @@
 <template>
-  <div class="flex items-center justify-between ">
-    <!--removed: bg-white px-4 py-3 border-t border-gray-200  -->
-    <div class="flex-1 flex justify-between sm:hidden">
-      <Link
-        :href="buildHref(collection.meta.current_page - 1)"
-        class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm leading-5 font-medium rounded-md bg-white focus:outline-hidden focus:ring-blue focus:border-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150"
-        :class="{'text-gray-700 hover:text-gray-500' : !prevDisabled, 'text-gray-400 pointer-events-none' : prevDisabled}"
+  <nav
+    class="flex items-center justify-between"
+    aria-label="Pagination"
+  >
+    <div class="flex-1 flex justify-between gap-3 sm:hidden">
+      <component
+        :is="link.disabled ? 'span' : Link"
+        v-for="link in [previousLink, nextLink]"
+        :key="link.label"
+        v-bind="stepAttributes(link)"
+        class="inline-flex items-center px-4 py-2 border border-line-strong text-sm leading-5 font-medium rounded-md bg-surface-raised transition-colors ease-in-out duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        :class="stepClass(link.disabled)"
       >
-        Previous
-      </Link>
-      <Link
-        :href="buildHref(collection.meta.current_page + 1)"
-        class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm leading-5 font-medium rounded-md bg-white focus:outline-hidden focus:ring-blue focus:border-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150"
-        :class="{'text-gray-700 hover:text-gray-500' : !nextDisabled, 'text-gray-400 pointer-events-none' : nextDisabled}"
-      >
-        Next
-      </Link>
+        {{ link.text }}
+      </component>
     </div>
     <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-      <div>
-        <p class="text-sm leading-5 text-gray-700">
+      <p class="text-sm leading-5 text-content-muted tabular-nums">
+        <template v-if="collection.meta.total">
           Showing
-          <span class="font-medium">{{ collection.meta.from }}</span>
+          <span class="font-medium text-content">{{ collection.meta.from }}</span>
           to
-          <span class="font-medium">{{ collection.meta.to }}</span>
+          <span class="font-medium text-content">{{ collection.meta.to }}</span>
           of
-          <span class="font-medium">{{ collection.meta.total }}</span>
-          results
-        </p>
-      </div>
-      <div>
-        <span class="relative z-0 inline-flex shadow-xs">
-          <Link
-            :href="buildHref(1)"
-            class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm leading-5 font-medium focus:z-10 focus:outline-hidden focus:border-blue-300 focus:ring-blue active:bg-gray-100 active:text-gray-500 transition ease-in-out duration-150"
-            :class="{ 'text-gray-500 hover:text-gray-400': !prevDisabled, 'text-gray-400 pointer-events-none': prevDisabled }"
-          >
-            <svg
-              class="h-5 w-5"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-            >
-              <path
-                fill-rule="evenodd"
-                d="M13.707 5.293a1 1 0 010 1.414L10.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z"
-                clip-rule="evenodd"
-              />
-              <path
-                fill-rule="evenodd"
-                d="M7 5a1 1 0 011 1v8a1 1 0 11-2 0V6a1 1 0 011-1z"
-                clip-rule="evenodd"
-              />
-            </svg>
-          </Link>
+          <span class="font-medium text-content">{{ collection.meta.total }}</span>
+          {{ collection.meta.total === 1 ? 'result' : 'results' }}
+        </template>
+        <template v-else>
+          No results
+        </template>
+      </p>
+      <div class="inline-flex rounded-md shadow-xs">
+        <component
+          :is="link.disabled ? 'span' : Link"
+          v-for="link in [firstLink, previousLink]"
+          :key="link.label"
+          v-bind="stepAttributes(link)"
+          :aria-label="link.label"
+          class="relative inline-flex items-center px-2 py-2 border border-line-strong bg-surface-raised first:rounded-l-md not-first:-ml-px transition-colors ease-in-out duration-150 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          :class="stepClass(link.disabled)"
+        >
+          <component
+            :is="link.icon"
+            class="h-5 w-5"
+            aria-hidden="true"
+          />
+        </component>
 
-          <Link
-            :href="buildHref(collection.meta.current_page - 1)"
-            class="-ml-px relative inline-flex items-center px-2 py-2 border border-gray-300 bg-white text-sm leading-5 font-medium focus:z-10 focus:outline-hidden focus:border-blue-300 focus:ring-blue active:bg-gray-100 active:text-gray-500 transition ease-in-out duration-150"
-            :class="{ 'text-gray-500 hover:text-gray-400': !prevDisabled, 'text-gray-400 pointer-events-none': prevDisabled }"
-          >
-            <svg
-              class="h-5 w-5"
-              fill="currentColor"
-              viewBox="0 0 20 20"
-            >
-              <path
-                fill-rule="evenodd"
-                d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z"
-                clip-rule="evenodd"
-              />
-            </svg>
-          </Link>
+        <Link
+          v-for="page in pages"
+          :key="page"
+          :href="buildHref(page)"
+          :aria-label="`Page ${page}`"
+          :aria-current="page === currentPage ? 'page' : undefined"
+          class="hidden md:inline-flex -ml-px relative items-center px-4 py-2 border border-line-strong text-sm leading-5 font-medium tabular-nums transition-colors ease-in-out duration-150 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          :class="page === currentPage ? 'bg-accent-soft text-accent-soft-content' : 'bg-surface-raised text-content-secondary hover:bg-surface-muted'"
+        >
+          {{ page }}
+        </Link>
 
-          <span
-            v-for="page in pages"
-            :key="page"
-          >
-            <Link
-              :href="buildHref(page)"
-              class="hidden md:inline-flex -ml-px relative items-center px-4 py-2 border border-gray-300 text-sm leading-5 font-medium focus:z-10 focus:outline-hidden focus:border-indigo-300 focus:ring-indigo active:bg-indigo-200 active:text-gray-700 transition ease-in-out duration-150 hover:bg-indigo-50"
-              :class="{ 'bg-indigo-100 text-indigo-700': tinted && page === currentPage, 'bg-white text-gray-700': page !== currentPage }"
-            >
-              {{ page }}
-            </Link>
-          </span>
-
-          <Link
-            :href="buildHref(collection.meta.current_page + 1)"
-            class="-ml-px relative inline-flex items-center px-2 py-2 rounded-r-md sm:rounded-none border border-gray-300 bg-white text-sm leading-5 font-medium focus:z-10 focus:outline-hidden focus:border-blue-300 focus:ring-blue active:bg-gray-100 active:text-gray-500 transition ease-in-out duration-150"
-            :class="{ 'text-gray-500 hover:text-gray-400': !nextDisabled, 'text-gray-400 pointer-events-none': nextDisabled}"
-          >
-            <svg
-              class="h-5 w-5"
-              fill="currentColor"
-              viewBox="0 0 20 20"
-            >
-              <path
-                fill-rule="evenodd"
-                d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-                clip-rule="evenodd"
-              />
-            </svg>
-          </Link>
-
-          <Link
-            :href="buildHref(collection.meta.last_page)"
-            class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm leading-5 font-medium focus:z-10 focus:outline-hidden focus:border-blue-300 focus:ring-blue active:bg-gray-100 active:text-gray-500 transition ease-in-out duration-150"
-            :class="{ 'text-gray-500 hover:text-gray-400': !nextDisabled, 'text-gray-400 pointer-events-none': nextDisabled }"
-          >
-            <svg
-              class="h-5 w-5"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-            >
-              <path
-                fill-rule="evenodd"
-                d="M6.293 5.293a1 1 0 000 1.414L9.586 10l-3.293 3.293a1 1 0 001.414 1.414l4-4a1 1 0 000-1.414l-4-4a1 1 0 00-1.414 0z"
-                clip-rule="evenodd"
-              />
-              <path
-                fill-rule="evenodd"
-                d="M13 5a1 1 0 00-1 1v8a1 1 0 102 0V6a1 1 0 00-1-1z"
-                clip-rule="evenodd"
-              />
-            </svg>
-          </Link>
-        </span>
+        <component
+          :is="link.disabled ? 'span' : Link"
+          v-for="link in [nextLink, lastLink]"
+          :key="link.label"
+          v-bind="stepAttributes(link)"
+          :aria-label="link.label"
+          class="relative inline-flex items-center px-2 py-2 border border-line-strong bg-surface-raised -ml-px last:rounded-r-md transition-colors ease-in-out duration-150 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          :class="stepClass(link.disabled)"
+        >
+          <component
+            :is="link.icon"
+            class="h-5 w-5"
+            aria-hidden="true"
+          />
+        </component>
       </div>
     </div>
-  </div>
+  </nav>
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import { Link } from '@inertiajs/vue3';
+import { ChevronDoubleLeftIcon, ChevronDoubleRightIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/vue/20/solid';
 
 const props = defineProps({
     collection: {
@@ -145,8 +94,6 @@ const props = defineProps({
         default: 5
     }
 });
-
-const tinted = ref(true)
 
 const pages = computed(() => {
     let pages = [];
@@ -171,6 +118,19 @@ const prevDisabled = computed(() => props.collection.meta.current_page <= 1)
 
 const nextDisabled = computed(() => props.collection.meta.current_page >= props.collection.meta.last_page)
 
+const firstLink = computed(() => ({ label: 'First page', icon: ChevronDoubleLeftIcon, page: 1, disabled: prevDisabled.value }))
+const previousLink = computed(() => ({ label: 'Previous page', text: 'Previous', icon: ChevronLeftIcon, page: currentPage.value - 1, disabled: prevDisabled.value }))
+const nextLink = computed(() => ({ label: 'Next page', text: 'Next', icon: ChevronRightIcon, page: currentPage.value + 1, disabled: nextDisabled.value }))
+const lastLink = computed(() => ({ label: 'Last page', icon: ChevronDoubleRightIcon, page: props.collection.meta.last_page, disabled: nextDisabled.value }))
+
+function stepAttributes(link) {
+    return link.disabled ? { role: 'link', 'aria-disabled': 'true' } : { href: buildHref(link.page) }
+}
+
+function stepClass(disabled) {
+    return disabled ? 'text-content-subtle cursor-not-allowed' : 'text-content-secondary hover:bg-surface-muted'
+}
+
 function buildHref(page) {
     let uri = window.location.search.substring(1);
     let searchParams = new URLSearchParams(uri);
@@ -180,7 +140,3 @@ function buildHref(page) {
     return props.collection.meta.path + '?' + searchParams.toString();
 }
 </script>
-
-<style scoped>
-
-</style>

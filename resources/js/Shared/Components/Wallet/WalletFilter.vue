@@ -5,41 +5,84 @@
         for="wallet-ref-type-filter"
         class="block text-sm font-medium text-content-secondary"
       >
-        Wallet Journal entries
+        Filter journal entries
       </label>
-      <input
-        id="wallet-ref-type-filter"
-        v-model="query"
-        type="text"
-        name="wallet-ref-type-filter"
-        placeholder="Filter journal by ref type…"
-        :disabled="disabled"
-        class="disabled:bg-surface-muted shadow-xs focus:ring-focus focus:border-focus block w-full sm:text-sm border-line-strong rounded-md"
+      <div
+        ref="root"
+        class="space-y-2"
       >
+        <div class="relative">
+          <input
+            id="wallet-ref-type-filter"
+            ref="input"
+            v-model="query"
+            v-bind="inputAttributes"
+            type="text"
+            name="wallet-ref-type-filter"
+            placeholder="Search entry types…"
+            :disabled="disabled"
+            class="disabled:bg-surface-muted shadow-xs focus:ring-focus focus:border-focus block w-full pr-10 sm:text-sm border-line-strong rounded-md"
+            @input="open"
+            @keydown="onKeydown"
+          >
+          <button
+            type="button"
+            tabindex="-1"
+            aria-label="Show entry types"
+            :aria-expanded="isOpen"
+            :disabled="disabled"
+            class="absolute inset-y-0 right-0 flex cursor-pointer items-center px-2 text-content-subtle hover:text-content-muted disabled:cursor-not-allowed"
+            @mousedown.prevent
+            @click="toggleFromButton"
+          >
+            <ChevronUpDownIcon
+              class="h-5 w-5"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
 
-      <ul
-        v-if="query.length && filteredOptions.length"
-        class="max-h-40 overflow-auto rounded-md border border-line divide-y divide-line text-sm"
-      >
-        <li
-          v-for="option in filteredOptions"
-          :key="option"
-          class="px-3 py-2 cursor-pointer hover:bg-accent-solid hover:text-solid-content"
-          @click="select(option)"
+        <!-- In the flow, because the card would clip a popover. -->
+        <ul
+          v-if="hasList"
+          :id="listId"
+          role="listbox"
+          aria-label="Entry types"
+          class="max-h-40 overflow-auto rounded-md border border-line divide-y divide-line text-sm"
+          @mousedown.prevent
         >
-          {{ option }}
-        </li>
-      </ul>
+          <li
+            v-for="(option, index) in filteredOptions"
+            :id="optionId(index)"
+            :key="option"
+            role="option"
+            :aria-selected="index === activeIndex"
+            class="px-3 py-2 cursor-pointer"
+            :class="index === activeIndex ? 'bg-accent-solid text-solid-content' : 'text-content'"
+            @mousemove="activeIndex = index"
+            @click="select(option)"
+          >
+            {{ label(option) }}
+          </li>
+        </ul>
+        <p
+          v-else-if="isOpen"
+          role="status"
+          class="text-sm text-content-muted"
+        >
+          No matching entry types
+        </p>
+      </div>
 
       <div
-        v-if="selected.length"
+        v-if="modelValue.length"
         class="flex flex-wrap gap-1"
       >
         <DismissibleButton
-          v-for="name in selected"
+          v-for="name in modelValue"
           :id="name"
           :key="name"
-          :name="name"
+          :name="label(name)"
           @remove="remove"
         />
       </div>
@@ -49,8 +92,10 @@
 
 <script setup>
 import { computed, ref } from "vue";
+import { ChevronUpDownIcon } from "@heroicons/vue/20/solid";
 import Card from "../../Layout/Cards/Card.vue";
 import DismissibleButton from "@/Shared/Layout/Buttons/DismissibleButton.vue";
+import { useCombobox } from "@/composables/useCombobox";
 
 const props = defineProps({
     // Selected ref_type strings (v-model).
@@ -58,8 +103,6 @@ const props = defineProps({
         required: true,
         type: Array
     },
-    // Available ref_type options, provided by the controller (no autosuggest
-    // endpoint — hence no axios / Ziggy on this page).
     refTypes: {
         required: false,
         type: Array,
@@ -74,29 +117,35 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue']);
 
+const root = ref(null)
+const input = ref(null)
 const query = ref('')
 
-const selected = computed(() => props.modelValue)
+const label = (refType) => refType.replaceAll('_', ' ')
 
 const filteredOptions = computed(() => {
-    const q = query.value.toLowerCase()
+    const needle = label(query.value.trim().toLowerCase())
 
     return props.refTypes
-        .filter((type) => !selected.value.includes(type))
-        .filter((type) => type.toLowerCase().includes(q))
-        .slice(0, 20)
+        .filter((type) => ! props.modelValue.includes(type))
+        .filter((type) => label(type.toLowerCase()).includes(needle))
 })
 
-function select(option) {
-    emit('update:modelValue', [...selected.value, option])
-    query.value = ''
+const { listId, isOpen, hasList, activeIndex, optionId, inputAttributes, open, toggle, select, onKeydown } = useCombobox({
+    root,
+    options: filteredOptions,
+    onSelect: (option) => {
+        emit('update:modelValue', [...props.modelValue, option])
+        query.value = ''
+    },
+})
+
+function toggleFromButton() {
+    input.value.focus()
+    toggle()
 }
 
 function remove(name) {
-    emit('update:modelValue', selected.value.filter((type) => type !== name))
+    emit('update:modelValue', props.modelValue.filter((type) => type !== name))
 }
 </script>
-
-<style scoped>
-
-</style>

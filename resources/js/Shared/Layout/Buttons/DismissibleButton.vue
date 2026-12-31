@@ -3,7 +3,7 @@
     {{ name }}
     <button
       type="button"
-      class="shrink-0 ml-0.5 h-4 w-4 rounded-full inline-flex items-center justify-center text-accent-soft-icon hover:bg-accent-soft-hover hover:text-accent-hover focus:outline-hidden focus:bg-indigo-500 focus:text-white"
+      class="shrink-0 ml-0.5 h-4 w-4 rounded-full inline-flex items-center justify-center text-accent-soft-content hover:bg-accent-soft-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       @click="removeEntry"
     >
       <span class="sr-only">Remove {{ name }}</span>
@@ -12,6 +12,7 @@
         stroke="currentColor"
         fill="none"
         viewBox="0 0 8 8"
+        aria-hidden="true"
       >
         <path
           stroke-linecap="round"
@@ -26,7 +27,7 @@
 <script setup>
 const props = defineProps({
     id: {
-        type: Number,
+        type: [Number, String],
         required: true
     },
     name: {

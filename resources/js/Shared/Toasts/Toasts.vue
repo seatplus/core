@@ -11,23 +11,16 @@ const visible = toasts.visibleToasts
 // On small screens the impersonating banner sits at the bottom, so the toasts stack above it.
 const isImpersonating = computed(() => Boolean(usePage().props.user?.data?.impersonating))
 
-// get flash messages from the server
 const flashMessages = computed(() => {
     return usePage().props.flash;
 });
 
-// watch for changes in flash messages
-// this is needed for the flash messages that are set after the page is loaded (client side rendering)
 watch(flashMessages, (flash) => {
     handleFlashMessages(flash)
 });
 
-// handle flash messages on mount
-// this is needed for the first page load (server side rendering)
 onMounted(() => {
     handleFlashMessages(flashMessages.value)
-
-    // remove flash messages from the server
     usePage().props.flash = {}
 })
 
@@ -69,4 +62,3 @@ const handleFlashMessages = async (flash) => {
     </div>
   </div>
 </template>
-

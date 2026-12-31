@@ -1,25 +1,13 @@
 <template>
   <DarkSidebar>
     <main
-      class="flex-1 relative z-0 overflow-y-auto focus:outline-hidden xl:order-last"
+      class="flex-1 relative z-0 overflow-y-auto xl:order-last"
       scroll-region=""
     >
-      <!-- Start main area-->
-      <slot>
-        <div class="absolute inset-0 py-6 px-4 sm:px-6 lg:px-8">
-          <div class="h-full border-2 border-gray-200 border-dashed rounded-lg" />
-        </div>
-      </slot>
-      <!-- End main area -->
+      <slot />
     </main>
-    <aside :class="[{'hidden xl:order-first xl:flex xl:flex-col': hideOnSmallerScreens, 'order-first flex flex-col' : !hideOnSmallerScreens} ,' relative shrink-0 w-96 border-r border-gray-200']">
-      <!-- Start secondary column (hidden on smaller screens) -->
-      <slot name="aside">
-        <div class="absolute inset-0 py-6 px-4 sm:px-6 lg:px-8">
-          <div class="h-full border-2 border-gray-200 border-dashed rounded-lg" />
-        </div>
-      </slot>
-      <!-- End secondary column -->
+    <aside :class="[hideOnSmallerScreens ? 'hidden xl:order-first xl:flex xl:flex-col' : 'order-first flex flex-col', 'relative shrink-0 w-96 border-r border-line']">
+      <slot name="aside" />
     </aside>
   </DarkSidebar>
 </template>
@@ -35,4 +23,3 @@ defineProps({
   }
 });
 </script>
-

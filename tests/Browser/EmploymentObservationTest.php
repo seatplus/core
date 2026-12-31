@@ -93,3 +93,32 @@ it('observation — a director opens the containers and contracts of a member', 
 
     assertInspectableDetailsOpen($device, "/employment/{$character->corporation_id}/member/{$user->getKey()}", 'observation-details');
 })->with(['desktop', 'iphone']);
+
+it('observation — the asset lists of a member switch with the keyboard', function (string $key) {
+    $character = actingAsCharacter();
+    makeObserverOfCorporation($character);
+    seedObservableCorporation($character);
+    $user = makeOnboardedUser('Jane Member');
+    $memberCharacter = $user->characters()->firstOrFail();
+    CharacterAffiliation::query()
+        ->where('character_id', $memberCharacter->character_id)
+        ->update(['corporation_id' => $character->corporation_id]);
+    $location = Location::factory()->for(Station::factory(), 'locatable')->create();
+    makeCharacterAsset($memberCharacter, $location->location_id, $location->location_id, ['name' => 'Member Ship']);
+    cache()->flush();
+
+    $page = visit("/employment/{$character->corporation_id}/member/{$user->getKey()}");
+    $page->waitForText('Inspect');
+    $page->click('[data-tab="Assets"]');
+    assetTextVisible($page, 'Member Ship');
+
+    tabToWithVisibleFocus($page, buttonLabelled('Assets in Unknown Locations'));
+    pressOnFocused($page, $key);
+    waitUntil($page, "! document.body.innerText.includes('Member Ship')");
+
+    $page->keys('html > body', 'Shift+Tab');
+    $page->assertScript('document.activeElement === '.buttonLabelled('All Assets'));
+    pressOnFocused($page, $key);
+    assetTextVisible($page, 'Member Ship');
+    $page->assertNoSmoke();
+})->with(['Enter', 'Space']);

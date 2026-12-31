@@ -7,7 +7,7 @@
         :tailwind_class="image_class"
       />
     </div>
-    <div class="ml-4">
+    <div class="ml-4 min-w-0">
       <h3 :class="name_class">
         {{ name }}
       </h3>

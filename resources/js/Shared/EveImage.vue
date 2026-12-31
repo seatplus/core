@@ -113,7 +113,3 @@ const imageUrl = computed(() => {
 
 const isReady = computed(() => Boolean(resourceType.value && resourceId.value && resourceVariant.value))
 </script>
-
-<style scoped>
-
-</style>
