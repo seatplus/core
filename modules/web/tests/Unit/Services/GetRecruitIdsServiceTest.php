@@ -20,7 +20,7 @@ beforeEach(function () {
     });
 });
 
-it('returns recruit ids and caches values', function () {
+it('returns the recruit ids of open applications only', function () {
     assignPermission($this->test_user, 'superuser');
 
     Application::factory()->count(5)->create([
@@ -39,12 +39,12 @@ it('returns recruit ids and caches values', function () {
 
     expect($recruit_ids)->toHaveCount(5);
 
-    // The entry is keyed on the *inputs* of the recruiter scope (roles, corporation roles, their
-    // affiliation rows, superuser) rather than on a resolved affiliated id array — so rather than
-    // recomputing the key here, prove the caching by dropping the applications the value came from.
-    Application::query()->delete();
+    // A decision ends the access at once, so nothing may be cached.
+    Application::query()->firstOrFail()->update(['status' => 'accepted']);
+    expect(GetRecruitIdsService::get())->toHaveCount(4);
 
-    expect(GetRecruitIdsService::get())->toBe($recruit_ids);
+    Application::query()->delete();
+    expect(GetRecruitIdsService::get())->toBe([]);
 });
 
 it('returns recruit ids for directors', function () {
@@ -91,10 +91,7 @@ it('scopes recruits to the corporations the role is affiliated with', function (
         ->toEqualCanonicalizing($mine);
 });
 
-it('re-keys the cache when the role affiliations change', function () {
-    // The reason the key covers the role's affiliation rows and not just the cached role-id slices: an
-    // admin widening a role's affiliations moves the resolved set while the role ids stay put. Without
-    // the affiliation rows in the key basis the stale entry would stand for the whole 15-minute TTL.
+it('follows a change of the role affiliations', function () {
     $recruited_for = CorporationInfo::factory()->create();
     $sister_corporation = CorporationInfo::factory()->create();
 
@@ -125,9 +122,6 @@ it('re-keys the cache when the role affiliations change', function () {
 });
 
 it('does not serve a superuser recruit list to a user with the same empty scope', function () {
-    // The superuser bypass now lives inside constrainToAffiliated() rather than in a when(! superuser)
-    // wrapper here, so it has to be part of the cache key: without it these two users — neither holding
-    // a role nor an in-game corporation role — would hash to the same key and share an entry.
     Application::factory()->count(5)->create([
         'applicationable_type' => User::class,
         'applicationable_id' => User::factory(),

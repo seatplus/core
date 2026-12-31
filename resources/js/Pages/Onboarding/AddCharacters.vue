@@ -132,6 +132,7 @@
           <div class="flex flex-col justify-between py-10 px-6 sm:px-10 lg:col-span-2 xl:p-12">
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <a
+                v-if="!$page.props.user.data.impersonating"
                 type="button"
                 :href="ssoUrl"
                 class="flex p-2 lg:col-span-2 border-2 border-dashed border-gray-300 hover:border-gray-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 rounded-lg"

@@ -8,6 +8,12 @@
       <p class="mt-2 text-center text-sm leading-5 text-gray-600 max-w">
         {{ trans('web::missing_required_scopes.description') }}
       </p>
+      <p
+        v-if="$page.props.user.data.impersonating"
+        class="mt-2 text-center text-sm leading-5 font-medium text-gray-900"
+      >
+        {{ trans('web::missing_required_scopes.impersonating') }}
+      </p>
     </div>
 
     <div class="mt-8 sm:mx-auto sm:w-full md:max-w-sm">
@@ -18,9 +24,11 @@
             v-for="character in characters"
             :key="character.character_id"
           >
-            <a
-              :href="character.upgrade_url"
-              class="block hover:bg-gray-50 focus:outline-hidden focus:bg-gray-50 transition duration-150 ease-in-out"
+            <component
+              :is="$page.props.user.data.impersonating ? 'div' : 'a'"
+              :href="$page.props.user.data.impersonating ? undefined : character.upgrade_url"
+              class="block"
+              :class="{ 'hover:bg-gray-50 focus:outline-hidden focus:bg-gray-50 transition duration-150 ease-in-out': !$page.props.user.data.impersonating }"
             >
               <div class="flex items-center px-4 py-4 sm:px-6">
                 <div class="min-w-0 flex-1 flex items-center">
@@ -54,7 +62,7 @@
                     </div>
                   </div>
                 </div>
-                <div>
+                <div v-if="!$page.props.user.data.impersonating">
                   <svg
                     class="h-5 w-5 text-gray-400"
                     fill="currentColor"
@@ -68,7 +76,7 @@
                   </svg>
                 </div>
               </div>
-            </a>
+            </component>
           </li>
         </ul>
       </div>

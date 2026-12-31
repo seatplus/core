@@ -54,7 +54,10 @@
       >
         <PendingCharacter :character-id="characterId" />
       </li>
-      <li class="col-span-1 bg-white rounded-lg shadow-sm flex flex-wrap content-center">
+      <li
+        v-if="!$page.props.user.data.impersonating"
+        class="col-span-1 bg-white rounded-lg shadow-sm flex flex-wrap content-center"
+      >
         <a
           :href="ssoUrl"
           type="button"

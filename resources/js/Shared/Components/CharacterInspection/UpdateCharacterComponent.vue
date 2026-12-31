@@ -63,8 +63,14 @@ const props = defineProps({
     character: {
         type: Object,
         required:true
+    },
+    applicationId: {
+        type: [String, Number],
+        required: true
     }
 });
+
+const urlParameters = { application_id: props.applicationId, character_id: props.character.character_id }
 
 const http = useHttp({})
 const batchUpdate = ref(props.character.batch_update != null ? props.character.batch_update : {finished_at: null})
@@ -73,7 +79,7 @@ const interval = ref()
 
 const canUpdate = computed(() => _.isNil(batchUpdate.value.finished_at) || dayjs(batchUpdate.value.finished_at).isBefore(dayjs().subtract(1,'hour')))
 
-const getUpdate = async () => http.get(getBatchUpdate.url(props.character.character_id))
+const getUpdate = async () => http.get(getBatchUpdate.url(urlParameters))
     .then((data) => {
         batchUpdate.value = data
 
@@ -85,7 +91,7 @@ const getUpdate = async () => http.get(getBatchUpdate.url(props.character.charac
 const updateCharacter = function () {
     isUpdating.value = true;
 
-    http.post(dispatchBatchUpdate.url(props.character.character_id))
+    http.post(dispatchBatchUpdate.url(urlParameters))
 }
 
 watch(isUpdating,(newValue) => {
