@@ -1,19 +1,19 @@
 <template>
-  <div
-    ref="rootEl"
-    class="overflow-hidden rounded-lg bg-surface-raised shadow-sm dark:ring-1 dark:ring-line"
+  <Card
+    ref="card"
+    :padded="false"
   >
     <div
       class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-4 sm:px-6"
       :class="compact ? 'py-2' : 'py-3'"
     >
       <div class="flex min-w-0 flex-wrap items-baseline gap-x-3">
-        <h3
-          class="font-semibold leading-6 text-content"
-          :class="compact ? 'text-sm' : 'text-base'"
+        <SectionHeading
+          :level="3"
+          size="medium"
         >
           <LocationName :location="location" />
-        </h3>
+        </SectionHeading>
         <p
           v-if="hasLoaded"
           class="text-sm tabular-nums text-content-muted"
@@ -27,7 +27,6 @@
       </div>
       <Button
         v-if="location.is_manual_location && context !== 'recruitment'"
-        :is-inertia-button="false"
         button-size="small"
         @click="openModal = true"
       >
@@ -74,10 +73,12 @@
         :location_id="location.location_id"
       />
     </teleport>
-  </div>
+  </Card>
 </template>
 
 <script setup>
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import Button from "@/Shared/Layout/Button.vue";
 import ItemList from "./ItemList.vue";
 import AddManualLocationModal from "./AddManualLocationModal.vue";
@@ -122,7 +123,7 @@ const total = ref(0);
 const currentPage = ref(0);
 const lastPage = ref(1);
 const isVisible = ref(false);
-const rootEl = ref(null);
+const card = ref(null);
 const sentinel = ref(null);
 
 const hasLoaded = computed(() => currentPage.value > 0);
@@ -179,7 +180,7 @@ onMounted(() => {
     // 300px rootMargin so a location (and its next page) start loading just before entering view.
     observer = new IntersectionObserver(
         (entries) => entries.forEach((entry) => {
-            if (entry.target === rootEl.value) {
+            if (entry.target === card.value.$el) {
                 isVisible.value = entry.isIntersecting;
                 if (entry.isIntersecting) {
                     loadFirstPage();
@@ -191,9 +192,7 @@ onMounted(() => {
         }),
         { rootMargin: "300px" },
     );
-    if (rootEl.value) {
-        observer.observe(rootEl.value);
-    }
+    observer.observe(card.value.$el);
     if (sentinel.value) {
         observer.observe(sentinel.value);
     }

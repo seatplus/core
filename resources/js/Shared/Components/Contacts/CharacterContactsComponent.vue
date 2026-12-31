@@ -21,12 +21,10 @@
       </div>
     </template>
     <div class="relative max-h-96 overflow-y-auto">
-      <p
+      <EmptyState
         v-if="filteredContacts.length === 0"
-        class="py-12 text-center text-sm text-content-muted"
-      >
-        No contacts
-      </p>
+        title="No contacts"
+      />
 
       <template v-else>
         <div class="sticky top-0 z-10 hidden grid-cols-12 items-end border-b border-line bg-surface-muted px-3 text-sm font-medium text-content-muted sm:grid">
@@ -59,6 +57,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import EntityBlock from "@/Shared/Layout/Eve/EntityBlock.vue";
 import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
 import CharacterContactsRowComponent from "./CharacterContactsRowComponent.vue";

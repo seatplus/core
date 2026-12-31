@@ -1,9 +1,9 @@
 <template>
   <CardWithHeader v-if="isShown">
     <template #header>
-      <h3 class="text-lg leading-6 font-medium text-content">
+      <SectionHeading :level="3">
         {{ name }}
-      </h3>
+      </SectionHeading>
     </template>
     <ul class="divide-y divide-line">
       <WideListElement
@@ -67,6 +67,7 @@
 </template>
 
 <script setup>
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import { computed } from "vue";
 import { ChevronRightIcon, ScaleIcon, TagIcon } from "@heroicons/vue/20/solid";
 import WideListElement from "../WideListElement.vue";

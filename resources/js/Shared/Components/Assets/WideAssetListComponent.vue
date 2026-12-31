@@ -19,7 +19,7 @@
         <span
           v-if="asset.quantity > 1"
           class="relative -mt-4 -mb-1 -mr-1 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium leading-4 tabular-nums text-accent-soft-content"
-        >{{ asset.quantity.toLocaleString() }}</span>
+        >{{ formatNumber(asset.quantity) }}</span>
       </span>
       <EveImage
         v-if="hasOwnerPicture"
@@ -54,7 +54,7 @@
         <span
           v-if="asset.volume"
           class="shrink-0 whitespace-nowrap text-right tabular-nums"
-        >{{ getMetricPrefix(asset.volume) }}</span>
+        >{{ formatVolume(asset.volume) }}</span>
       </div>
     </template>
 
@@ -80,12 +80,14 @@
 import WideListElement from "@/Shared/WideListElement.vue";
 import EveImage from "@/Shared/EveImage.vue";
 import { usePage } from '@inertiajs/vue3';
-import { prefix } from 'metric-prefix'
 import {computed, defineAsyncComponent} from "vue";
 
 // Async to break the import cycle between ItemList and AssetContentsLink.
 const AssetContentsLink = defineAsyncComponent(() => import("./AssetContentsLink.vue"));
 import {TagIcon, ChevronRightIcon} from "@heroicons/vue/20/solid";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
+
+const { formatNumber, formatVolume } = useLocaleFormat()
 
 defineProps({
   items: {
@@ -96,10 +98,6 @@ defineProps({
 
 // Show the owner avatar when the user has more than one character (helps attribute assets).
 const hasOwnerPicture = computed(() => usePage().props.user.data.characters.length > 1)
-
-const getMetricPrefix = function (numeric_value) {
-    return prefix(numeric_value, {precision: 3, unit: 'm³'})
-}
 
 // content_count on the (unfiltered) list path; the loaded content array on the filtered path.
 const hasContent = function (asset) {

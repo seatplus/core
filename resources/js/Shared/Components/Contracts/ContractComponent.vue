@@ -18,12 +18,10 @@
       scroll-region=""
     >
       <DeferredContent :data="scrollKey">
-        <p
+        <EmptyState
           v-if="scrollEntries.length === 0"
-          class="p-6 text-center text-sm text-content-muted"
-        >
-          No contracts
-        </p>
+          title="No contracts"
+        />
         <InfiniteScroll
           v-else
           :data="scrollKey"
@@ -52,6 +50,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import DeferredContent from "@/Shared/Components/DeferredContent.vue";
 import { computed } from "vue";
 import { InfiniteScroll, usePage } from "@inertiajs/vue3";

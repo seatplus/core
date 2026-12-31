@@ -72,7 +72,6 @@ const filesWithBareStrings = [
     "resources/js/Shared/Components/Assets/CompactAssetListComponent.vue",
     "resources/js/Shared/Components/Assets/LocationComponent.vue",
     "resources/js/Shared/Components/Assets/WideAssetListComponent.vue",
-    "resources/js/Shared/Components/Autosuggest.vue",
     "resources/js/Shared/Components/Character/CorporationHistoryComponent.vue",
     "resources/js/Shared/Components/CharacterInspection/TabComponent.vue",
     "resources/js/Shared/Components/CharacterInspection/Tabs/LogTab.vue",

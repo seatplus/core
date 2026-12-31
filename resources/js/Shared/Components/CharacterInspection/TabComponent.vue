@@ -2,17 +2,12 @@
   <div class="space-y-4">
     <div>
       <div class="sm:hidden">
-        <label
-          for="tabs"
-          class="sr-only"
-        >
-          Select a tab
-        </label>
-        <select
+        <SelectField
           id="tabs"
           v-model="active_element"
           name="tabs"
-          class="block w-full focus:ring-focus focus:border-focus border-line-strong rounded-md"
+          label="Select a tab"
+          hide-label
         >
           <option
             v-for="tab in tabs"
@@ -20,12 +15,13 @@
           >
             {{ tab }}
           </option>
-        </select>
+        </SelectField>
       </div>
       <nav
         class="hidden sm:flex flex-wrap gap-x-4 gap-y-2"
         aria-label="Inspection"
       >
+        <!-- hand-built: a tab, not a button that acts -->
         <button
           v-for="tab in tabs"
           :key="tab"
@@ -118,6 +114,7 @@
 </template>
 
 <script setup>
+import SelectField from "@/Shared/Layout/Forms/SelectField.vue";
 import DeferredContent from "@/Shared/Components/DeferredContent.vue";
 import { computed, ref } from "vue";
 import { usePage } from "@inertiajs/vue3";

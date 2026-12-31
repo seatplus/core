@@ -7,12 +7,9 @@
       v-if="withHeader"
       class="pb-4"
     >
-      <h2
-        id="activity-title"
-        class="text-lg font-medium text-content"
-      >
+      <SectionHeading id="activity-title">
         Activity Log
-      </h2>
+      </SectionHeading>
     </div>
     <div class="pt-6">
       <div class="flow-root">
@@ -103,31 +100,18 @@
           </span>
         </div>
         <div class="min-w-0 flex-1">
-          <label
-            for="comment"
-            class="sr-only"
-          >Comment</label>
-          <textarea
+          <TextareaField
             id="comment"
             v-model="form.comment"
             name="comment"
-            rows="3"
-            class="shadow-xs block w-full focus:ring-focus focus:border-focus sm:text-sm border border-line-strong rounded-md"
+            label="Comment"
+            hide-label
             placeholder="Leave a comment"
-            :aria-invalid="Boolean(form.errors.comment)"
-            :aria-describedby="form.errors.comment ? 'comment-error' : undefined"
+            :error="form.errors.comment"
           />
-          <p
-            v-if="form.errors.comment"
-            id="comment-error"
-            class="mt-2 text-sm text-danger-content"
-          >
-            {{ firstError(form.errors.comment) }}
-          </p>
           <div class="mt-4 flex justify-end">
             <Button
               type="submit"
-              :is-inertia-button="false"
               :disabled="form.processing"
             >
               Comment
@@ -140,6 +124,8 @@
 </template>
 
 <script setup>
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
+import TextareaField from "@/Shared/Layout/Forms/TextareaField.vue";
 import { ChatBubbleBottomCenterTextIcon } from '@heroicons/vue/20/solid'
 import { computed } from "vue";
 import Button from "@/Shared/Layout/Button.vue";
@@ -147,7 +133,6 @@ import EveImage from "@/Shared/EveImage.vue";
 import Time from "@/Shared/Time.vue";
 import { useForm, usePage } from "@inertiajs/vue3";
 import { addComment } from "@/actions/Seatplus/Web/Http/Controllers/Recruitment/ApplicationsController";
-import { firstError } from "@/Functions/firstError";
 
 const props = defineProps({
     application: {

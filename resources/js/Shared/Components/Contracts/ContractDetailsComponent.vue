@@ -20,9 +20,12 @@
       v-for="section in sections"
       :key="section.title"
     >
-      <h4 class="text-base font-medium text-content">
+      <SectionHeading
+        :level="4"
+        size="medium"
+      >
         {{ section.title }}
-      </h4>
+      </SectionHeading>
       <ul class="mt-2 max-h-96 overflow-y-auto border-y border-line divide-y divide-line">
         <li
           v-for="item in section.items"
@@ -74,6 +77,7 @@ schema.items.required = true
 </script>
 
 <script setup>
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import { computed } from "vue";
 import EveImage from "@/Shared/EveImage.vue"
 import AssigneeComponent from "./Cells/AssigneeComponent.vue";

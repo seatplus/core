@@ -6,15 +6,17 @@
   >
     Loading…
   </p>
-  <article
+  <Card
     v-for="message in messages"
     :key="message.timestamp"
-    class="divide-y divide-line overflow-hidden rounded-lg bg-surface-raised shadow-sm dark:ring-1 dark:ring-line"
+    as="article"
+    :padded="false"
+    class="divide-y divide-line"
   >
     <div class="space-y-4 px-4 py-5 sm:px-6">
-      <h3 class="text-lg font-semibold leading-6 text-content wrap-break-word">
+      <SectionHeading :level="3">
         {{ message.subject }}
-      </h3>
+      </SectionHeading>
       <dl class="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
         <div>
           <dt class="text-content-muted">
@@ -59,10 +61,12 @@
       v-html="message.body"
     />
     <!-- eslint-enable vue/no-v-html -->
-  </article>
+  </Card>
 </template>
 
 <script setup>
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import {onBeforeMount, ref} from "vue";
 import { useHttp } from "@inertiajs/vue3";
 import { getMail } from "@/actions/Seatplus/Web/Http/Controllers/Character/MailsController";

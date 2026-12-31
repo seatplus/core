@@ -7,30 +7,7 @@ const COMPONENT_LIBRARY = 'resources/js/Shared/Layout/';
 const TAG_PATTERN = '~<!--(?<comment>.*?)-->|<(?<name>[a-zA-Z][\w.-]*)(?<attributes>(?:"[^"]*"|\'[^\']*\'|[^>"\'])*)>~s';
 
 // Shrinks with every converted file. A new file belongs here only while it waits for its conversion.
-const FILES_WITH_HAND_BUILT_ELEMENTS = [
-    'resources/js/Pages/Character/Assets.vue',
-    'resources/js/Shared/Components/AccessControl/UserPicker.vue',
-    'resources/js/Shared/Components/Assets/AddManualLocationModal.vue',
-    'resources/js/Shared/Components/Assets/AssetContentsLink.vue',
-    'resources/js/Shared/Components/Assets/AssetFilterFields.vue',
-    'resources/js/Shared/Components/Assets/LocationComponent.vue',
-    'resources/js/Shared/Components/Autosuggest.vue',
-    'resources/js/Shared/Components/CharacterInspection/TabComponent.vue',
-    'resources/js/Shared/Components/CharacterInspection/Tabs/LogTab.vue',
-    'resources/js/Shared/Components/Contracts/ExpandContractComponent.vue',
-    'resources/js/Shared/Components/DeferredContent.vue',
-    'resources/js/Shared/Components/EsiAutosuggest.vue',
-    'resources/js/Shared/Components/Mails/MailRepresentation.vue',
-    'resources/js/Shared/Components/Mails/MobileMailList.vue',
-    'resources/js/Shared/Components/SlideOver/DispatchEntityList.vue',
-    'resources/js/Shared/Components/SlideOver/DispatchUpdate.vue',
-    'resources/js/Shared/Components/SlideOver/DispatchableEntry.vue',
-    'resources/js/Shared/Components/SlideOver/EntitySelectionButton.vue',
-    'resources/js/Shared/Components/SlideOver/SelectionEntity.vue',
-    'resources/js/Shared/Components/Wallet/Journal/WalletJournalRowComponent.vue',
-    'resources/js/Shared/Components/Wallet/Transaction/WalletTransactionRowComponent.vue',
-    'resources/js/Shared/Components/Wallet/WalletFilter.vue',
-];
+const FILES_WITH_HAND_BUILT_ELEMENTS = [];
 
 // Heroicons has neither a placeholder for a missing EVE image nor a loading spinner.
 const FILES_WITH_JUSTIFIED_SVG = [
@@ -39,14 +16,7 @@ const FILES_WITH_JUSTIFIED_SVG = [
 ];
 
 // Shrinks with every converted file, like the list above.
-const FILES_WITH_INLINE_SVG = [
-    'resources/js/Pages/Configuration/Settings.vue',
-    'resources/js/Shared/Components/AccessControl/WizardSteps.vue',
-    'resources/js/Shared/Components/Assets/AssetsComponent.vue',
-    'resources/js/Shared/Components/CharacterInspection/UpdateCharacterComponent.vue',
-    'resources/js/Shared/Components/Wallet/Journal/WalletJournalRowComponent.vue',
-    'resources/js/Shared/Components/Wallet/Transaction/WalletTransactionRowComponent.vue',
-];
+const FILES_WITH_INLINE_SVG = [];
 
 /** Names the block that replaces the element, or returns null if it is not hand-built. */
 function libraryBlockFor(string $name, string $attributes): ?string

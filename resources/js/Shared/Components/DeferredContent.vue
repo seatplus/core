@@ -17,14 +17,14 @@
     <template #rescue="{ reloading }">
       <div class="p-4 text-center text-sm text-content-muted">
         <p>This could not be loaded.</p>
-        <button
-          type="button"
-          class="mt-2 font-medium text-accent hover:text-accent-hover rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+        <Button
+          variant="link"
+          class="mt-2"
           :disabled="reloading"
           @click="retry"
         >
           Try again
-        </button>
+        </Button>
       </div>
     </template>
 
@@ -33,6 +33,7 @@
 </template>
 
 <script setup>
+import Button from "@/Shared/Layout/Button.vue";
 import { Deferred, router } from "@inertiajs/vue3";
 
 const props = defineProps({

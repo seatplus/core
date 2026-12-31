@@ -14,9 +14,9 @@
     <SelectedEntity v-if="! isWide" />
 
     <div ref="results">
-      <div
+      <Card
         v-if="isWide"
-        class="mb-6 rounded-lg bg-surface-raised px-4 py-5 shadow-sm dark:ring-1 dark:ring-line sm:p-6"
+        class="mb-6"
       >
         <AssetFilterFields
           v-model:search="search"
@@ -27,7 +27,7 @@
         >
           <SelectedEntity class="lg:col-span-2" />
         </AssetFilterFields>
-      </div>
+      </Card>
 
       <!-- Above the asset links (z-10), which would show through and catch the taps. -->
       <div
@@ -35,7 +35,6 @@
         class="sticky top-0 z-20 -mx-4 mb-1 bg-surface px-4 py-2"
       >
         <Button
-          :is-inertia-button="false"
           class="w-full gap-2"
           data-test="asset-filters"
           :aria-label="activeFilterCount ? `Filters, ${activeFilterCount} active` : undefined"
@@ -81,7 +80,6 @@
         <div class="sticky -bottom-6 -mb-6 mt-auto grid grid-cols-[auto_1fr] gap-3 border-t border-line bg-surface-overlay px-6 pt-4 pb-6">
           <!-- Not disabled, because that would drop the focus after the click. -->
           <Button
-            :is-inertia-button="false"
             :aria-disabled="! hasFilterInput"
             class="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
             @click="clearFilters"
@@ -90,7 +88,6 @@
           </Button>
           <Button
             variant="primary"
-            :is-inertia-button="false"
             @click="filtersOpen = false"
           >
             Show results
@@ -107,6 +104,7 @@ import { router } from "@inertiajs/vue3";
 import { useMediaQuery } from "@vueuse/core";
 import { FunnelIcon } from "@heroicons/vue/20/solid";
 import Button from "@/Shared/Layout/Button.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
 import SlideOver from "@/Shared/Layout/SlideOver.vue";
 import PageHeader from "@/Shared/Layout/PageHeader.vue"
 import EntitySelectionButton from "@/Shared/Components/SlideOver/EntitySelectionButton.vue";

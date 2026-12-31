@@ -15,27 +15,28 @@
 
     <li
       v-else-if="entities.length === 0"
-      class="px-6 py-4 text-center text-sm text-content-muted"
     >
-      {{ emptyText }}
+      <EmptyState :title="emptyText" />
     </li>
 
     <li
       v-if="nextUrl && !http.processing"
       class="px-6 py-3"
     >
-      <button
-        type="button"
-        class="w-full cursor-pointer rounded-md text-center text-sm font-medium text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      <Button
+        variant="link"
+        class="w-full"
         @click="load"
       >
         Load more
-      </button>
+      </Button>
     </li>
   </ul>
 </template>
 
 <script setup>
+import Button from "@/Shared/Layout/Button.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import { onMounted, ref } from "vue";
 import { useHttp } from "@inertiajs/vue3";
 import { getEntities } from "@/actions/Seatplus/Web/Http/Controllers/Queue/DispatchJobController";

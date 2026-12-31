@@ -1,5 +1,6 @@
 <template>
   <!-- The href is the shareable deep link; an inspected character has no such page, so there it is a button. -->
+  <!-- hand-built: covers the whole row, whose columns stay outside of it -->
   <component
     :is="inspectionUrls ? 'button' : 'a'"
     :type="inspectionUrls ? 'button' : undefined"

@@ -1,10 +1,9 @@
 <template>
-  <component
-    :is="inspectionUrls ? 'button' : 'a'"
+  <Button
     v-if="contract.items > 0"
-    :type="inspectionUrls ? 'button' : undefined"
+    variant="link"
+    :external="! inspectionUrls"
     :href="inspectionUrls ? undefined : url"
-    class="inline-flex items-center gap-1.5 rounded-sm text-sm font-medium cursor-pointer text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
     @click.stop.prevent="open()"
   >
     <ArrowsPointingOutIcon
@@ -12,7 +11,7 @@
       aria-hidden="true"
     />
     <span class="sm:sr-only">Open contract</span>
-  </component>
+  </Button>
   <teleport to="#destination">
     <WithDismissButtonModal
       v-model="openModal"
@@ -33,6 +32,7 @@
   </teleport>
 </template>
 <script setup>
+import Button from "@/Shared/Layout/Button.vue";
 import {ArrowsPointingOutIcon} from "@heroicons/vue/20/solid";
 import {inject, ref} from "vue";
 import WithDismissButtonModal from "@/Shared/Modals/WithDismissButtonModal.vue";
