@@ -39,7 +39,7 @@ class UserSettingsController
         $user = auth()->user();
         $user->loadMissing([
             'mainCharacter',
-            'characters' => ['corporation', 'refreshToken', 'alliance', 'characterAffiliation'],
+            'characters' => ['corporation', 'refreshToken', 'alliance'],
         ]);
 
         return Inertia::render('Configuration/UserSettings', [

@@ -30,7 +30,7 @@
         class="-mb-px flex gap-6"
         aria-label="Tabs"
       >
-        <!-- hand-built: a tab, not a button that acts -->
+        <!-- hand-built: TabGroup takes the inactive tabs out of the Tab order -->
         <button
           v-for="tab in tabs"
           :key="tab.key"
