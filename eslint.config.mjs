@@ -67,6 +67,7 @@ const filesWithBareStrings = [
     "resources/js/Shared/Components/AccessControl/WizardSteps.vue",
     "resources/js/Shared/Components/Assets/AddManualLocationModal.vue",
     "resources/js/Shared/Components/Assets/AssetContentsLink.vue",
+    "resources/js/Shared/Components/Assets/AssetFilterFields.vue",
     "resources/js/Shared/Components/Assets/AssetsComponent.vue",
     "resources/js/Shared/Components/Assets/CompactAssetListComponent.vue",
     "resources/js/Shared/Components/Assets/LocationComponent.vue",
