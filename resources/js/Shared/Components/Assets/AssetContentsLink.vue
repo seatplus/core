@@ -1,5 +1,6 @@
 <template>
   <!-- The href is the shareable deep link; an inspected character has no such page, so there it is a button. -->
+  <!-- hand-built: covers the whole row, whose columns stay outside of it -->
   <component
     :is="inspectionUrls ? 'button' : 'a'"
     :type="inspectionUrls ? 'button' : undefined"
@@ -8,45 +9,47 @@
     class="absolute inset-0 z-10 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
     @click.stop.prevent="open"
   >
-    <span class="sr-only">Open contents of {{ name }}</span>
+    <span class="sr-only">{{ trans('Open contents of :name', { name }) }}</span>
   </component>
-  <teleport to="#destination">
-    <WithDismissButtonModal
-      v-model="openModal"
-      width="4xl"
+  <WithDismissButtonModal
+    v-model="openModal"
+    width="4xl"
+  >
+    <DialogTitle
+      :as="SectionHeading"
+      :level="3"
     >
-      <DialogTitle
-        as="h3"
-        class="text-lg leading-6 font-medium text-content"
-      >
-        Contents
-      </DialogTitle>
+      {{ trans('Contents') }}
+    </DialogTitle>
 
-      <ItemList
-        v-if="contents.length"
-        :items="contents"
-        :compact="false"
-        class="mt-4"
-      />
-      <p
-        v-else
-        class="mt-4 text-sm text-content-muted"
-      >
-        Loading…
-      </p>
-    </WithDismissButtonModal>
-  </teleport>
+    <ItemList
+      v-if="contents.length"
+      :items="contents"
+      :compact="false"
+      class="mt-4"
+    />
+    <p
+      v-else
+      class="mt-4 text-sm text-content-muted"
+    >
+      {{ trans('Loading…') }}
+    </p>
+  </WithDismissButtonModal>
 </template>
 
 <script setup>
 import { inject, ref } from "vue";
 import { DialogTitle } from "@headlessui/vue";
 import WithDismissButtonModal from "@/Shared/Modals/WithDismissButtonModal.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import ItemList from "./ItemList.vue";
 import { useHttp } from "@inertiajs/vue3";
 import { item as itemAction } from "@/actions/Seatplus/Web/Http/Controllers/Character/AssetsController";
+import { useTranslations } from "@/composables/useTranslations";
 
-// Renders <a> + <teleport> (two roots), so it can't auto-inherit fallthrough attrs.
+const { trans } = useTranslations()
+
+// Renders the link and its dialog (two roots), so it can't auto-inherit fallthrough attrs.
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps({

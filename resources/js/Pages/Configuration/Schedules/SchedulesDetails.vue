@@ -1,38 +1,35 @@
 <template>
   <div class="space-y-6">
     <PageHeader
-      page-title="Edit Schedule"
+      :page-title="trans('Edit Schedule')"
       :breadcrumbs="breadcrumbs"
     />
 
-    <div class="overflow-hidden rounded-lg bg-surface-raised shadow-sm dark:ring-1 dark:ring-line">
+    <Card :padded="false">
       <div class="grid grid-cols-1 gap-5 p-4 sm:grid-cols-2 sm:p-6">
-        <InputGroup
-          for="expression"
-          label="Schedule"
+        <SelectField
+          id="expression"
+          v-model="form.expression"
+          :label="trans('Schedule')"
+          :error="form.errors.expression"
         >
-          <SeatPlusSelect
-            id="expression"
-            v-model="form.expression"
+          <option
+            v-if="!isListed"
+            :value="schedule.expression"
           >
-            <option
-              v-if="!isListed"
-              :value="schedule.expression"
-            >
-              {{ schedule.expression }}
-            </option>
-            <option
-              v-for="(cronExpression, description) in cron"
-              :key="cronExpression"
-              :value="cronExpression"
-            >
-              {{ description }}
-            </option>
-          </SeatPlusSelect>
-        </InputGroup>
+            {{ schedule.expression }}
+          </option>
+          <option
+            v-for="(cronExpression, description) in cron"
+            :key="cronExpression"
+            :value="cronExpression"
+          >
+            {{ intervalLabel(description) }}
+          </option>
+        </SelectField>
         <div>
           <p class="text-sm leading-5 font-medium text-content-secondary">
-            Job
+            {{ trans('Job') }}
           </p>
           <p
             class="mt-1 py-2 text-sm text-content"
@@ -44,36 +41,37 @@
       </div>
       <div class="flex justify-between gap-3 bg-surface-muted px-4 py-3 sm:px-6">
         <Button
+          variant="danger-secondary"
           method="delete"
           :href="SchedulesDelete.url(schedule.id)"
-          class="text-danger-content!"
         >
-          Delete
+          {{ trans('Delete') }}
         </Button>
         <Button
           variant="primary"
-          :is-inertia-button="false"
           :disabled="!form.expression || form.processing"
           @click="form.post(SchedulesPost.url())"
         >
-          Save
+          {{ trans('Save') }}
         </Button>
       </div>
-    </div>
+    </Card>
   </div>
 </template>
 
 <script setup>
 import { computed } from "vue";
 import { useForm } from '@inertiajs/vue3';
-import InputGroup from "@/Shared/InputGroup.vue"
-import SeatPlusSelect from "@/Shared/SeatPlusSelect.vue"
 import Button from "@/Shared/Layout/Button.vue";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import SelectField from "@/Shared/Layout/Forms/SelectField.vue";
+import { useIntervalLabel } from "@/composables/useIntervalLabel";
 import { readableJobName } from "@/Functions/readableJobName";
 import SchedulesDelete from "@/actions/Seatplus/Web/Http/Controllers/Configuration/Schedules/SchedulesDelete";
 import SchedulesIndex from "@/actions/Seatplus/Web/Http/Controllers/Configuration/Schedules/SchedulesIndex";
 import SchedulesPost from "@/actions/Seatplus/Web/Http/Controllers/Configuration/Schedules/SchedulesPost";
+import { useTranslations } from "@/composables/useTranslations";
 
 const props = defineProps({
     schedule: {
@@ -90,6 +88,9 @@ const props = defineProps({
     }
 });
 
+const { trans } = useTranslations()
+const intervalLabel = useIntervalLabel()
+
 const form = useForm({
     expression: props.schedule.expression,
     job: props.schedule.job,
@@ -97,5 +98,5 @@ const form = useForm({
 
 const isListed = computed(() => Object.values(props.cron).includes(props.schedule.expression))
 
-const breadcrumbs = [{ name: 'Schedules', route: SchedulesIndex.url() }]
+const breadcrumbs = computed(() => [{ name: trans('Schedules'), route: SchedulesIndex.url() }])
 </script>

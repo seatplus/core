@@ -46,6 +46,37 @@ it('offers a way out of the error page', function (string $device) {
     snap($page, "error-404-{$device}");
 })->with(['desktop', 'iphone']);
 
+it('shows the error page when a visit inside the app is forbidden', function (string $device) {
+    actingAsSuperuser();
+
+    $page = deviceVisit($device, '/character/assets');
+    $page->waitForText('Character Assets');
+    // Only an Inertia visit keeps the window, and Vue reports its errors to the console only.
+    $page->script('(() => { window.isSameApp = true; window.loggedErrors = []; console.error = (error) => window.loggedErrors.push(String(error)); })()');
+
+    if ($device === 'iphone') {
+        $page->script("[...document.querySelectorAll('button')].find((button) => button.textContent.includes('Open sidebar')).click()");
+    } else {
+        $page->script("document.querySelectorAll('nav button[aria-expanded=false]').forEach((button) => button.click())");
+    }
+    waitUntil($page, "document.querySelector('a[href$=\"/configuration/settings\"]') !== null");
+
+    auth()->user()->revokePermissionTo('superuser');
+    cache()->flush();
+    $page->script("document.querySelector('a[href$=\"/configuration/settings\"]').click()");
+
+    $page->waitForText('Sorry, you are forbidden from accessing this page.');
+    expect($page->script('document.title'))->toBe('Forbidden - Seatplus')
+        ->and($page->script("document.querySelector('nav a[href$=\"/home\"]') === null"))->toBeTrue();
+    $page->assertScript('window.isSameApp')->assertNoJavaScriptErrors();
+    expect($page->script('window.loggedErrors'))->toBe([]);
+
+    $page->script('history.back()');
+    $page->waitForText('Character Assets');
+    $page->assertScript('window.isSameApp')->assertNoJavaScriptErrors();
+    expect($page->script('window.loggedErrors'))->toBe([]);
+})->with(['desktop', 'iphone']);
+
 it('lists the characters that can enable the ESI search', function (string $device) {
     $character = actingAsCharacter();
     $other = attachOwnedCharacter($character);

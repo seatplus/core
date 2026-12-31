@@ -1,4 +1,5 @@
 <template>
+  <!-- hand-built: a whole card that opens a dialog -->
   <button
     type="button"
     aria-haspopup="dialog"
@@ -14,69 +15,67 @@
       variant="accent"
       data-test="open-application"
     >
-      Applied
+      {{ trans('Applied') }}
     </Badge>
   </button>
-  <teleport to="#destination">
-    <ModalWithFooter v-model="openModal">
-      <template #symbol>
-        <div class="shrink-0 flex items-center justify-center">
-          <EveImage
-            :object="enlistment"
-            :size="256"
-            tailwind_class="h-12 w-12 rounded-full"
-          />
-        </div>
-      </template>
-      <template #title>
-        {{ enlistment.corporation.name }}
-      </template>
-      <template #description>
-        <CharacterApplication
-          v-if="enlistment.type === 'character'"
-          :enlistment="enlistment"
-          :application-results="enlistment.applications"
+  <ModalWithFooter v-model="openModal">
+    <template #symbol>
+      <div class="shrink-0 flex items-center justify-center">
+        <EveImage
+          :object="enlistment"
+          :size="256"
+          tailwind_class="h-12 w-12 rounded-full"
         />
-        <span v-else>
-          This corporation accepts recruits on a user level. This means once you enlist, every character within your user account must comply with a possible set of scopes at all time.
-        </span>
-      </template>
-      <template
-        v-if="enlistment.type !== 'character'"
-        #buttons
+      </div>
+    </template>
+    <template #title>
+      {{ enlistment.corporation.name }}
+    </template>
+    <template #description>
+      <CharacterApplication
+        v-if="enlistment.type === 'character'"
+        :enlistment="enlistment"
+        :application-results="enlistment.applications"
+      />
+      <span v-else>
+        {{ trans('This corporation accepts recruits on a user level. This means once you enlist, every character within your user account must comply with a possible set of scopes at all time.') }}
+      </span>
+    </template>
+    <template
+      v-if="enlistment.type !== 'character'"
+      #buttons
+    >
+      <Button
+        v-if="hasApplications"
+        variant="danger"
+        :href="deleteUserApplicationUrl"
+        method="delete"
+        :preserve-state="false"
+        class="w-full sm:w-auto"
       >
-        <Button
-          v-if="hasApplications"
-          variant="danger"
-          :href="deleteUserApplicationUrl"
-          method="delete"
-          :preserve-state="false"
-          class="w-full sm:w-auto"
-        >
-          <UserMinusIcon
-            class="-ml-1 mr-2 h-5 w-5"
-            aria-hidden="true"
-          />
-          Remove Application
-        </Button>
-        <Button
-          v-else
-          variant="primary"
-          :href="postApplicationUrl"
-          method="post"
-          :data="{corporation_id: enlistment.corporation_id}"
-          :preserve-state="false"
-          class="w-full sm:w-auto"
-        >
-          <UserPlusIcon
-            class="-ml-1 mr-2 h-5 w-5"
-            aria-hidden="true"
-          />
-          Apply
-        </Button>
-      </template>
-    </ModalWithFooter>
-  </teleport>
+        <UserMinusIcon
+          class="-ml-1 mr-2 h-5 w-5"
+          aria-hidden="true"
+        />
+        {{ trans('Remove Application') }}
+      </Button>
+      <Button
+        v-else
+        variant="primary"
+        :href="postApplicationUrl"
+        method="post"
+        :data="{corporation_id: enlistment.corporation_id}"
+        :preserve-state="false"
+        class="w-full sm:w-auto"
+      >
+        <UserPlusIcon
+          class="-ml-1 mr-2 h-5 w-5"
+          aria-hidden="true"
+        />
+        {{ trans('Apply') }}
+      </Button>
+    </template>
+  </ModalWithFooter>
 </template>
 
 <script setup>
@@ -89,6 +88,9 @@ import {UserPlusIcon, UserMinusIcon} from "@heroicons/vue/20/solid";
 import Badge from "@/Shared/Layout/Badge.vue";
 import Button from "@/Shared/Layout/Button.vue";
 import { apply, pullUserApplication } from "@/actions/Seatplus/Web/Http/Controllers/Recruitment/ApplicationsController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 const props = defineProps({
     enlistment: {

@@ -1,14 +1,14 @@
 <template>
   <div class="space-y-3">
     <PageHeader :breadcrumbs="breadcrumbs">
-      User Application
+      {{ trans('User Application') }}
       <template #primary>
         <HeaderButton
           v-if="can_impersonate"
           :secondary="true"
           @click="impersonate"
         >
-          Impersonate
+          {{ trans('Impersonate') }}
         </HeaderButton>
       </template>
     </PageHeader>
@@ -24,16 +24,16 @@
         />
       </div>
 
-      <Card class="rounded-lg">
-        <h2 class="text-lg leading-6 font-medium text-content">
-          Application of {{ recruit.main_character.name }}
-        </h2>
+      <Card>
+        <SectionHeading>
+          {{ trans('Application of :name', { name: recruit.main_character.name }) }}
+        </SectionHeading>
         <p class="mt-2 text-sm text-content-muted">
-          This will decide if the following {{ recruit.characters.length === 1 ? 'character is' : 'characters are' }} allowed to join the corporation:
+          {{ trans_choice('This will decide if the following character is allowed to join the corporation:|This will decide if the following characters are allowed to join the corporation:', recruit.characters.length) }}
           <span class="font-medium text-content">{{ characters }}</span>
         </p>
         <p class="mt-2 text-sm text-content-muted">
-          Remember to invite them in game as well.
+          {{ trans('Remember to invite them in game as well.') }}
         </p>
 
         <dl class="mt-4">
@@ -53,91 +53,51 @@
         >
           <fieldset aria-describedby="decision-description">
             <legend class="text-sm font-medium text-content">
-              Decision
+              {{ trans('Decision') }}
             </legend>
             <p
               id="decision-description"
               class="mt-1 text-sm text-content-muted"
             >
-              Decide if the recruit should be accepted to corporation or not.
+              {{ trans('Decide if the recruit should be accepted to corporation or not.') }}
             </p>
             <div class="mt-4 space-y-4">
-              <div class="flex items-center">
-                <input
-                  id="accept_application"
-                  v-model="form.decision"
-                  value="accepted"
-                  name="decision"
-                  type="radio"
-                  class="h-4 w-4 border-content-muted bg-surface-raised text-accent-solid checked:border-transparent checked:bg-accent-solid focus:ring-focus focus:ring-offset-surface-raised"
-                >
-                <label
-                  for="accept_application"
-                  class="ml-3 text-sm font-medium text-content-secondary"
-                >
-                  Accept application
-                </label>
-              </div>
-              <div class="flex items-center">
-                <input
-                  id="reject_application"
-                  v-model="form.decision"
-                  value="rejected"
-                  name="decision"
-                  type="radio"
-                  class="h-4 w-4 border-content-muted bg-surface-raised text-accent-solid checked:border-transparent checked:bg-accent-solid focus:ring-focus focus:ring-offset-surface-raised"
-                >
-                <label
-                  for="reject_application"
-                  class="ml-3 text-sm font-medium text-content-secondary"
-                >
-                  Reject application
-                </label>
-              </div>
+              <ChoiceField
+                id="accept_application"
+                v-model="form.decision"
+                type="radio"
+                name="decision"
+                value="accepted"
+                :label="trans('Accept application')"
+              />
+              <ChoiceField
+                id="reject_application"
+                v-model="form.decision"
+                type="radio"
+                name="decision"
+                value="rejected"
+                :label="trans('Reject application')"
+              />
             </div>
           </fieldset>
 
-          <div v-if="form.decision === 'rejected'">
-            <label
-              for="explanation"
-              class="block text-sm font-medium text-content"
-            >
-              Explanation
-            </label>
-            <p
-              id="explanation-description"
-              class="mt-1 text-sm text-content-muted"
-            >
-              Write a few sentences about the decision, so that recruiters can learn from it in the future.
-            </p>
-            <textarea
-              id="explanation"
-              v-model="form.explanation"
-              rows="3"
-              required
-              class="mt-2 block w-full rounded-md shadow-xs sm:text-sm"
-              :class="form.errors.explanation ? 'border-danger-line focus:border-danger-solid focus:ring-danger-solid' : 'border-line-strong focus:border-focus focus:ring-focus'"
-              :aria-invalid="Boolean(form.errors.explanation)"
-              :aria-describedby="form.errors.explanation ? 'explanation-error explanation-description' : 'explanation-description'"
-            />
-            <p
-              v-if="form.errors.explanation"
-              id="explanation-error"
-              role="alert"
-              class="mt-2 text-sm text-danger-content"
-            >
-              {{ firstError(form.errors.explanation) }}
-            </p>
-          </div>
+          <TextareaField
+            v-if="form.decision === 'rejected'"
+            id="explanation"
+            v-model="form.explanation"
+            :label="trans('Explanation')"
+            :help="trans('Write a few sentences about the decision, so that recruiters can learn from it in the future.')"
+            :error="form.errors.explanation"
+            required
+          />
 
           <Button
             type="submit"
             variant="primary"
-            :is-inertia-button="false"
             :disabled="!form.decision || form.processing"
             class="w-full"
           >
-            Submit review
+            {{ trans('Submit review') }}
           </Button>
         </form>
       </Card>
@@ -153,11 +113,14 @@ import HeaderButton from "@/Shared/Layout/HeaderButton.vue";
 import TabComponent from "@/Shared/Components/CharacterInspection/TabComponent.vue";
 import Button from "@/Shared/Layout/Button.vue";
 import Card from "@/Shared/Layout/Cards/Card.vue";
+import ChoiceField from "@/Shared/Layout/Forms/ChoiceField.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
+import TextareaField from "@/Shared/Layout/Forms/TextareaField.vue";
 import UpdateCharacterComponent from "@/Shared/Components/CharacterInspection/UpdateCharacterComponent.vue";
 import ImpersonateRecruit from "@/actions/Seatplus/Web/Http/Controllers/Recruitment/ImpersonateRecruit";
 import { contract, item, location, reviewApplication } from "@/actions/Seatplus/Web/Http/Controllers/Recruitment/ApplicationsController";
 import { reviews } from "@/routes/recruitment";
-import { firstError } from "@/Functions/firstError";
+import { useTranslations } from "@/composables/useTranslations";
 
 const props = defineProps({
     recruit: {
@@ -183,7 +146,9 @@ const props = defineProps({
     }
 });
 
-const breadcrumbs = [{ name: 'Reviews', route: reviews.url() }]
+const { trans, trans_choice } = useTranslations()
+
+const breadcrumbs = computed(() => [{ name: trans('Reviews'), route: reviews.url() }])
 
 const form = useForm({
     decision: null,

@@ -11,7 +11,7 @@
           method="post"
           :data="{selectedScopes: selected_scopes, selectedEntities: submittedEntities, type: type}"
         >
-          Save
+          {{ trans('Save') }}
         </Button>
       </template>
       <template
@@ -21,25 +21,25 @@
         <Button
           :href="deleteScopesUrl"
           method="delete"
-          class="text-danger-content!"
+          variant="danger-secondary"
         >
-          Delete
+          {{ trans('Delete') }}
         </Button>
       </template>
     </PageHeader>
 
     <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      <div class="overflow-hidden rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:col-span-2 sm:p-6">
+      <Card class="sm:col-span-2">
         <EsiMultiselect
           v-if="creationMode && !isGlobal"
           v-model="selectedEntities"
           :categories="['corporation', 'alliance']"
-          label="Search for Corporation or Alliance"
-          placeholder="corporation or alliance name"
+          :label="trans('Search for Corporation or Alliance')"
+          :placeholder="trans('corporation or alliance name')"
         />
-        <h2
+        <div
           v-else
-          class="flex items-center gap-4 text-lg leading-6 font-medium text-content"
+          class="flex items-center gap-4"
         >
           <GlobeAltIcon
             v-if="isGlobal"
@@ -52,8 +52,10 @@
             :object="object"
             class="shrink-0"
           />
-          {{ isGlobal ? 'Global SSO Scopes' : object.name }}
-        </h2>
+          <SectionHeading class="min-w-0">
+            {{ isGlobal ? trans('Global SSO Scopes') : object.name }}
+          </SectionHeading>
+        </div>
 
         <div class="mt-6 grid gap-8 border-t border-line pt-6 md:grid-cols-2">
           <CharacterScopes
@@ -77,12 +79,12 @@
             {{ error }}
           </p>
         </div>
-      </div>
+      </Card>
       <div class="sm:col-span-2 lg:col-span-1">
         <RadioListWithDescription
           v-model="selectedModula"
-          :options="options"
-          :title="'Scope'"
+          :options="translatedOptions"
+          :title="trans('Scope')"
           class="overflow-hidden shadow-sm rounded-lg"
         />
       </div>
@@ -101,9 +103,12 @@ import EsiMultiselect from "@/Shared/Components/EsiMultiselect.vue";
 import Button from "@/Shared/Layout/Button.vue";
 import PageHeader from "@/Shared/Layout/PageHeader.vue"
 import RadioListWithDescription from "@/Shared/Layout/RadioListWithDescription.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import { firstError } from "@/Functions/firstError";
 import OverviewController from "@/actions/Seatplus/Web/Http/Controllers/Configuration/SsoSettings/OverviewController";
 import { create as createScopes, deleteSsoScopeSetting } from "@/actions/Seatplus/Web/Http/Controllers/Configuration/SsoSettings/SsoSettingsController";
+import { useTranslations } from "@/composables/useTranslations";
 
 const props = defineProps({
     // eslint-disable-next-line vue/prop-name-casing -- controller-provided Inertia prop; mirrors the PHP payload key
@@ -121,6 +126,8 @@ const props = defineProps({
         required: true
     }
 });
+
+const { trans } = useTranslations()
 
 const page = usePage()
 
@@ -150,6 +157,16 @@ const createScopesUrl = computed(() => createScopes.url())
 
 const deleteScopesUrl = computed(() => deleteSsoScopeSetting.url(object.value.id))
 
+// The title is the value that gets saved, so only the list shows it translated.
+const translatedOptions = computed(() => props.options.map((option) => ({
+    ...option,
+    title: {
+        default: trans('default'),
+        user: trans('user'),
+        global: trans('global'),
+    }[option.title] ?? option.title,
+})))
+
 const type = computed(() => props.options[selectedModula.value].title)
 
 const isGlobal = computed(() => props.options[selectedModula.value].title === 'global')
@@ -162,13 +179,9 @@ const errors = computed(() => _.compact([
     firstError(page.props.errors?.selectedEntities),
 ]))
 
-const breadcrumbs = [{ name: 'SSO Settings', route: OverviewController.url() }]
+const breadcrumbs = computed(() => [{ name: trans('SSO Settings'), route: OverviewController.url() }])
 
-const pageTitle = computed(() => {
-    let mode = creationMode ? 'Create' : 'Edit'
-
-    return `${mode} Scope Settings`
-})
+const pageTitle = computed(() => creationMode ? trans('Create Scope Settings') : trans('Edit Scope Settings'))
 
 selectedModula.value = creationMode ? 0 : _.findIndex(props.options, {'title': props.entity?.type});
 

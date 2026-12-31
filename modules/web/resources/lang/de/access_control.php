@@ -9,23 +9,23 @@ return [
         'no_applications' => 'Keine ausstehenden Anträge.',
         'no_members' => 'Noch keine Mitglieder.',
         'no_moderators' => 'Noch keine Moderatoren.',
-        'search_users' => 'Nach Charaktername suchen…',
+        'search_users' => 'Nach dem Namen des Charakters suchen…',
         'no_results' => 'Keine Ergebnisse gefunden',
     ],
-    'delete_confirm' => 'Gruppe ":name" endgültig löschen? Dies kann nicht rückgängig gemacht werden.',
+    'delete_confirm' => 'Gruppe „:name“ endgültig löschen? Dies kann nicht rückgängig gemacht werden.',
 
     'join_method' => [
         'label' => 'Beitrittsart',
         'automatic' => [
             'label' => 'Automatisch',
-            'description' => 'Alle Berechtigten werden automatisch hinzugefügt und entfernt. Keine Anfragen, keine manuellen Änderungen.',
+            'description' => 'Alle Berechtigten werden automatisch hinzugefügt und entfernt. Keine Anträge, keine manuellen Änderungen.',
         ],
         'manual' => [
             'label' => 'Verwaltet',
             'description' => 'Moderatoren fügen Mitglieder von Hand hinzu und entfernen sie.',
         ],
         'on-request' => [
-            'label' => 'Auf Anfrage',
+            'label' => 'Auf Antrag',
             'description' => 'Berechtigte Mitglieder beantragen den Zugang; ein Moderator genehmigt oder lehnt ab.',
         ],
         'opt-in' => [
@@ -35,8 +35,8 @@ return [
     ],
 
     'eligibility' => [
-        'label' => 'Berechtigung',
-        'help' => 'Mitglieder welcher Corporations oder Allianzen dieser Gruppe beitreten können.',
+        'label' => 'Zielgruppe',
+        'help' => 'Die Corporations oder Allianzen, deren Mitglieder dieser Gruppe beitreten können.',
         'everyone' => 'Jeder kann beitreten',
         'everyone_help' => 'Jeder Nutzer ist berechtigt, unabhängig von Corporation oder Allianz.',
         'none' => 'Noch niemand',
@@ -64,7 +64,7 @@ return [
 
     'actions' => [
         'join' => 'Beitreten',
-        'apply' => 'Beitritt anfragen',
+        'apply' => 'Beitritt beantragen',
         'leave' => 'Verlassen',
         'approve' => 'Genehmigen',
         'deny' => 'Ablehnen',
@@ -87,7 +87,7 @@ return [
 
     'sections' => [
         'membership' => 'Mitgliedschaft',
-        'authorization' => 'Autorisierung',
+        'authorization' => 'Geltungsbereich',
         'permissions' => 'Berechtigungen',
         'members' => 'Mitglieder',
         'moderators' => 'Moderatoren',
@@ -104,7 +104,7 @@ return [
 
     // Vereinheitlichter Hub — alles zu einer Gruppe auf einer Seite mit Tabs.
     'hub' => [
-        'title' => 'Gruppen-Hub',
+        'title' => 'Zugriffsgruppen',
         'tabs' => [
             'overview' => 'Übersicht',
             'members' => 'Mitglieder',
@@ -128,7 +128,7 @@ return [
         'steps' => [
             'name' => 'Name',
             'join_method' => 'Beitrittsart',
-            'eligibility' => 'Berechtigung',
+            'eligibility' => 'Zielgruppe',
             'applies_to' => 'Gilt für',
             'permissions' => 'Berechtigungen',
             'review' => 'Überprüfen',

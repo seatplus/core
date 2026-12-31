@@ -3,6 +3,7 @@ import { CheckCircleIcon, InformationCircleIcon, ExclamationCircleIcon, XCircleI
 import { XMarkIcon } from '@heroicons/vue/20/solid'
 import {ref} from "vue";
 import {useToasts} from "@/Functions/useToasts.js";
+import IconButton from "@/Shared/Layout/IconButton.vue";
 import { useTranslations } from "@/composables/useTranslations";
 
 const { trans } = useTranslations();
@@ -66,17 +67,12 @@ const isError = ref(props.toast.appearance === 'error')
           </p>
         </div>
         <div class="ml-4 flex shrink-0">
-          <button
-            type="button"
-            class="inline-flex rounded-md text-content-subtle hover:text-content-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          <IconButton
+            :icon="XMarkIcon"
+            :label="trans('Close')"
+            class="-m-1"
             @click="remove"
-          >
-            <span class="sr-only">Close</span>
-            <XMarkIcon
-              class="h-5 w-5"
-              aria-hidden="true"
-            />
-          </button>
+          />
         </div>
       </div>
     </div>

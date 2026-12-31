@@ -5,6 +5,8 @@
         :data="scrollKey"
         items-element="#assets-body"
         :buffer="750"
+        :params="nextPageOptions"
+        :manual="loading"
         preserve-url
       >
         <div
@@ -28,40 +30,18 @@
             class="py-6 text-center"
             role="status"
           >
-            <svg
-              class="animate-spin mx-auto h-8 w-8 text-content-subtle"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-            >
-              <circle
-                class="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                stroke-width="4"
-              />
-              <path
-                class="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-              />
-            </svg>
+            <LoadingSpinner class="mx-auto h-8 w-8 text-content-subtle" />
             <span class="mt-2 block text-sm font-medium text-content-muted">
-              loading more locations…
+              {{ trans('loading more locations…') }}
             </span>
           </div>
         </template>
       </InfiniteScroll>
 
-      <p
+      <EmptyState
         v-if="! locations.length && ! loading"
-        class="py-6 text-center text-sm text-content-muted"
-      >
-        No assets found
-      </p>
+        :title="trans('No assets found')"
+      />
     </DeferredContent>
 
     <div
@@ -72,38 +52,23 @@
         class="inline-flex items-center gap-x-2 rounded-full bg-surface-overlay px-4 py-2 shadow-lg ring-1 ring-line"
         role="status"
       >
-        <svg
-          class="animate-spin h-5 w-5 text-content-subtle"
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-        >
-          <circle
-            class="opacity-25"
-            cx="12"
-            cy="12"
-            r="10"
-            stroke="currentColor"
-            stroke-width="4"
-          />
-          <path
-            class="opacity-75"
-            fill="currentColor"
-            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-          />
-        </svg>
-        <span class="text-sm font-medium text-content-muted">updating…</span>
+        <LoadingSpinner class="h-5 w-5 text-content-subtle" />
+        <span class="text-sm font-medium text-content-muted">{{ trans('updating…') }}</span>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
+import LoadingSpinner from "@/Shared/Layout/LoadingSpinner.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import DeferredContent from "@/Shared/Components/DeferredContent.vue";
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import { InfiniteScroll, usePage } from "@inertiajs/vue3";
 import LocationComponent from "./LocationComponent.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     scrollKey: {
@@ -126,7 +91,7 @@ const props = defineProps({
         default: false,
         type: Boolean
     },
-    // The applied asset filter, forwarded to each location's lazy per-location fetch.
+    // The applied asset filter, for the next page and each location's lazy per-location fetch.
     filter: {
         required: false,
         type: Object,
@@ -140,6 +105,18 @@ const props = defineProps({
 });
 
 const page = usePage();
+
+let runningNextPage = null
+
+// The URL does not carry the filter, so the next page has to send it.
+const nextPageOptions = computed(() => ({
+    data: props.filter,
+    onCancelToken: (token) => { runningNextPage = token },
+    onFinish: () => { runningNextPage = null },
+}))
+
+// A page of the old filter would otherwise be added to the new results.
+watch(() => props.filter, () => runningNextPage?.cancel())
 
 const locations = computed(() => page.props[props.scrollKey]?.data ?? [])
 </script>

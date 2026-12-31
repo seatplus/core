@@ -9,52 +9,52 @@
             class="shrink-0"
             tailwind_class="h-10 w-10 rounded-full"
           />
-          <h2 class="min-w-0 text-lg leading-6 font-medium text-content wrap-break-word">
+          <SectionHeading class="min-w-0">
             [{{ corporation.ticker }}] {{ corporation.name }}
-          </h2>
+          </SectionHeading>
         </div>
-        <input
+        <TextField
           v-if="!hasNoMembers"
           v-model="search"
           type="search"
-          :aria-label="`Search members of ${corporation.name}`"
-          placeholder="Search member…"
-          class="block w-full rounded-md border-line-strong text-sm shadow-xs focus:border-focus focus:ring-focus sm:w-56 sm:shrink-0"
-        >
+          :label="trans('Search members of :name', { name: corporation.name })"
+          hide-label
+          :placeholder="trans('Search member…')"
+          class="w-full sm:w-56 sm:shrink-0"
+        />
       </div>
     </template>
 
     <DeferredContent data="members">
-      <p
+      <EmptyState
         v-if="members.length === 0"
-        class="p-6 text-center text-sm text-content-muted"
-      >
-        {{ hasNoMembers ? 'This corporation has no registered members.' : 'No members found.' }}
-      </p>
+        :title="trans(hasNoMembers ? 'This corporation has no registered members.' : 'No members found.')"
+      />
 
       <ul
         v-else
         role="list"
         class="divide-y divide-line"
       >
-        <li
+        <ListRow
           v-for="member in members"
           :key="member.id"
-          class="flex items-start gap-4 px-4 py-4 sm:items-center sm:px-6"
         >
-          <EveImage
-            :object="{ character_id: member.main_character?.character_id, name: '' }"
-            :size="64"
-            class="shrink-0"
-            tailwind_class="h-10 w-10 rounded-full"
-          />
-          <div class="flex min-w-0 grow flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+          <template #leading>
+            <EveImage
+              :object="{ character_id: member.main_character?.character_id, name: '' }"
+              :size="64"
+              class="shrink-0 self-start sm:self-center"
+              tailwind_class="h-10 w-10 rounded-full"
+            />
+          </template>
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
             <div class="min-w-0 grow">
               <p class="text-sm font-semibold text-content wrap-break-word">
-                {{ member.main_character?.name ?? 'Unknown' }}
+                {{ member.main_character?.name ?? trans('Unknown') }}
               </p>
               <p class="text-sm text-content-secondary">
-                {{ member.count_complete }}/{{ member.count_total }} characters compliant
+                {{ trans(':complete/:total characters compliant', { complete: member.count_complete, total: member.count_total }) }}
               </p>
               <ul
                 role="list"
@@ -74,21 +74,25 @@
                 v-if="member.employment_status"
                 :variant="statusVariants[member.employment_status] ?? 'neutral'"
               >
-                {{ readableEnum(member.employment_status) }}
+                {{ statusLabels[member.employment_status] }}
               </Badge>
               <Badge :variant="member.count_missing === 0 ? 'success' : 'warning'">
                 {{ complianceLabel(member.count_missing) }}
               </Badge>
             </div>
           </div>
-          <Link
-            :href="member.inspect_url"
-            :aria-label="`Inspect ${member.main_character?.name ?? 'Unknown'}`"
-            class="shrink-0 rounded-sm text-sm font-medium text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          >
-            Inspect
-          </Link>
-        </li>
+          <template #trailing>
+            <Button
+              as="a"
+              variant="link"
+              :href="member.inspect_url"
+              :aria-label="trans('Inspect :name', { name: member.main_character?.name ?? trans('Unknown') })"
+              class="shrink-0 self-start sm:self-center"
+            >
+              {{ trans('Inspect') }}
+            </Button>
+          </template>
+        </ListRow>
       </ul>
     </DeferredContent>
   </CardWithHeader>
@@ -96,12 +100,19 @@
 
 <script setup>
 import { computed, ref } from "vue";
-import { Link, usePage } from "@inertiajs/vue3";
-import { readableEnum } from "@/Functions/readableEnum";
+import { usePage } from "@inertiajs/vue3";
 import DeferredContent from "@/Shared/Components/DeferredContent.vue";
 import EveImage from "@/Shared/EveImage.vue";
 import Badge from "@/Shared/Layout/Badge.vue";
+import Button from "@/Shared/Layout/Button.vue";
 import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
+import TextField from "@/Shared/Layout/Forms/TextField.vue";
+import ListRow from "@/Shared/Layout/ListRow.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans, trans_choice } = useTranslations();
 
 const props = defineProps({
   corporation: {
@@ -134,20 +145,26 @@ const members = computed(() => {
 
 function lastSeen(lastLogon) {
   if (!lastLogon) {
-    return "(no activity)";
+    return trans('(no activity)');
   }
 
   const days = Math.floor((Date.now() - new Date(lastLogon).getTime()) / 86400000);
-  return days <= 0 ? "(today)" : `(${days}d ago)`;
+  return days <= 0 ? trans('(today)') : trans('(:daysd ago)', { days });
 }
 
 function complianceLabel(missing) {
   if (missing === 0) {
-    return "Compliant";
+    return trans('Compliant');
   }
 
-  return `${missing} ${missing === 1 ? "character" : "characters"} missing scopes`;
+  return trans_choice(':count character missing scopes|:count characters missing scopes', missing);
 }
+
+const statusLabels = computed(() => ({
+  active: trans('Active'),
+  suspended: trans('Suspended'),
+  alumni: trans('Alumni'),
+}));
 
 const statusVariants = {
   active: "success",

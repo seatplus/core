@@ -1,14 +1,11 @@
 <template>
-  <section class="rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:p-6">
-    <h2 class="text-base font-semibold text-content">
-      {{ title }}
-    </h2>
-    <p
-      v-if="help"
-      class="mt-1 text-sm text-content-muted"
+  <Card as="section">
+    <SectionHeading
+      size="medium"
+      :description="help"
     >
-      {{ help }}
-    </p>
+      {{ title }}
+    </SectionHeading>
 
     <div
       v-if="entities.length"
@@ -27,15 +24,17 @@
     >
       {{ empty }}
     </p>
-  </section>
+  </Card>
 </template>
 
 <script setup>
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import EntityChip from "./EntityChip.vue";
 
 defineProps({
     title: { type: String, required: true },
-    help: { type: String, default: null },
+    help: { type: String, default: "" },
     // list of { id, entity_type, name }
     entities: { type: Array, default: () => [] },
     empty: { type: String, default: "" },

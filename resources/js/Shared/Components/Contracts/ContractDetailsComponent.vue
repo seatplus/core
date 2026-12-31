@@ -5,13 +5,13 @@
       <DetailsComponent :contract="contract" />
       <div>
         <h4 class="mb-1 text-sm text-content-muted">
-          Issuer
+          {{ trans('Issuer') }}
         </h4>
         <IssuerComponent :contract="contract" />
       </div>
       <div>
         <h4 class="mb-1 text-sm text-content-muted">
-          Assignee
+          {{ trans('Assignee') }}
         </h4>
         <AssigneeComponent :contract="contract" />
       </div>
@@ -20,9 +20,12 @@
       v-for="section in sections"
       :key="section.title"
     >
-      <h4 class="text-base font-medium text-content">
+      <SectionHeading
+        :level="4"
+        size="medium"
+      >
         {{ section.title }}
-      </h4>
+      </SectionHeading>
       <ul class="mt-2 max-h-96 overflow-y-auto border-y border-line divide-y divide-line">
         <li
           v-for="item in section.items"
@@ -39,7 +42,7 @@
           />
           <div class="min-w-0 flex-1 wrap-anywhere">
             <p class="font-medium text-content">
-              {{ item.type?.name ?? 'Unknown' }}
+              {{ item.type?.name ?? trans('Unknown') }}
             </p>
             <p class="text-content-muted">
               {{ itemDescription(item) }}
@@ -47,14 +50,14 @@
           </div>
           <div class="shrink-0 text-right tabular-nums">
             <p class="font-medium text-content">
-              <span class="sr-only">Quantity</span>
-              {{ item.quantity.toLocaleString() }}
+              <span class="sr-only">{{ trans('Quantity') }}</span>
+              {{ formatNumber(item.quantity) }}
             </p>
             <p
               v-if="item.type"
               class="text-content-muted"
             >
-              {{ getMetricPrefix(item.quantity * item.type.volume) }}
+              {{ formatVolume(item.quantity * item.type.volume) }}
             </p>
           </div>
         </li>
@@ -74,13 +77,18 @@ schema.items.required = true
 </script>
 
 <script setup>
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import { computed } from "vue";
-import {prefix} from "metric-prefix";
 import EveImage from "@/Shared/EveImage.vue"
 import AssigneeComponent from "./Cells/AssigneeComponent.vue";
 import IssuerComponent from "./Cells/IssuerComponent.vue";
 import ContractTypeComponent from "./Cells/ContractTypeComponent.vue";
 import DetailsComponent from "./Cells/DetailsComponent.vue";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { formatNumber, formatVolume } = useLocaleFormat()
+const { trans } = useTranslations()
 
 const props = defineProps({
     contract: {
@@ -91,13 +99,9 @@ const props = defineProps({
 });
 
 const sections = computed(() => [
-    { title: 'Requested Items', items: _.reject(props.contract.items, 'is_included') },
-    { title: 'Included Items', items: _.filter(props.contract.items, 'is_included') },
+    { title: trans('Requested Items'), items: _.reject(props.contract.items, 'is_included') },
+    { title: trans('Included Items'), items: _.filter(props.contract.items, 'is_included') },
 ].filter(({ items }) => items.length > 0))
-
-function getMetricPrefix(numeric_value) {
-    return prefix(numeric_value, {precision: 3, unit: 'm³'})
-}
 
 function isBlueprint(item) {
     return _.get(item, 'type.category.name') === 'Blueprint'
@@ -105,10 +109,10 @@ function isBlueprint(item) {
 
 function itemState(item) {
     if (isBlueprint(item)) {
-        return item.raw_quantity === -1 ? 'Blueprint original' : 'Blueprint copy'
+        return item.raw_quantity === -1 ? trans('Blueprint original') : trans('Blueprint copy')
     }
 
-    return item.is_singleton ? null : 'Packaged'
+    return item.is_singleton ? null : trans('Packaged')
 }
 
 function itemDescription(item) {

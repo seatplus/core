@@ -2,7 +2,7 @@
   <div class="space-y-3">
     <RequiredScopesWarning :dispatch-transfer-object="dispatchTransferObject" />
 
-    <PageHeader :page-title="pageTitle">
+    <PageHeader :page-title="trans('Character Wallets')">
       <template #primary>
         <DispatchUpdateButton />
       </template>
@@ -10,7 +10,6 @@
         <EntitySelectionButton />
       </template>
     </PageHeader>
-
 
     <div class="space-y-4">
       <WalletFilter
@@ -36,6 +35,9 @@ import DispatchUpdateButton from "@/Shared/Components/SlideOver/DispatchUpdateBu
 import RequiredScopesWarning from "@/Shared/SidebarLayout/RequiredScopesWarning.vue";
 import WalletFilter from "@/Shared/Components/Wallet/WalletFilter.vue";
 import { useJournalFilter } from "@/composables/useJournalFilter";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     dispatchTransferObject: {
@@ -56,11 +58,5 @@ const props = defineProps({
         default: () => []
     }
 });
-
-const pageTitle = 'Character Wallets'
 const { filter, areJournalsLoaded } = useJournalFilter(() => props.character_ids)
 </script>
-
-<style scoped>
-
-</style>

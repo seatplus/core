@@ -46,7 +46,7 @@ class CreateGlobalSsoScopeValidation extends FormRequest
     public function messages(): array
     {
         return [
-            'selectedScopes.required' => 'At least one character or corporation scope is required',
+            'selectedScopes.required' => __('At least one character or corporation scope is required'),
         ];
     }
 }

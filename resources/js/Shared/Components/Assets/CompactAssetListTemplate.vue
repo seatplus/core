@@ -29,11 +29,11 @@
     </div>
 
     <div class="whitespace-nowrap text-right tabular-nums text-content">
-      <span class="lg:hidden">×</span>{{ entry.quantity.toLocaleString() }}
+      <span class="lg:hidden">×</span>{{ formatNumber(entry.quantity) }}
     </div>
 
     <div class="whitespace-nowrap text-right tabular-nums">
-      <span v-if="entry.volume">{{ getMetricPrefix(entry.volume) }}</span>
+      <span v-if="entry.volume">{{ formatVolume(entry.volume) }}</span>
     </div>
 
     <div class="row-span-2 lg:row-span-1">
@@ -54,11 +54,15 @@
 </template>
 
 <script setup>
-import {prefix} from "metric-prefix";
 import { ChevronRightIcon } from '@heroicons/vue/20/solid'
 import EveImage from "@/Shared/EveImage.vue"
 import {computed, defineAsyncComponent} from "vue";
 import {usePage} from "@inertiajs/vue3";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { formatNumber, formatVolume } = useLocaleFormat()
+const { trans } = useTranslations()
 
 // Async to break the import cycle between ItemList and AssetContentsLink.
 const AssetContentsLink = defineAsyncComponent(() => import("./AssetContentsLink.vue"));
@@ -74,18 +78,19 @@ const props = defineProps({
     }
 })
 
-const type_name = _.get(props.entry, 'type.name', 'missing type information')
-const name = props.entry.name ? `${props.entry.name} (${type_name})` : type_name
-const type = {
-    ...props.entry.type,
-    name: name
-}
+const type = computed(() => {
+    const type_name = _.get(props.entry, 'type.name') ?? trans('missing type information')
 
+    return {
+        ...props.entry.type,
+        name: props.entry.name ? `${props.entry.name} (${type_name})` : type_name
+    }
+})
 
 const group = computed(() => {
-    let group_name =  _.get(props.entry, 'type.group.name', 'missing group information')
+    const group_name = _.get(props.entry, 'type.group.name') ?? trans('missing group information')
 
-    return props.entry.is_singleton ? group_name : `${group_name} (packaged)`
+    return props.entry.is_singleton ? group_name : `${group_name} ${trans('(packaged)')}`
 })
 
 const hasContent = computed(() => {
@@ -95,14 +100,4 @@ const hasContent = computed(() => {
 
 // Show the owner avatar when the user has more than one character.
 const hasOwnerPicture = computed(() => usePage().props.user.data.characters.length > 1)
-
-// Methods
-const getMetricPrefix = function (numeric_value) {
-    // metric-prefix throws on null and NaN, which would crash the whole render.
-    if (numeric_value === null || numeric_value === undefined || isNaN(numeric_value)) {
-        return ''
-    }
-
-    return prefix(numeric_value, {precision: 3, unit: 'm³'})
-}
 </script>

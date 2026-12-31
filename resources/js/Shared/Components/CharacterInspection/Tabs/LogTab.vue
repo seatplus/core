@@ -7,12 +7,9 @@
       v-if="withHeader"
       class="pb-4"
     >
-      <h2
-        id="activity-title"
-        class="text-lg font-medium text-content"
-      >
-        Activity Log
-      </h2>
+      <SectionHeading id="activity-title">
+        {{ trans('Activity Log') }}
+      </SectionHeading>
     </div>
     <div class="pt-6">
       <div class="flow-root">
@@ -51,7 +48,12 @@
                       {{ item.character.name }}
                     </p>
                     <p class="mt-0.5 text-sm text-content-muted">
-                      Commented <Time :timestamp="item.created_at" />
+                      <Time
+                        v-slot="{ text }"
+                        :timestamp="item.created_at"
+                      >
+                        {{ trans('Commented :time', { time: text }) }}
+                      </Time>
                     </p>
                     <p class="mt-2 text-sm text-content-secondary whitespace-pre-line wrap-anywhere">
                       {{ item.comment }}
@@ -59,7 +61,7 @@
                   </div>
                 </template>
                 <template v-else>
-                  <div class="relative px-1">
+                  <div class="relative shrink-0 px-1">
                     <EveImage
                       :object="item.character"
                       :size="32"
@@ -103,34 +105,21 @@
           </span>
         </div>
         <div class="min-w-0 flex-1">
-          <label
-            for="comment"
-            class="sr-only"
-          >Comment</label>
-          <textarea
+          <TextareaField
             id="comment"
             v-model="form.comment"
             name="comment"
-            rows="3"
-            class="shadow-xs block w-full focus:ring-focus focus:border-focus sm:text-sm border border-line-strong rounded-md"
-            placeholder="Leave a comment"
-            :aria-invalid="Boolean(form.errors.comment)"
-            :aria-describedby="form.errors.comment ? 'comment-error' : undefined"
+            :label="trans('web::recruitment.comment')"
+            hide-label
+            :placeholder="trans('Leave a comment')"
+            :error="form.errors.comment"
           />
-          <p
-            v-if="form.errors.comment"
-            id="comment-error"
-            class="mt-2 text-sm text-danger-content"
-          >
-            {{ firstError(form.errors.comment) }}
-          </p>
           <div class="mt-4 flex justify-end">
             <Button
               type="submit"
-              :is-inertia-button="false"
               :disabled="form.processing"
             >
-              Comment
+              {{ trans('Comment') }}
             </Button>
           </div>
         </div>
@@ -140,6 +129,8 @@
 </template>
 
 <script setup>
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
+import TextareaField from "@/Shared/Layout/Forms/TextareaField.vue";
 import { ChatBubbleBottomCenterTextIcon } from '@heroicons/vue/20/solid'
 import { computed } from "vue";
 import Button from "@/Shared/Layout/Button.vue";
@@ -147,7 +138,9 @@ import EveImage from "@/Shared/EveImage.vue";
 import Time from "@/Shared/Time.vue";
 import { useForm, usePage } from "@inertiajs/vue3";
 import { addComment } from "@/actions/Seatplus/Web/Http/Controllers/Recruitment/ApplicationsController";
-import { firstError } from "@/Functions/firstError";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     application: {
@@ -172,6 +165,10 @@ const finalDecision = computed(() => props.application.status === 'open'
     ? undefined
     : _.findLast(logEntries.value, { type: 'decision' }))
 
+const decisionLabel = computed(() => props.application.status === 'accepted'
+    ? trans('accepted the application')
+    : trans('rejected the application'))
+
 function itemsOf(entry) {
     const character = entry.causer.main_character
     const items = []
@@ -191,7 +188,7 @@ function itemsOf(entry) {
             key: `decision-${entry.id}`,
             type: 'decision',
             character,
-            label: entry === finalDecision.value ? `${props.application.status} the application` : 'approved step',
+            label: entry === finalDecision.value ? decisionLabel.value : trans('approved step'),
             created_at: entry.created_at
         })
     }
@@ -204,7 +201,7 @@ const activity = computed(() => [
         key: 'applied',
         type: 'decision',
         character: props.application.applicationable?.main_character ?? props.application.applicationable,
-        label: 'has applied',
+        label: trans('has applied'),
         created_at: props.application.created_at
     },
     ...logEntries.value.flatMap(itemsOf)

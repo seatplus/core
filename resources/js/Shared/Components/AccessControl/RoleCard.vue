@@ -1,14 +1,18 @@
 <template>
-  <div class="flex h-full flex-col rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:p-6">
+  <Card class="flex h-full flex-col">
     <div class="flex items-start justify-between gap-3">
-      <h3 class="min-w-0 text-base font-semibold text-content wrap-break-word">
+      <SectionHeading
+        :level="3"
+        size="medium"
+        class="min-w-0"
+      >
         <Link
           :href="detailUrl"
           class="rounded-sm hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {{ role.name }}
         </Link>
-      </h3>
+      </SectionHeading>
       <div class="flex shrink-0 items-center gap-2">
         <RoleTypeBadge
           :type="role.type"
@@ -50,7 +54,6 @@
       <Button
         v-if="role.can_join"
         button-size="small"
-        :is-inertia-button="false"
         @click="actions.join(role.id)"
       >
         {{ trans('web::access_control.actions.join') }}
@@ -58,7 +61,6 @@
       <Button
         v-if="role.can_apply"
         button-size="small"
-        :is-inertia-button="false"
         @click="actions.apply(role.id)"
       >
         {{ trans('web::access_control.actions.apply') }}
@@ -66,13 +68,12 @@
       <Button
         v-if="role.can_leave"
         button-size="small"
-        :is-inertia-button="false"
         @click="actions.leave(role.id)"
       >
         {{ trans('web::access_control.actions.leave') }}
       </Button>
     </div>
-  </div>
+  </Card>
 </template>
 
 <script setup>
@@ -81,6 +82,8 @@ import { Link } from "@inertiajs/vue3";
 import { Cog6ToothIcon } from "@heroicons/vue/24/outline";
 import Badge from "@/Shared/Layout/Badge.vue";
 import Button from "@/Shared/Layout/Button.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import RoleTypeBadge from "./RoleTypeBadge.vue";
 import { useRoleActions } from "@/composables/useRoleActions";
 import { useTranslations } from "@/composables/useTranslations";

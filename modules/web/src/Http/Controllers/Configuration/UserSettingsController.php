@@ -28,14 +28,22 @@ namespace Seatplus\Web\Http\Controllers\Configuration;
 
 use Inertia\Inertia;
 use Inertia\Response;
+use Seatplus\Auth\Models\User;
 use Seatplus\Web\Http\Resources\UserRessource;
 
 class UserSettingsController
 {
     public function index(): Response
     {
+        /** @var User $user */
+        $user = auth()->user();
+        $user->loadMissing([
+            'mainCharacter',
+            'characters' => ['corporation', 'refreshToken', 'alliance'],
+        ]);
+
         return Inertia::render('Configuration/UserSettings', [
-            'user' => UserRessource::make(auth()->user()),
+            'user' => UserRessource::make($user),
         ]);
     }
 }

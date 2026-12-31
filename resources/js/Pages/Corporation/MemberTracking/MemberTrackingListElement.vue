@@ -25,7 +25,7 @@
 
     <div class="px-3 py-1 col-span-2">
       <EntityBlock
-        :entity="{type_id: member.ship_type_id, name: member.ship?.name ?? 'Unknown Ship'}"
+        :entity="{type_id: member.ship_type_id, name: member.ship?.name ?? trans('Unknown Ship')}"
         :image-size="6"
         name-font-size="sm"
       />
@@ -51,6 +51,9 @@ import { computed } from "vue";
 import EntityBlock from "@/Shared/Layout/Eve/EntityBlock.vue";
 import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
 import Time from "@/Shared/Time.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 const props = defineProps({
     member: {
@@ -63,5 +66,5 @@ const props = defineProps({
     }
 });
 
-const locationName = computed(() => props.member.location?.name ?? 'Unknown Location')
+const locationName = computed(() => props.member.location?.name ?? trans('Unknown Location'))
 </script>

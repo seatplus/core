@@ -1,6 +1,6 @@
 <template>
   <div class="px-4 sm:mx-auto sm:w-full sm:max-w-md sm:px-0">
-    <AppHead app-title="Login" />
+    <AppHead :app-title="trans('Login')" />
     <div class="text-center">
       <img
         class="mx-auto h-12 w-auto"
@@ -15,22 +15,24 @@
       </p>
     </div>
 
-    <a
+    <Button
+      external
       :href="ssoUrl"
-      class="mt-8 flex w-full items-center justify-center gap-2 rounded-md bg-accent-solid px-4 py-2 text-sm font-medium text-solid-content shadow-xs transition-colors duration-150 ease-in-out hover:bg-accent-solid-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      variant="primary"
+      class="mt-8 w-full"
     >
       <LockClosedIcon
-        class="h-5 w-5"
+        class="-ml-1 mr-2 h-5 w-5"
         aria-hidden="true"
       />
-      Sign in
-    </a>
+      {{ trans('Sign in') }}
+    </Button>
 
     <div class="mt-6 flex justify-center">
-      <select
+      <SelectField
         v-model="selectedLocale"
-        aria-label="Language"
-        class="rounded-md border-line-strong bg-surface-raised text-sm text-content-secondary shadow-xs focus:border-focus focus:ring-focus"
+        :label="trans('Language')"
+        hide-label
         @change="switchLocale"
       >
         <option
@@ -40,7 +42,7 @@
         >
           {{ localeName(code) }}
         </option>
-      </select>
+      </SelectField>
     </div>
   </div>
 </template>
@@ -56,6 +58,8 @@ export default {
 <script setup>
 import { computed, ref } from "vue";
 import AppHead from "@/Shared/AppHead.vue";
+import Button from "@/Shared/Layout/Button.vue";
+import SelectField from "@/Shared/Layout/Forms/SelectField.vue";
 import { router, usePage } from "@inertiajs/vue3";
 import { LockClosedIcon } from "@heroicons/vue/20/solid";
 import { localeName } from "@/i18n/localeName";
@@ -73,8 +77,7 @@ const locales = computed(() => page.props.locales || [])
 
 const ssoUrl = computed(() => RedirectSSOController.url())
 
-// `translations` is a reactive Inertia prop now — the redirect back re-renders
-// in the newly-selected language without a full page reload.
+// The redirect back brings the texts of the new language, no full page reload needed.
 function switchLocale() {
     router.post(postLocale.url(), { locale: selectedLocale.value }, {
         preserveScroll: true,

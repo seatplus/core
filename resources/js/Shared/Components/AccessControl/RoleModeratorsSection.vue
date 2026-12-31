@@ -1,19 +1,24 @@
 <template>
-  <section class="rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:p-6">
-    <h2 class="text-base font-semibold text-content">
-      {{ trans('web::access_control.sections.moderators') }}
-    </h2>
+  <CardWithHeader
+    as="section"
+    :clip="false"
+  >
+    <template #header>
+      <SectionHeading size="medium">
+        {{ trans('web::access_control.sections.moderators') }}
+      </SectionHeading>
 
-    <div
-      v-if="canManage"
-      class="mt-3"
-    >
-      <UserPicker @select="(userId) => actions.addModerator(roleId, userId)" />
-    </div>
+      <div
+        v-if="canManage"
+        class="mt-3"
+      >
+        <UserPicker @select="(userId) => actions.addModerator(roleId, userId)" />
+      </div>
+    </template>
 
     <ul
       v-if="moderators.length"
-      class="mt-3 divide-y divide-line"
+      class="divide-y divide-line"
     >
       <MemberRow
         v-for="moderator in moderators"
@@ -22,26 +27,26 @@
       >
         <Button
           v-if="canManage"
+          variant="danger-secondary"
           button-size="small"
-          :is-inertia-button="false"
-          class="text-danger-content"
           @click="actions.removeModerator(roleId, moderator.user_id)"
         >
           {{ trans('web::access_control.actions.remove_moderator') }}
         </Button>
       </MemberRow>
     </ul>
-    <p
+    <EmptyState
       v-else
-      class="mt-3 text-sm text-content-muted"
-    >
-      {{ trans('web::access_control.moderate.no_moderators') }}
-    </p>
-  </section>
+      :title="trans('web::access_control.moderate.no_moderators')"
+    />
+  </CardWithHeader>
 </template>
 
 <script setup>
 import Button from "@/Shared/Layout/Button.vue";
+import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import MemberRow from "./MemberRow.vue";
 import UserPicker from "./UserPicker.vue";
 import { useRoleActions } from "@/composables/useRoleActions";

@@ -67,7 +67,7 @@ class DispatchJobController extends Controller
         $cache_key = "{$manual_job}:{$id}";
 
         if (cache($cache_key)) {
-            return back()->with('error', 'job was already queued');
+            return back()->with('error', __('job was already queued'));
         }
 
         // Affiliation is validated upstream (DispatchIndividualJob's bounded coversCharacter /
@@ -79,7 +79,7 @@ class DispatchJobController extends Controller
         $refresh_token = $this->getRefreshToken($job);
 
         if (! $refresh_token instanceof RefreshToken) {
-            return back()->with('error', 'no token with the required scopes is available for this request');
+            return back()->with('error', __('no token with the required scopes is available for this request'));
         }
 
         $batch_name = sprintf('Manual batch update of %s', $cache_key);

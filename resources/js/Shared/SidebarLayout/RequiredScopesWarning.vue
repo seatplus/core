@@ -15,6 +15,7 @@
         </p>
       </div>
       <div class="ml-auto flex shrink-0 items-center gap-3">
+        <!-- hand-built: keeps the warning colour; no Disclosure, because all pages share the state -->
         <button
           type="button"
           class="cursor-pointer rounded-md px-2 py-1 font-medium underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
@@ -22,16 +23,18 @@
           :aria-controls="openScopeWarning ? detailsId : undefined"
           @click="flipScopeWarning"
         >
-          {{ openScopeWarning ? 'Hide details' : 'Show details' }}
+          {{ trans(openScopeWarning ? 'Hide details' : 'Show details') }}
         </button>
-        <a
+        <Button
           v-if="affectedCharacters.length === 1 && !$page.props.user.data.impersonating"
+          external
           :href="stepUpUrl(affectedCharacters[0])"
-          :aria-label="`Fix permissions of ${affectedCharacters[0].name}`"
-          :class="fixLinkClass"
+          :aria-label="trans('Fix permissions of :name', { name: affectedCharacters[0].name })"
+          button-size="small"
+          class="shrink-0"
         >
-          Fix
-        </a>
+          {{ trans('Fix') }}
+        </Button>
       </div>
     </div>
 
@@ -65,14 +68,16 @@
             </li>
           </ul>
         </div>
-        <a
+        <Button
           v-if="affectedCharacters.length > 1 && !$page.props.user.data.impersonating"
+          external
           :href="stepUpUrl(character)"
-          :aria-label="`Fix permissions of ${character.name}`"
-          :class="fixLinkClass"
+          :aria-label="trans('Fix permissions of :name', { name: character.name })"
+          button-size="small"
+          class="shrink-0"
         >
-          Fix
-        </a>
+          {{ trans('Fix') }}
+        </Button>
       </li>
     </ul>
   </div>
@@ -83,8 +88,12 @@ import { computed, useId } from "vue";
 import { usePage } from "@inertiajs/vue3";
 import { ExclamationTriangleIcon } from "@heroicons/vue/20/solid";
 import EveImage from "@/Shared/EveImage.vue";
+import Button from "@/Shared/Layout/Button.vue";
 import StepUpController from "@/actions/Seatplus/Auth/Http/Controllers/Auth/StepUpController";
 import { useGlobalState } from "@/Functions/useGlobalState";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans, trans_choice } = useTranslations();
 
 const props = defineProps({
     dispatchTransferObject: {
@@ -92,8 +101,6 @@ const props = defineProps({
         required: true
     }
 })
-
-const fixLinkClass = 'shrink-0 rounded-md border border-line-strong bg-surface-raised px-3 py-1 font-medium text-content-secondary shadow-xs hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
 
 const page = usePage()
 const detailsId = useId()
@@ -109,9 +116,10 @@ const affectedCharacters = computed(() => {
     })).filter((character) => character.missing_scopes.length > 0)
 })
 
-const summary = computed(() => affectedCharacters.value.length === 1
-    ? '1 character is missing permissions'
-    : `${affectedCharacters.value.length} characters are missing permissions`)
+const summary = computed(() => trans_choice(
+    ':count character is missing permissions|:count characters are missing permissions',
+    affectedCharacters.value.length,
+))
 
 // The callback validates `redirect` and returns the user to it.
 const stepUpUrl = (character) => StepUpController.url(character.character_id, {

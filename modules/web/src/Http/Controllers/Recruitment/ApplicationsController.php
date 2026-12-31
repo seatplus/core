@@ -62,7 +62,7 @@ class ApplicationsController extends Controller
     {
         $action->execute($application_request->all());
 
-        return back()->with('success', 'Application submitted');
+        return back()->with('success', __('Application submitted'));
     }
 
     public function pullCharacterApplication(int $character_id, DeleteCharacterApplicationAction $action): RedirectResponse
@@ -78,7 +78,7 @@ class ApplicationsController extends Controller
     private function withdrawalResponse(bool $isWithdrawn): RedirectResponse
     {
         return $isWithdrawn
-            ? back()->with('success', 'Application deleted')
+            ? back()->with('success', __('Application deleted'))
             : back()->with('warning', trans('web::recruitment.withdraw_locked'));
     }
 
@@ -120,7 +120,7 @@ class ApplicationsController extends Controller
             'can_impersonate' => $application->status === 'open' && $applicationable instanceof User && $impersonateService->mayBeImpersonatedByRecruiters($applicationable),
             'watchlist' => $watchlist,
             'activeSidebarElement' => 'recruitment.reviews',
-            'pageTranslations' => Translations::gather(['web::wallet_journal']),
+            'pageTranslations' => Translations::gather(['web::recruitment', 'web::wallet_journal']),
         ], $inspectionProps->build($this->characterIds($characters), request(), $watchlist)));
     }
 
@@ -187,6 +187,8 @@ class ApplicationsController extends Controller
         $request->validate([
             'decision' => ['required', Rule::in(['rejected', 'accepted'])],
             'explanation' => ['required_if:decision,rejected'],
+        ], [
+            'explanation.required_if' => __('The explanation field is required when decision is rejected.'),
         ]);
 
         $application = Application::findOrFail($application_id);
@@ -199,23 +201,28 @@ class ApplicationsController extends Controller
         );
 
         return to_route('recruitment.reviews')
-            ->with('success', sprintf('%s %s', match ($application->applicationable_type) {
-                User::class => 'User',
-                CharacterInfo::class => 'Character',
-                default => 'Applicant',
-            }, $request->input('decision')));
+            ->with('success', $this->decisionMessage($application, $request->input('decision') === 'accepted'));
+    }
+
+    private function decisionMessage(Application $application, bool $isAccepted): string
+    {
+        return match ($application->applicationable_type) {
+            User::class => $isAccepted ? __('User accepted') : __('User rejected'),
+            CharacterInfo::class => $isAccepted ? __('Character accepted') : __('Character rejected'),
+            default => $isAccepted ? __('Applicant accepted') : __('Applicant rejected'),
+        };
     }
 
     public function addComment(string $application_id, Request $request, CreateApplicationLogEntryAction $action): RedirectResponse
     {
-        $request->validate(['comment' => ['required', 'string']]);
+        $request->validate(['comment' => ['required', 'string']], ['comment.required' => __('The comment field is required.')]);
 
         $action->setApplicationId($application_id)
             ->setType('comment')
             ->setComment($request->input('comment'))
             ->execute();
 
-        return back()->with('success', 'comment created');
+        return back()->with('success', __('comment created'));
     }
 
     public function dispatchBatchUpdate(string $application_id, int $character_id, ApplicationGroupService $groupService): JsonResponse

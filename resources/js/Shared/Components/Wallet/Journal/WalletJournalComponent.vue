@@ -7,31 +7,31 @@
           class="min-w-0 grow"
         />
         <div class="shrink-0 text-right text-sm text-content-muted">
-          Journal
+          {{ trans('Journal') }}
         </div>
       </div>
     </template>
     <!-- scroll-region: lets Inertia track/restore this custom scroll container's
          position, so <InfiniteScroll> merges the next page without jumping to top. -->
     <div
-      class="relative max-h-96 overflow-y-auto"
+      class="@container relative max-h-96 overflow-y-auto"
       scroll-region=""
     >
-      <div class="hidden sm:grid sm:grid-cols-12 sm:gap-x-0 sm:gap-y-0.5 grid-flow-row z-10 sticky top-0 border-t border-b border-line bg-surface-muted text-sm font-medium text-content-muted">
-        <div class="px-6 sm:px-3 py-1 col-span-2">
-          Date
+      <div class="hidden @min-[34rem]:grid @min-[34rem]:grid-cols-[6.5rem_minmax(0,1fr)_11rem_2.75rem] z-10 sticky top-0 border-t border-b border-line bg-surface-muted text-sm font-medium text-content-muted">
+        <div class="px-3 py-1">
+          {{ trans('Date') }}
         </div>
-        <div class="px-6 sm:px-3 py-1 col-span-2">
-          Type
+        <div class="px-3 py-1">
+          {{ trans('Type') }}
         </div>
-        <div class="px-6 sm:px-3 py-1 col-span-3 text-right">
-          Amount
+        <div class="px-3 py-1 text-right">
+          <div>{{ trans('Amount') }}</div>
+          <div class="font-normal">
+            {{ trans('Balance') }}
+          </div>
         </div>
-        <div class="px-6 sm:px-3 py-1 col-span-3 text-right">
-          Balance
-        </div>
-        <div class="px-6 sm:px-3 py-1 col-span-2">
-          <span class="sr-only">Expand</span>
+        <div class="px-3 py-1">
+          <span class="sr-only">{{ trans('Expand') }}</span>
         </div>
       </div>
 
@@ -67,6 +67,9 @@ import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
 import WalletJournalRowComponent from "./WalletJournalRowComponent.vue";
 import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
 import { InfiniteScroll, usePage } from "@inertiajs/vue3";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     id: {
@@ -101,7 +104,3 @@ const scrollBodyId = computed(() => props.division
 
 const journalEntries = computed(() => page.props[scrollKey.value]?.data ?? [])
 </script>
-
-<style scoped>
-
-</style>

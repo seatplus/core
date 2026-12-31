@@ -86,7 +86,7 @@ class DispatchIndividualJob extends FormRequest
                 'integer',
                 function (string $attribute, mixed $value, Closure $fail) use ($permission): void {
                     if (! (new GetAffiliatedIds)->coversCharacter((int) $value, $permission)) {
-                        $fail('The selected character is not among your affiliated characters.');
+                        $fail(__('The selected character is not among your affiliated characters.'));
                     }
                 },
             ],
@@ -95,7 +95,7 @@ class DispatchIndividualJob extends FormRequest
                 'integer',
                 function (string $attribute, mixed $value, Closure $fail) use ($permission, $corporationRole): void {
                     if (! (new GetAffiliatedIds)->coversCorporation((int) $value, $permission, $corporationRole)) {
-                        $fail('The selected corporation is not among your affiliated corporations.');
+                        $fail(__('The selected corporation is not among your affiliated corporations.'));
                     }
                 },
             ],

@@ -58,7 +58,7 @@ class CheckRequiredScopes extends CheckRequiredScopesMiddleware
                 'name' => $character->name,
                 // The corporation comes eager-loaded with the character (BuildScopesArrayService's
                 // CHARACTER_RELATIONS), so re-finding it here was a query per non-compliant character.
-                'corporation' => $character->corporation->name ?? 'Unknown Corporation',
+                'corporation' => $character->corporation->name ?? __('Unknown Corporation'),
                 'upgrade_url' => route('auth.eve.step_up', [
                     'character_id' => $character->character_id,
                     'add_scopes' => implode(',', $missing['missing_scopes']),

@@ -1,28 +1,17 @@
 <template>
   <div class="space-y-3">
-    <PageHeader page-title="Job Portal" />
+    <PageHeader :page-title="trans('Job Portal')" />
 
     <p class="max-w-4xl text-sm leading-5 text-content-muted">
-      The following corporations are open for recruitment. A posting is either <strong class="font-medium text-content">single character</strong>
-      &mdash; apply with one character and only that character must meet the SSO scope requirements &mdash;
-      or <strong class="font-medium text-content">whole account</strong>, where every character on your account must meet them.
+      {{ trans('The following corporations are open for recruitment. A posting is either single character — apply with one character and only that character must meet the SSO scope requirements — or whole account, where every character on your account must meet them.') }}
     </p>
 
-    <div
+    <EmptyState
       v-if="postings.length === 0"
-      class="text-center py-12"
-    >
-      <BriefcaseIcon
-        class="mx-auto h-12 w-12 text-content-subtle"
-        aria-hidden="true"
-      />
-      <h2 class="mt-2 text-sm font-semibold text-content">
-        No open job postings
-      </h2>
-      <p class="mt-1 text-sm text-content-muted">
-        No corporation is currently recruiting. Check back later.
-      </p>
-    </div>
+      :icon="BriefcaseIcon"
+      :title="trans('No open job postings')"
+      :description="trans('No corporation is currently recruiting. Check back later.')"
+    />
 
     <div
       v-else
@@ -42,8 +31,10 @@
 
 <script setup>
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import { BriefcaseIcon } from "@heroicons/vue/24/outline";
 import PostingCard from "./PostingCard.vue";
+import { useTranslations } from "@/composables/useTranslations";
 
 const props = defineProps({
   postings: {
@@ -63,6 +54,8 @@ const props = defineProps({
     type: String,
   },
 });
+
+const { trans } = useTranslations();
 
 function applicationFor(corporationId) {
   return props.myApplications.find((application) => application.corporation.corporation_id === corporationId) ?? null;

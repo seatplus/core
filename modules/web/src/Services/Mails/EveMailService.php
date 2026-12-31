@@ -50,7 +50,7 @@ class EveMailService
     /** @return Collection<int, array<mixed>> */
     public function getThreads(EsiClient $esi): Collection
     {
-        $clean_body = $this->stripTags($this->mail->body ?? 'mail body has not been fetched yet.');
+        $clean_body = $this->stripTags($this->mail->body ?? __('mail body has not been fetched yet.'));
 
         // now split the clean body into threads
         return collect(explode('--------------------------------<br>', $clean_body))

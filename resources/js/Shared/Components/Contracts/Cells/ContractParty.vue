@@ -9,13 +9,14 @@
       :key="id"
       :class="blockClass"
       :image-size="10"
+      :with-alliance="withAlliance"
       name-font-size="sm"
     />
     <p
       v-else
       class="text-content-muted"
     >
-      None
+      {{ trans('None') }}
     </p>
 
     <div v-if="secondaryId">
@@ -27,6 +28,7 @@
         :key="secondaryId"
         :class="blockClass"
         :image-size="6"
+        :with-alliance="withAlliance"
         name-font-size="xs"
       />
     </div>
@@ -35,6 +37,9 @@
 
 <script setup>
 import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 defineProps({
     id: {
@@ -51,9 +56,14 @@ defineProps({
         required: false,
         type: String,
         default: ''
+    },
+    withAlliance: {
+        required: false,
+        type: Boolean,
+        default: true
     }
 });
 
-// The block cuts the corporation, a contract needs both names in full.
-const blockClass = '*:first:mr-3 @max-[8rem]:*:first:hidden [&_p]:whitespace-normal'
+// The block cuts the corporation after one line, but a contract names its parties in full.
+const blockClass = '*:first:mr-3 @max-[12.5rem]:*:first:hidden [&_p]:whitespace-normal'
 </script>

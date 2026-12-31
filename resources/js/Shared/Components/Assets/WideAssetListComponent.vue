@@ -4,7 +4,7 @@
     :key="asset.item_id"
   >
     <template #avatar>
-      <span class="inline-flex flex-col items-end">
+      <span class="inline-flex w-12 shrink-0 flex-col items-end">
         <EveImage
           v-if="asset.type"
           tailwind_class="h-12 w-12 rounded-full bg-surface-muted"
@@ -17,9 +17,9 @@
         >N/A</span>
 
         <span
-          v-if="asset.quantity > 1"
+          v-if="asset.quantity > 1 && fitsOnImage(asset.quantity)"
           class="relative -mt-4 -mb-1 -mr-1 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium leading-4 tabular-nums text-accent-soft-content"
-        >{{ asset.quantity.toLocaleString() }}</span>
+        >{{ formatNumber(asset.quantity) }}</span>
       </span>
       <EveImage
         v-if="hasOwnerPicture"
@@ -41,6 +41,14 @@
         />
         <span class="truncate">{{ getType(asset).name }}</span>
       </template>
+      <Badge
+        v-if="! fitsOnImage(asset.quantity)"
+        variant="accent"
+        class="shrink-0 tabular-nums"
+        :class="{ 'ml-2': asset.name }"
+      >
+        {{ formatNumber(asset.quantity) }}
+      </Badge>
     </template>
 
     <template #upper_right>
@@ -49,12 +57,12 @@
           {{ getType(asset).group.name }} <span
             v-if="!asset.is_singleton"
             class="text-content-muted"
-          >(packaged)</span>
+          >{{ trans('(packaged)') }}</span>
         </span>
         <span
           v-if="asset.volume"
           class="shrink-0 whitespace-nowrap text-right tabular-nums"
-        >{{ getMetricPrefix(asset.volume) }}</span>
+        >{{ formatVolume(asset.volume) }}</span>
       </div>
     </template>
 
@@ -79,13 +87,18 @@
 
 import WideListElement from "@/Shared/WideListElement.vue";
 import EveImage from "@/Shared/EveImage.vue";
+import Badge from "@/Shared/Layout/Badge.vue";
 import { usePage } from '@inertiajs/vue3';
-import { prefix } from 'metric-prefix'
 import {computed, defineAsyncComponent} from "vue";
 
 // Async to break the import cycle between ItemList and AssetContentsLink.
 const AssetContentsLink = defineAsyncComponent(() => import("./AssetContentsLink.vue"));
 import {TagIcon, ChevronRightIcon} from "@heroicons/vue/20/solid";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { formatNumber, formatVolume } = useLocaleFormat()
+const { trans } = useTranslations()
 
 defineProps({
   items: {
@@ -97,14 +110,13 @@ defineProps({
 // Show the owner avatar when the user has more than one character (helps attribute assets).
 const hasOwnerPicture = computed(() => usePage().props.user.data.characters.length > 1)
 
-const getMetricPrefix = function (numeric_value) {
-    return prefix(numeric_value, {precision: 3, unit: 'm³'})
-}
-
 // content_count on the (unfiltered) list path; the loaded content array on the filtered path.
 const hasContent = function (asset) {
     return (asset.content_count ?? _.size(asset.content)) > 0
 }
+
+// A wider badge would reach beyond the row or cover the name.
+const fitsOnImage = (quantity) => quantity < 1_000_000
 
 const getType = function (asset) {
 
@@ -113,9 +125,9 @@ const getType = function (asset) {
   // if type is not set we create a dummy type
   if (!type) {
     type = {
-      name: 'Unknown',
+      name: trans('Unknown'),
       group: {
-        name: 'Unknown'
+        name: trans('Unknown')
       }
     }
   }

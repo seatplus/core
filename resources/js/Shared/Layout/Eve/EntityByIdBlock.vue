@@ -34,6 +34,9 @@
 import {computed, onMounted, onUnmounted, ref} from "vue";
 import EveImage from "@/Shared/EveImage.vue"
 import { useResolveEntity } from "@/Functions/useResolveEntity";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 const props = defineProps({
     id: {
@@ -41,6 +44,11 @@ const props = defineProps({
         type: Number
     },
     withSubText: {
+        required: false,
+        type: Boolean,
+        default: true
+    },
+    withAlliance: {
         required: false,
         type: Boolean,
         default: true
@@ -91,9 +99,9 @@ onUnmounted(() => {
     observer.disconnect()
 })
 
-const subText = computed(() => [_.get(entity.value, 'corporation.name'), _.get(entity.value, 'alliance.name')].filter( Boolean ).join(' | '))
+const subText = computed(() => [_.get(entity.value, 'corporation.name'), props.withAlliance && _.get(entity.value, 'alliance.name')].filter( Boolean ).join(' | '))
 
-const name = computed(() => _.get(entity.value, 'name', 'missing name'))
+const name = computed(() => _.get(entity.value, 'name', trans('missing name')))
 
 const image_class = computed(() => `h-${props.imageSize} w-${props.imageSize} rounded-full`)
 

@@ -1,11 +1,11 @@
 <template>
-  <OnboardingPanel title="Job Postings">
+  <OnboardingPanel :title="trans('Job Postings')">
     <template #description>
       <p>
-        The following corporations are open for new recruits. With a character posting you apply with single characters, and only these need the required SSO scopes.
+        {{ trans('The following corporations are open for new recruits. With a character posting you apply with single characters, and only these need the required SSO scopes.') }}
       </p>
       <p>
-        With a user posting your whole account applies, and every character on it needs the required SSO scopes.
+        {{ trans('With a user posting your whole account applies, and every character on it needs the required SSO scopes.') }}
       </p>
     </template>
 
@@ -19,12 +19,10 @@
         :enlistment="enlistment"
       />
     </div>
-    <p
+    <EmptyState
       v-else
-      class="text-sm text-content-muted"
-    >
-      There are no open job postings.
-    </p>
+      :title="trans('There are no open job postings.')"
+    />
 
     <template #footer>
       <slot />
@@ -35,6 +33,10 @@
 <script setup>
 import Enlistment from "@/Pages/Dashboard/Enlistment.vue";
 import OnboardingPanel from "@/Pages/Onboarding/OnboardingPanel.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 defineProps({
     enlistments: {

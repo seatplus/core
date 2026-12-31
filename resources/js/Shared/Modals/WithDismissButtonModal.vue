@@ -1,67 +1,31 @@
 <template>
-  <TransitionRoot
-    as="template"
-    :show="open"
+  <Modal
+    v-model="open"
+    :width="width"
   >
-    <Dialog
-      as="div"
-      class="fixed z-10 inset-0 overflow-y-auto"
-      @close="close()"
-    >
-      <div class="flex items-end justify-center min-h-screen p-4 text-center sm:block sm:p-0">
-        <TransitionChild
-          as="template"
-          enter="ease-out duration-300"
-          enter-from="opacity-0"
-          enter-to="opacity-100"
-          leave="ease-in duration-200"
-          leave-from="opacity-100"
-          leave-to="opacity-0"
-        >
-          <DialogOverlay class="fixed inset-0 bg-scrim/75 transition-opacity" />
-        </TransitionChild>
-        <span
-          class="hidden sm:inline-block sm:align-middle sm:h-screen"
-          aria-hidden="true"
-        >&#8203;</span>
-        <TransitionChild
-          as="template"
-          enter="ease-out duration-300"
-          enter-from="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-          enter-to="opacity-100 translate-y-0 sm:scale-100"
-          leave="ease-in duration-200"
-          leave-from="opacity-100 translate-y-0 sm:scale-100"
-          leave-to="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-        >
-          <div
-            :class="{'sm:max-w-lg': width === 'lg', 'sm:max-w-xl': width === 'xl', 'sm:max-w-2xl': width === '2xl', 'sm:max-w-3xl': width === '3xl', 'sm:max-w-4xl': width === '4xl', 'sm:max-w-5xl': width === '5xl' }"
-            class="relative inline-block w-full align-bottom bg-surface-overlay rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transition-all dark:ring-1 dark:ring-line sm:my-8 sm:align-middle sm:p-6"
-          >
-            <div class="absolute top-0 right-0 z-20 pt-4 pr-4">
-              <button
-                type="button"
-                class="block rounded-md text-content-subtle hover:text-content-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                @click="close()"
-              >
-                <span class="sr-only">Close</span>
-                <XMarkIcon
-                  class="h-6 w-6"
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
-            <slot />
-          </div>
-        </TransitionChild>
+    <div class="px-4 pt-5 pb-4 sm:p-6">
+      <div class="absolute top-0 right-0 z-20 pt-4 pr-4">
+        <IconButton
+          :icon="XMarkIcon"
+          :label="trans('Close')"
+          button-size="large"
+          class="-m-1"
+          @click="open = false"
+        />
       </div>
-    </Dialog>
-  </TransitionRoot>
+      <slot />
+    </div>
+  </Modal>
 </template>
 
 <script setup>
 import { computed } from 'vue'
-import { Dialog, DialogOverlay, TransitionChild, TransitionRoot } from '@headlessui/vue'
 import { XMarkIcon } from '@heroicons/vue/24/outline'
+import IconButton from '@/Shared/Layout/IconButton.vue'
+import Modal from './Modal.vue'
+import { useTranslations } from '@/composables/useTranslations';
+
+const { trans } = useTranslations();
 
 const props = defineProps({
     modelValue: {
@@ -78,6 +42,8 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue']);
 
-const open = computed(() => props.modelValue)
-const close = () => emit('update:modelValue', false)
+const open = computed({
+    get: () => props.modelValue,
+    set: (value) => emit('update:modelValue', value),
+})
 </script>

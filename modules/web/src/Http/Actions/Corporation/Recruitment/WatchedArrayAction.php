@@ -73,21 +73,21 @@ class WatchedArrayAction
     {
         $types = $this->enlistment->types->map(fn (Type $type) => [
             'id' => intval(1 .$type->type_id),
-            'name' => $type->name.' (type)',
+            'name' => __(':name (type)', ['name' => $type->name]),
             'watchable_id' => $type->type_id,
             'watchable_type' => Type::class,
         ]);
 
         $groups = $this->enlistment->groups->map(fn (Group $group) => [
             'id' => intval(1 .$group->group_id),
-            'name' => $group->name.' (group)',
+            'name' => __(':name (group)', ['name' => $group->name]),
             'watchable_id' => $group->group_id,
             'watchable_type' => Group::class,
         ]);
 
         $categories = $this->enlistment->categories->map(fn (Category $category) => [
             'id' => intval(1 .$category->category_id),
-            'name' => $category->name.' (category)',
+            'name' => __(':name (category)', ['name' => $category->name]),
             'watchable_id' => $category->category_id,
             'watchable_type' => Category::class,
         ]);

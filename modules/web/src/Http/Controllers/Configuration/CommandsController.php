@@ -36,6 +36,6 @@ class CommandsController extends Controller
     {
         Artisan::call('seatplus:cache:clear --force');
 
-        return back()->with('success', 'Cache cleared');
+        return back()->with('success', __('Cache cleared'));
     }
 }

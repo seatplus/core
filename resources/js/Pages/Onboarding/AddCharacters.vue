@@ -1,7 +1,7 @@
 <template>
-  <OnboardingPanel title="Add Characters">
+  <OnboardingPanel :title="trans('Add Characters')">
     <template #description>
-      <p>Please add all characters you want to track. You can add more later.</p>
+      <p>{{ trans('Please add all characters you want to track. You can add more later.') }}</p>
     </template>
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -14,7 +14,7 @@
           class="h-10 w-10 shrink-0 text-content-subtle"
           aria-hidden="true"
         />
-        Add another character
+        {{ trans('Add another character') }}
       </a>
       <EntityByIdBlock
         v-for="character in characters"
@@ -35,6 +35,9 @@ import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
 import OnboardingPanel from "@/Pages/Onboarding/OnboardingPanel.vue";
 import { UserPlusIcon } from "@heroicons/vue/24/outline";
 import RedirectSSOController from "@/actions/Seatplus/Auth/Http/Controllers/Auth/RedirectSSOController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 defineProps({
     characters: {

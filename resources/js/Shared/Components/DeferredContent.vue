@@ -5,7 +5,7 @@
         class="space-y-3 p-4"
         role="status"
       >
-        <span class="sr-only">Loading…</span>
+        <span class="sr-only">{{ trans('Loading…') }}</span>
         <div
           v-for="n in 5"
           :key="n"
@@ -16,15 +16,15 @@
 
     <template #rescue="{ reloading }">
       <div class="p-4 text-center text-sm text-content-muted">
-        <p>This could not be loaded.</p>
-        <button
-          type="button"
-          class="mt-2 font-medium text-accent hover:text-accent-hover rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+        <p>{{ trans('This could not be loaded.') }}</p>
+        <Button
+          variant="link"
+          class="mt-2"
           :disabled="reloading"
           @click="retry"
         >
-          Try again
-        </button>
+          {{ trans('Try again') }}
+        </Button>
       </div>
     </template>
 
@@ -33,7 +33,11 @@
 </template>
 
 <script setup>
+import Button from "@/Shared/Layout/Button.vue";
 import { Deferred, router } from "@inertiajs/vue3";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     data: {

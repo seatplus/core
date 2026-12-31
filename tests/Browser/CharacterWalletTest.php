@@ -2,6 +2,7 @@
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
+use Seatplus\Eveapi\Models\Universe\Type;
 use Seatplus\Eveapi\Models\Wallet\WalletJournal;
 use Seatplus\Eveapi\Models\Wallet\WalletTransaction;
 
@@ -236,6 +237,75 @@ it('never cuts off the digits of a large amount', function (int $width) {
     expect($page->script("{$cells}.filter((cell) => cell.scrollWidth > cell.clientWidth).map((cell) => cell.innerText)"))->toBe([]);
 })->with(['phone' => 375, 'tablet with sidebar' => 768]);
 
+/**
+ * The words in $elements (a JS expression) that continue on a second line or that are cut off.
+ * A hyphen between letters ends a word, a minus sign does not.
+ *
+ * @return list<string>
+ */
+function brokenWords(mixed $page, string $elements): array
+{
+    return $page->script(<<<JS
+        {$elements}.flatMap((element) => {
+            const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+            const broken = [];
+            while (walker.nextNode()) {
+                const node = walker.currentNode;
+                for (const match of node.textContent.matchAll(/[^\\s-]+-?|-\\S+/g)) {
+                    const range = document.createRange();
+                    range.setStart(node, match.index);
+                    range.setEnd(node, match.index + match[0].length);
+                    const lines = new Set([...range.getClientRects()].map((box) => Math.round(box.top)));
+                    const word = range.getBoundingClientRect();
+                    const cell = element.getBoundingClientRect();
+                    if (lines.size === 0 || node.parentElement.closest('.sr-only')) continue;
+                    if (lines.size > 1 || word.right > cell.right + 1 || word.left < cell.left - 1) broken.push(match[0]);
+                }
+            }
+
+            return broken;
+        })
+        JS);
+}
+
+it('never breaks an amount, a date or a type of the wallet lists', function (int $width, string $locale, float $value, string $amount) {
+    $character = actingAsCharacter();
+    auth()->user()->update(['locale' => $locale]);
+
+    foreach (['transaction_tax', 'achievement_milestone_reward', 'infrastructure_hub_maintenance'] as $index => $refType) {
+        WalletJournal::factory()->create([
+            'wallet_journable_id' => $character->character_id,
+            'wallet_journable_type' => CharacterInfo::class,
+            'date' => now()->subSeconds($index),
+            'ref_type' => $refType,
+            'amount' => -$value,
+            'balance' => $value,
+        ]);
+    }
+    WalletTransaction::factory()->create([
+        'wallet_transactionable_id' => $character->character_id,
+        'wallet_transactionable_type' => CharacterInfo::class,
+        'date' => now(),
+        'unit_price' => $value,
+        'quantity' => 1,
+        'type_id' => Type::factory()->create(['name' => 'Microcontrollers']),
+    ]);
+
+    $page = visit('/character/wallets')->resize($width, 900);
+    $cells = "[...document.querySelectorAll('[id$=\"-body-{$character->character_id}\"] > li > *')]";
+    waitUntil($page, "{$cells}.filter((cell) => cell.innerText.includes('{$amount}')).length === 7", 4000);
+
+    $columns = "['journal', 'transaction'].map((list) => document.getElementById(`\${list}-body-{$character->character_id}`)).map((list) => [list.closest('[scroll-region]').firstElementChild, list.firstElementChild].map((row) => getComputedStyle(row)))";
+
+    expect(brokenWords($page, $cells))->toBe([])
+        ->and($page->script("{$columns}.every(([header, row]) => header.display === 'none' || header.gridTemplateColumns === row.gridTemplateColumns)"))->toBeTrue();
+    snap($page, "wallet-lists-{$locale}-{$width}-".strlen($amount));
+})->with([360, 375, 768, 840, 1024, 1280, 1366, 1440, 1728])->with([
+    'English' => ['en', 1_000_000_000_000.25, '1,000,000,000,000.'],
+    'German' => ['de', 1_000_000_000_000.25, '1.000.000.000.000,'],
+    'ordinary amount' => ['en', 1_284_650_300.0, '1,284,650,300'],
+]);
+
 /** Opens the wallets of $character with 15 of 16 donations and the only bounty on a later page. */
 function visitWalletWithBounty(CharacterInfo $character): mixed
 {
@@ -315,3 +385,27 @@ it('keeps the selected entry types after a reload', function (string $device) {
     waitForJournalRows($page, [$character->character_id => 3]);
     $page->assertNoSmoke();
 })->with(['desktop', 'iphone']);
+
+it('expands a journal and a transaction row with the keyboard', function (string $list, string $detail) {
+    $character = actingAsCharacter();
+    makeJournalEntries($character, 'bounty');
+    WalletTransaction::factory()->create([
+        'wallet_transactionable_id' => $character->character_id,
+        'wallet_transactionable_type' => CharacterInfo::class,
+    ]);
+    $row = "document.querySelector('#{$list}-body-{$character->character_id} > li')";
+    $button = "{$row}?.querySelector('button')";
+
+    $page = visit('/character/wallets');
+    waitUntil($page, "!! {$button}", 4000);
+    $page->assertScript(accessibleName($button), 'Expand');
+    $page->assertScript("{$button}.getAttribute('aria-expanded')", 'false');
+
+    tabToWithVisibleFocus($page, $button);
+    pressOnFocused($page, 'Enter');
+    waitUntil($page, "{$button}.getAttribute('aria-expanded') === 'true' && {$row}.innerText.includes('{$detail}')", 3000);
+
+    pressOnFocused($page, 'Space');
+    waitUntil($page, "{$button}.getAttribute('aria-expanded') === 'false' && ! {$row}.innerText.includes('{$detail}')", 3000);
+    $page->assertNoSmoke();
+})->with(['journal' => ['journal', 'Receiver'], 'transaction' => ['transaction', 'Unit Price']]);

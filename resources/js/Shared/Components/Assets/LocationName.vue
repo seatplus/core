@@ -8,6 +8,9 @@
 import { computed, ref } from "vue";
 import { useHttp } from "@inertiajs/vue3";
 import { getLocation } from "@/actions/Seatplus/Web/Http/Controllers/Shared/ManualLocationController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     location: {
@@ -25,7 +28,7 @@ const name = computed(() => {
         return props.location.name
     }
 
-    return props.location.location != null ? _.get(props.location, 'location.locatable.name') : _.get(result.value, 'name', 'loading ...')
+    return props.location.location != null ? _.get(props.location, 'location.locatable.name') : (result.value.name ?? trans('loading ...'))
 })
 
 const system = computed(() => _.get(result.value, 'system.name',))

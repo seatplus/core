@@ -2,34 +2,15 @@
   <div class="sm:-mx-6">
     <LeftAlignedData>
       <template #title>
-        {{ character.name }} last updated
+        {{ trans(':name last updated', { name: character.name }) }}{{ ' ' }}
       </template>
       <template #description>
         <div
           v-if="isUpdating"
           class="inline-flex items-center gap-1"
         >
-          updating
-          <svg
-            class="animate-spin h-4 text-content-muted"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <circle
-              class="opacity-25"
-              cx="12"
-              cy="12"
-              r="10"
-              stroke="currentColor"
-              stroke-width="4"
-            />
-            <path
-              fill="currentColor"
-              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-            />
-          </svg>
+          {{ trans('updating') }}
+          <LoadingSpinner class="h-4 w-4 text-content-muted" />
         </div>
         <div
           v-else
@@ -39,21 +20,20 @@
             v-if="finishedAt"
             :timestamp="finishedAt"
           />
-          <span v-else>Never</span>
+          <span v-else>{{ trans('Never') }}</span>
           <Button
             v-if="canUpdate"
             button-size="xs"
-            :is-inertia-button="false"
             @click="updateCharacter"
           >
-            Update
+            {{ trans('Update') }}
           </Button>
           <p
             v-if="hasFailed"
             role="alert"
             class="w-full font-normal text-danger-content"
           >
-            The update could not be started.
+            {{ trans('The update could not be started.') }}
           </p>
         </div>
       </template>
@@ -62,6 +42,7 @@
 </template>
 
 <script setup>
+import LoadingSpinner from "@/Shared/Layout/LoadingSpinner.vue";
 import LeftAlignedData from "@/Shared/Layout/DataDisplay/LeftAlignedData.vue";
 import Button from "@/Shared/Layout/Button.vue";
 import { computed, onBeforeUnmount, ref } from "vue";
@@ -69,6 +50,9 @@ import dayjs from "dayjs";
 import Time from "@/Shared/Time.vue";
 import { useHttp } from "@inertiajs/vue3";
 import { getBatchUpdate, dispatchBatchUpdate } from "@/actions/Seatplus/Web/Http/Controllers/Recruitment/ApplicationsController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const POLL_INTERVAL = 15000;
 

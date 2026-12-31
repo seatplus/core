@@ -72,6 +72,6 @@ class SeatPlusController extends Controller
         /** @var CharacterInfo $mainCharacter */
         $mainCharacter = $impersonated_user->mainCharacter;
 
-        return to_route('home')->with('success', 'Impersonating '.$mainCharacter->name);
+        return to_route('home')->with('success', __('Impersonating :name', ['name' => $mainCharacter->name]));
     }
 }

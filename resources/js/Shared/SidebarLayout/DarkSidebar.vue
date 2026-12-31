@@ -8,7 +8,7 @@
       <Dialog
         as="div"
         static
-        aria-label="Sidebar"
+        :aria-label="trans('Sidebar')"
         class="fixed inset-0 flex z-40 md:hidden"
         :open="sidebarOpen"
         @close="sidebarOpen = false"
@@ -44,12 +44,13 @@
               leave-to="opacity-0"
             >
               <div class="absolute top-0 right-0 -mr-12 pt-2">
+                <!-- hand-built: light on the dark sidebar -->
                 <button
                   type="button"
                   class="ml-1 flex cursor-pointer items-center justify-center h-10 w-10 rounded-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid-content"
                   @click="sidebarOpen = false"
                 >
-                  <span class="sr-only">Close sidebar</span>
+                  <span class="sr-only">{{ trans('Close sidebar') }}</span>
                   <XMarkIcon
                     class="h-6 w-6 text-solid-content"
                     aria-hidden="true"
@@ -71,7 +72,7 @@
                   :key="name"
                 >
                   <h3 class="px-2 text-xs leading-4 font-semibold text-solid-content/70 uppercase tracking-wider">
-                    {{ category.name }}
+                    {{ trans(category.name) }}
                   </h3>
                   <div class="space-y-1">
                     <Link
@@ -86,7 +87,7 @@
                         :class="[item.current ? 'text-solid-content/75' : 'text-solid-content/60 group-hover:text-solid-content/75', 'mr-4 shrink-0 h-6 w-6']"
                         aria-hidden="true"
                       />
-                      {{ item.name }}
+                      {{ trans(item.name) }}
                     </Link>
                   </div>
                 </div>
@@ -109,7 +110,7 @@
                       {{ mainCharacter.name }}
                     </p>
                     <p class="text-sm font-medium text-solid-content/75 group-hover:text-solid-content">
-                      View settings
+                      {{ trans('View settings') }}
                     </p>
                   </div>
                 </div>
@@ -150,7 +151,7 @@
                     :class="[category.entries[0].current ? 'text-solid-content/75' : 'text-solid-content/60 group-hover:text-solid-content/75', 'mr-3 shrink-0 h-6 w-6']"
                     aria-hidden="true"
                   />
-                  {{ category.entries[0].name }}
+                  {{ trans(category.entries[0].name) }}
                 </Link>
                 <Disclosure
                   v-else
@@ -160,17 +161,11 @@
                   class="space-y-1"
                 >
                   <DisclosureButton class="group w-full flex cursor-pointer items-center pr-2 py-2 text-left text-xs font-semibold uppercase tracking-wider rounded-md text-solid-content/70 hover:text-solid-content focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid-content">
-                    <svg
+                    <ChevronRightIcon
                       :class="[{'rotate-90': open}, 'mr-2 shrink-0 h-5 w-5 transition-transform ease-in-out duration-150']"
-                      viewBox="0 0 20 20"
                       aria-hidden="true"
-                    >
-                      <path
-                        d="M6 6L14 10L6 14V6Z"
-                        fill="currentColor"
-                      />
-                    </svg>
-                    {{ category.name }}
+                    />
+                    {{ trans(category.name) }}
                   </DisclosureButton>
                   <DisclosurePanel class="space-y-1">
                     <Link
@@ -185,7 +180,7 @@
                         :class="[subItem.current ? 'text-solid-content/75' : 'text-solid-content/60 group-hover:text-solid-content/75', 'mr-3 shrink-0 h-6 w-6']"
                         aria-hidden="true"
                       />
-                      {{ subItem.name }}
+                      {{ trans(subItem.name) }}
                     </Link>
                   </DisclosurePanel>
                 </Disclosure>
@@ -209,7 +204,7 @@
                     {{ mainCharacter.name }}
                   </p>
                   <p class="text-xs font-medium text-solid-content/75 group-hover:text-solid-content">
-                    View settings
+                    {{ trans('View settings') }}
                   </p>
                 </div>
               </div>
@@ -229,12 +224,13 @@
             >
           </div>
           <div>
+            <!-- hand-built: light on the dark sidebar -->
             <button
               type="button"
               class="-mr-3 h-12 w-12 inline-flex items-center justify-center cursor-pointer rounded-md text-solid-content/75 hover:text-solid-content focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid-content"
               @click="sidebarOpen = true"
             >
-              <span class="sr-only">Open sidebar</span>
+              <span class="sr-only">{{ trans('Open sidebar') }}</span>
               <Bars3Icon
                 class="h-6 w-6"
                 aria-hidden="true"
@@ -271,10 +267,14 @@ import {
     TransitionChild,
     TransitionRoot
 } from '@headlessui/vue'
+import { ChevronRightIcon } from '@heroicons/vue/20/solid'
 import {usePage, Link } from "@inertiajs/vue3";
 import ImpersonatingBanner from "./ImpersonatingBanner.vue";
 import EveImage from "@/Shared/EveImage.vue"
 import Toasts from "@/Shared/Toasts/Toasts.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
   const props = defineProps({
       activeSidebarElement: {
@@ -320,7 +320,7 @@ import Toasts from "@/Shared/Toasts/Toasts.vue";
   }
 
   const mainCharacter = computed(() => {
-      return main != null ? main : {name: 'unknown', character_id: null}
+      return main != null ? main : {name: trans('unknown'), character_id: null}
   })
 
   watch(() => props.activeSidebarElement,  () => navigation.value = buildNavigation(), {immediate: true})

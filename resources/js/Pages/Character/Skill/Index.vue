@@ -2,7 +2,7 @@
   <div class="space-y-3">
     <RequiredScopesWarning :dispatch-transfer-object="dispatchTransferObject" />
 
-    <PageHeader :page-title="pageTitle">
+    <PageHeader :page-title="trans('Character Skills')">
       <template #primary>
         <DispatchUpdateButton />
       </template>
@@ -26,10 +26,10 @@
               data-test="skills-skeleton"
               class="grid grid-cols-1 sm:grid-cols-3 gap-4"
             >
-              <div class="bg-surface-raised overflow-hidden shadow-sm dark:ring-1 dark:ring-line rounded-lg divide-y divide-line">
-                <div class="px-4 py-5 sm:px-6">
+              <CardWithHeader>
+                <template #header>
                   <div class="h-4 w-1/2 rounded bg-surface-strong animate-pulse" />
-                </div>
+                </template>
                 <div class="px-4 py-5 sm:px-6 space-y-3">
                   <div
                     v-for="row in 3"
@@ -37,16 +37,15 @@
                     class="h-3 w-2/3 rounded bg-surface-strong animate-pulse"
                   />
                 </div>
-              </div>
+              </CardWithHeader>
               <div class="sm:col-span-2 space-y-4">
-                <div
+                <CardWithHeader
                   v-for="n in 2"
                   :key="n"
-                  class="bg-surface-raised overflow-hidden shadow-sm dark:ring-1 dark:ring-line rounded-lg divide-y divide-line"
                 >
-                  <div class="px-4 py-5 sm:px-6">
+                  <template #header>
                     <div class="h-4 w-1/3 rounded bg-surface-strong animate-pulse" />
-                  </div>
+                  </template>
                   <div class="px-4 py-5 sm:px-6 space-y-3">
                     <div
                       v-for="row in 3"
@@ -54,7 +53,7 @@
                       class="h-3 w-2/3 rounded bg-surface-strong animate-pulse"
                     />
                   </div>
-                </div>
+                </CardWithHeader>
               </div>
             </div>
           </div>
@@ -78,9 +77,13 @@
 import { Deferred } from "@inertiajs/vue3";
 import RequiredScopesWarning from "@/Shared/SidebarLayout/RequiredScopesWarning.vue";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
+import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
 import DispatchUpdateButton from "@/Shared/Components/SlideOver/DispatchUpdateButton.vue";
 import EntitySelectionButton from "@/Shared/Components/SlideOver/EntitySelectionButton.vue";
 import SkillsComponent from "@/Shared/Components/Skills/SkillsComponent.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 defineProps({
     dispatchTransferObject: {
@@ -101,6 +104,4 @@ defineProps({
         default: () => ({})
     }
 });
-
-const pageTitle = 'Character Skills'
 </script>

@@ -67,6 +67,33 @@ it('manage — an HR manager finds a corporation through the ESI search', functi
     $page->assertScript("document.querySelector('input[placeholder=\"Search any corporation\"]').value === 'Karma Fleet'");
 });
 
+it('manage — opening a posting closes the form and returns the focus', function () {
+    $character = actingAsCharacter();
+    makeRecruiterOfCorporation($character, 'can open or close corporations for recruitment');
+    updateRefreshTokenWithScopes($character->refreshToken, ['esi-search.search_structures.v1']);
+    cache()->flush();
+
+    $this->mock(AccessTokenProvider::class)->shouldReceive('get')->andReturn('token');
+    $esi = $this->mock(EsiClient::class);
+    $esi->shouldReceive('withToken')->andReturnSelf();
+    $esi->shouldReceive('invoke')->andReturnUsing(fn (string $method) => makeEsiRawResponse(makeEsiResult($method === 'get'
+        ? (object) ['corporation' => [$character->corporation_id]]
+        : [(object) ['id' => $character->corporation_id, 'name' => 'Karma Fleet', 'category' => 'corporation']])));
+
+    $page = visit('/recruitment/manage');
+    $page->click('Open posting');
+    $page->type('input[placeholder="Search any corporation"]', 'Karma');
+    $page->waitForText('Karma Fleet');
+    $page->click('Karma Fleet');
+    $page->script("[...document.querySelectorAll('main button')].findLast((button) => button.textContent.trim() === 'Open posting').click()");
+
+    $page->waitForText('Review stages');
+    waitUntil($page, "! document.querySelector('input[placeholder=\"Search any corporation\"]')", 3000);
+    waitUntil($page, 'document.activeElement === '.buttonLabelled('Open posting'), 3000);
+    expect(Enlistment::query()->find($character->corporation_id))->not->toBeNull();
+    $page->assertNoSmoke();
+});
+
 it('manage — an HR manager sees their posting and its staged review process', function (string $device) {
     $character = actingAsCharacter();
     makeRecruiterOfCorporation($character, 'can open or close corporations for recruitment');
@@ -845,6 +872,31 @@ it('manage — the sections tell if they are open and the stage buttons have a n
     $page->assertScript("[...document.querySelectorAll('main input')].some((input) => input.value === 'Final')");
 })->with(['desktop', 'iphone']);
 
+it('manage — the keyboard opens and closes a section, and its button names what it controls', function (string $section, string $content) {
+    $character = actingAsCharacter();
+    makeRecruiterOfCorporation($character, 'can open or close corporations for recruitment');
+    openPostingWithStages($character->corporation_id, [['label' => 'Screening', 'role' => null]]);
+    cache()->flush();
+    $button = "[...document.querySelectorAll('main button')].find((button) => button.textContent.includes('{$section}'))";
+    $controlled = "document.getElementById({$button}.getAttribute('aria-controls'))";
+
+    $page = visit('/recruitment/manage');
+    $page->waitForText('Review stages');
+    tabToWithVisibleFocus($page, $button);
+
+    pressOnFocused($page, 'Enter');
+    waitUntil($page, "{$controlled}?.innerText.includes('{$content}')", 3000);
+
+    pressOnFocused($page, 'Space');
+    waitUntil($page, "{$button}.getAttribute('aria-expanded') === 'false' && ! document.querySelector('main').innerText.includes('{$content}')", 3000);
+    $page->assertScript("document.activeElement === {$button}");
+    $page->assertNoSmoke();
+})->with([
+    'form' => ['Open posting', 'Open a corporation for recruitment'],
+    'watchlist' => ['watchlist', 'Solar systems'],
+    'scopes' => ['SSO scopes', 'Character Scopes'],
+]);
+
 it('manage — picking an item clears the field and keeps the focus for the next one', function (bool $usesKeyboard) {
     $character = actingAsCharacter();
     makeRecruiterOfCorporation($character, 'can open or close corporations for recruitment');
@@ -907,7 +959,7 @@ it('manage — a stage without a name shows the message below its field', functi
     $page->assertScript("document.getElementById(document.querySelector('[aria-label=\"Name of stage 2\"]').getAttribute('aria-describedby')).textContent.trim() === 'The stage name field is required.'");
     $page->assertNoSmoke();
     // On a phone the reviewer select follows below the name.
-    $page->assertScript("(([name, error]) => error.top - name.bottom >= 0 && error.top - name.bottom < 20)(['[aria-label=\"Name of stage 2\"]', '[id^=stage-error]'].map((selector) => document.querySelector(selector).getBoundingClientRect()))");
+    $page->assertScript("(([name, error]) => error.top - name.bottom >= 0 && error.top - name.bottom < 20)(['[aria-label=\"Name of stage 2\"]', '[id^=stage-][id$=-error]'].map((selector) => document.querySelector(selector).getBoundingClientRect()))");
     snap($page, "recruitment-manage-stage-error-{$device}");
 })->with(['desktop', 'iphone']);
 

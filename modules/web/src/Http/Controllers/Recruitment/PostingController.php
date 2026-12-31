@@ -47,12 +47,12 @@ class PostingController extends Controller
         if ($enlistment->reviewRounds()->count() === 0) {
             $enlistment->reviewRounds()->create([
                 'position' => 0,
-                'label' => 'Open',
+                'label' => __('web::recruitment.open_stage'),
                 'role_id' => null,
             ]);
         }
 
-        return back()->with('success', $enlistment->wasRecentlyCreated ? 'Posting opened' : 'Posting updated');
+        return back()->with('success', $enlistment->wasRecentlyCreated ? __('Posting opened') : __('Posting updated'));
     }
 
     public function close(int $corporation_id): RedirectResponse
@@ -62,7 +62,7 @@ class PostingController extends Controller
         // Cascades to enlistment_review_rounds via the foreign key.
         Enlistment::query()->where('corporation_id', $corporation_id)->delete();
 
-        return back()->with('success', 'Posting closed');
+        return back()->with('success', __('Posting closed'));
     }
 
     /**
@@ -88,7 +88,10 @@ class PostingController extends Controller
             // which drops empty arrays — a clear would then arrive as an omission and no-op.)
             'selected_scopes' => ['sometimes', 'array'],
             'selected_scopes.*' => ['string'],
-        ], attributes: ['stages.*.label' => 'stage name']);
+        ], [
+            'stages.*.label.required' => __('The stage name field is required.'),
+            'stages.*.label.max' => __('The stage name field must not be greater than 255 characters.'),
+        ], ['stages.*.label' => 'stage name']);
 
         $enlistment = Enlistment::query()->findOrFail($corporation_id);
 
@@ -109,7 +112,7 @@ class PostingController extends Controller
             $this->saveRequiredScopes($corporation_id, array_values($validated['selected_scopes']));
         }
 
-        return back()->with('success', 'Posting saved');
+        return back()->with('success', __('Posting saved'));
     }
 
     /**

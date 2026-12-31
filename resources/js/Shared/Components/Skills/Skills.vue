@@ -1,19 +1,11 @@
 <template>
-  <div
+  <EmptyState
     v-if="isEmpty"
-    class="text-center py-12"
-  >
-    <AcademicCapIcon
-      class="mx-auto h-12 w-12 text-content-subtle"
-      aria-hidden="true"
-    />
-    <h3 class="mt-2 text-sm font-semibold text-content">
-      No skills found.
-    </h3>
-    <p class="mt-1 text-sm text-content-muted">
-      This character has no trained skills yet, or the data has not been fetched.
-    </p>
-  </div>
+    :icon="AcademicCapIcon"
+    :level="3"
+    :title="trans('No skills found.')"
+    :description="trans('This character has no trained skills yet, or the data has not been fetched.')"
+  />
 
   <template v-else>
     <CardWithHeader
@@ -21,12 +13,12 @@
       :key="group"
     >
       <template #header>
-        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h3 class="text-lg leading-6 font-medium text-content">
-            {{ group }}
-          </h3>
-          <span class="text-sm tabular-nums text-content-muted">{{ sumSkillpoints(groupSkills) }} total skillpoints</span>
-        </div>
+        <SectionHeading :level="3">
+          {{ group }}
+          <template #actions>
+            <span class="text-sm tabular-nums text-content-muted">{{ trans(':count total skillpoints', { count: sumSkillpoints(groupSkills) }) }}</span>
+          </template>
+        </SectionHeading>
       </template>
       <ul class="divide-y divide-line px-4 sm:px-6">
         <li
@@ -56,10 +48,17 @@
 </template>
 
 <script setup>
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import { computed } from "vue";
 import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
 import { StarIcon } from "@heroicons/vue/20/solid";
 import { StarIcon as StarIconOutline, AcademicCapIcon } from "@heroicons/vue/24/outline";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { formatNumber } = useLocaleFormat()
+const { trans } = useTranslations()
 
 const props = defineProps({
     skills: {
@@ -79,9 +78,9 @@ const groupedSkills = computed(() => _.chain(props.skills)
 
 const isEmpty = computed(() => props.skills.length === 0);
 
-const sumSkillpoints = (skillGroup) => _.sumBy(skillGroup, "skillpoints_in_skill").toLocaleString();
+const sumSkillpoints = (skillGroup) => formatNumber(_.sumBy(skillGroup, "skillpoints_in_skill"));
 
 const levelLabel = ({ trained_skill_level, active_skill_level }) => active_skill_level < trained_skill_level
-    ? `Level ${trained_skill_level} of 5, ${active_skill_level} active`
-    : `Level ${trained_skill_level} of 5`;
+    ? trans('Level :trained of 5, :active active', { trained: trained_skill_level, active: active_skill_level })
+    : trans('Level :trained of 5', { trained: trained_skill_level });
 </script>

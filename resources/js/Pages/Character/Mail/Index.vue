@@ -4,7 +4,7 @@
       <div class="space-y-3">
         <RequiredScopesWarning :dispatch-transfer-object="dispatchTransferObject" />
 
-        <PageHeader :page-title="pageTitle">
+        <PageHeader :page-title="trans('Character Mails')">
           <template #primary>
             <DispatchUpdateButton />
           </template>
@@ -24,12 +24,11 @@
             :key="selectedId"
             :mail-id="selectedId"
           />
-          <p
+          <EmptyState
             v-else-if="hasMails"
-            class="py-24 text-center text-sm text-content-muted"
-          >
-            Select a mail to read it
-          </p>
+            :title="trans('Select a mail to read it')"
+            class="mt-16"
+          />
         </div>
       </div>
     </div>
@@ -50,12 +49,16 @@ import { computed, ref } from "vue";
 import { usePage } from "@inertiajs/vue3";
 import RequiredScopesWarning from "@/Shared/SidebarLayout/RequiredScopesWarning.vue";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import DispatchUpdateButton from "@/Shared/Components/SlideOver/DispatchUpdateButton.vue";
 import EntitySelectionButton from "@/Shared/Components/SlideOver/EntitySelectionButton.vue";
 import MultiColumnLayout from "@/Shared/SidebarLayout/MultiColumnLayout.vue";
 import MailRepresentation from "@/Shared/Components/Mails/MailRepresentation.vue";
 import DesktopMailList from "@/Shared/Components/Mails/DesktopMailList.vue";
 import MobileMailList from "@/Shared/Components/Mails/MobileMailList.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 defineProps({
     dispatchTransferObject: {
@@ -72,6 +75,4 @@ const page = usePage()
 
 const selectedId = ref(null)
 const hasMails = computed(() => page.props.mailHeaders?.data?.length > 0)
-
-const pageTitle = 'Character Mails'
 </script>

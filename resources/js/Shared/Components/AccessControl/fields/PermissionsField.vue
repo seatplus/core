@@ -3,33 +3,27 @@
     <p class="text-sm text-content-muted">
       {{ trans('web::access_control.permissions.help') }}
     </p>
-    <input
+    <TextField
       v-model="query"
-      type="text"
+      :label="trans('web::access_control.permissions.search')"
+      hide-label
       :placeholder="trans('web::access_control.permissions.search')"
-      :aria-label="trans('web::access_control.permissions.search')"
-      class="mt-2 block w-full rounded-md border-line-strong text-sm shadow-xs focus:border-focus focus:ring-focus"
-    >
+      class="mt-2"
+    />
     <div class="mt-2 max-h-64 divide-y divide-line overflow-auto rounded-md border border-line">
-      <label
+      <ChoiceField
         v-for="permission in filtered"
         :key="permission"
-        class="flex items-center gap-2 px-3 py-2 text-sm hover:bg-surface-muted"
-      >
-        <input
-          v-model="model"
-          type="checkbox"
-          :value="permission"
-          class="rounded border-line-strong bg-surface-raised text-accent-solid checked:border-transparent checked:bg-accent-solid focus:ring-focus focus:ring-offset-surface-raised"
-        >
-        <span class="min-w-0 text-content-secondary wrap-break-word">{{ permission }}</span>
-      </label>
-      <p
+        v-model="model"
+        type="checkbox"
+        :value="permission"
+        :label="permission"
+        class="px-3 py-2 hover:bg-surface-muted"
+      />
+      <EmptyState
         v-if="! filtered.length"
-        class="px-3 py-2 text-sm text-content-muted"
-      >
-        {{ trans('web::access_control.permissions.none') }}
-      </p>
+        :title="trans('web::access_control.permissions.none')"
+      />
     </div>
     <p class="mt-1 text-xs text-content-muted tabular-nums">
       {{ trans('web::access_control.permissions.selected', { count: model.length }) }}
@@ -40,6 +34,9 @@
 <script setup>
 import { computed, ref } from "vue";
 import { useTranslations } from "@/composables/useTranslations";
+import ChoiceField from "@/Shared/Layout/Forms/ChoiceField.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
+import TextField from "@/Shared/Layout/Forms/TextField.vue";
 
 // Array of permission name strings the group grants.
 const model = defineModel({ type: Array, default: () => [] });

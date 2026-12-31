@@ -1,6 +1,7 @@
 <template>
   <div>
     <div class="mt-1 relative rounded-md shadow-xs">
+      <!-- hand-built: plugins may still use it, new code takes SelectField -->
       <select
         :id="id"
         v-model="selection"
@@ -14,7 +15,7 @@
           disabled
           selected
         >
-          Select your option
+          {{ trans('Select your option') }}
         </option>
         <slot />
       </select>
@@ -42,6 +43,9 @@
 import { computed, ref, watch } from "vue";
 import { usePage } from "@inertiajs/vue3";
 import { ExclamationCircleIcon } from "@heroicons/vue/20/solid";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 const props = defineProps({
     modelValue: {

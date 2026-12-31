@@ -7,23 +7,21 @@
           class="min-w-0 grow"
         />
         <div class="shrink-0 text-right text-sm text-content-muted">
-          Contracts
+          {{ trans('Contracts') }}
         </div>
       </div>
     </template>
 
     <!-- scroll-region keeps the position of this container when the next page merges in. -->
     <div
-      class="relative max-h-96 overflow-y-auto"
+      class="@container relative max-h-96 overflow-y-auto"
       scroll-region=""
     >
       <DeferredContent :data="scrollKey">
-        <p
+        <EmptyState
           v-if="scrollEntries.length === 0"
-          class="p-6 text-center text-sm text-content-muted"
-        >
-          No contracts
-        </p>
+          :title="trans('No contracts')"
+        />
         <InfiniteScroll
           v-else
           :data="scrollKey"
@@ -32,6 +30,7 @@
         >
           <StickyHeaderTable
             :header-titles="headerTitles"
+            :grid-class="gridClass"
             :body-id="scrollBodyId"
           >
             <template #default="slotProps">
@@ -40,7 +39,7 @@
                 :key="contract.contract_id"
                 :contract="contract"
                 :columns="slotProps.columns"
-                :count-columns="slotProps.countColumns"
+                :grid-class="gridClass"
                 :character-id="id"
               />
             </template>
@@ -52,6 +51,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import DeferredContent from "@/Shared/Components/DeferredContent.vue";
 import { computed } from "vue";
 import { InfiniteScroll, usePage } from "@inertiajs/vue3";
@@ -59,6 +59,9 @@ import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
 import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
 import StickyHeaderTable from "@/Shared/Layout/Table/StickyHeaderTable.vue";
 import ContractRowComponent from "./ContractRowComponent.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     id: {
@@ -79,12 +82,14 @@ const props = defineProps({
 const page = usePage();
 
 const headerTitles = computed(() => [
-    {title: 'Contract', columnSpan: 4, singleRowElement: true},
-    {title: 'Issuer', columnSpan: 2, singleRowElement: true},
-    {title: 'Assignee', columnSpan: 2, singleRowElement: true},
-    {title: 'Amounts', columnSpan: 3, singleRowElement: true},
-    {title: 'Content', columnSpan: 1, singleRowElement: true, srOnly: true},
+    {title: trans('Issuer')},
+    {title: trans('Assignee')},
+    {title: trans('Details'), singleRowElement: true},
+    {title: trans('Content'), singleRowElement: true, srOnly: true},
 ])
+
+// Percentages keep the names on one line without taking the width that the stations need.
+const gridClass = '@3xl:grid-cols-[min(25%,18rem)_min(25%,18rem)_minmax(0,1fr)_3.5rem]'
 
 const scrollBodyId = computed(() => `contracts-body-${props.id}`)
 

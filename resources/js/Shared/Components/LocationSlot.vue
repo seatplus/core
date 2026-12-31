@@ -1,9 +1,9 @@
 <template>
   <CardWithHeader v-if="isShown">
     <template #header>
-      <h3 class="text-lg leading-6 font-medium text-content">
+      <SectionHeading :level="3">
         {{ name }}
-      </h3>
+      </SectionHeading>
     </template>
     <ul class="divide-y divide-line">
       <WideListElement
@@ -21,7 +21,7 @@
             <span
               v-if="asset.quantity > 1"
               class="relative -mt-4 -mb-1 -mr-1 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium leading-4 tabular-nums text-accent-soft-content"
-            >{{ asset.quantity.toLocaleString() }}</span>
+            >{{ formatNumber(asset.quantity) }}</span>
           </span>
         </template>
 
@@ -43,7 +43,7 @@
           {{ asset.type.group.name }} <span
             v-if="!asset.is_singleton"
             class="text-content-muted"
-          >(packaged)</span>
+          >{{ trans('(packaged)') }}</span>
         </template>
 
         <template #lower_right>
@@ -51,7 +51,7 @@
             class="shrink-0 mr-1.5 h-5 w-5 text-content-subtle"
             aria-hidden="true"
           />
-          <span class="tabular-nums">{{ getMetricPrefix(asset.quantity * asset.type.volume) }}</span>
+          <span class="tabular-nums">{{ formatVolume(asset.quantity * asset.type.volume) }}</span>
         </template>
 
         <template #navigation>
@@ -67,13 +67,18 @@
 </template>
 
 <script setup>
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import { computed } from "vue";
 import { ChevronRightIcon, ScaleIcon, TagIcon } from "@heroicons/vue/20/solid";
 import WideListElement from "../WideListElement.vue";
 import EveImage from "../EveImage.vue"
 import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
-import { prefix } from "metric-prefix";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
 import { item as itemRoute } from "@/actions/Seatplus/Web/Http/Controllers/Character/AssetsController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { formatNumber, formatVolume } = useLocaleFormat()
+const { trans } = useTranslations()
 
 const props = defineProps({
     name: {
@@ -93,10 +98,6 @@ const props = defineProps({
 const filtered_items = computed(() => _.sortBy(_.each(_.filter(props.items, (item) => props.slots.includes(item.location_flag)), (item) => item.index = props.slots.indexOf(item.location_flag)), 'index'))
 
 const isShown = computed(() => !_.isEmpty(filtered_items.value))
-
-function getMetricPrefix(numeric_value) {
-    return prefix(numeric_value, {precision: 3, unit: 'm³'})
-}
 
 function url(asset) {
     return _.isEmpty(asset.content) ? '' : itemRoute.url({character_id: asset.owner_id, item_id: asset.item_id})

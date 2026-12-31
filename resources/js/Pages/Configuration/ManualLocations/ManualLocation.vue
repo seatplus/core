@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-6">
-    <PageHeader :page-title="pageTitle" />
+    <PageHeader :page-title="trans('Manual Locations')" />
 
     <Deferred data="data">
       <template #fallback>
@@ -21,12 +21,12 @@
           @on-submitted-suggestion="refresh"
         />
       </div>
-      <p
+      <Card
         v-else
-        class="text-sm text-content-muted"
+        :padded="false"
       >
-        No suggestions to review.
-      </p>
+        <EmptyState :title="trans('No suggestions to review.')" />
+      </Card>
     </Deferred>
   </div>
 </template>
@@ -34,10 +34,13 @@
 <script setup>
 import { computed } from "vue";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import ManualLocationComponent from "./ManualLocationComponent.vue";
 import { Deferred, router } from "@inertiajs/vue3";
+import { useTranslations } from "@/composables/useTranslations";
 
-const pageTitle = 'Manual Locations'
+const { trans } = useTranslations()
 
 const props = defineProps({
   // Deferred prop: the full ManualLocation suggestion list, resolved server-side.

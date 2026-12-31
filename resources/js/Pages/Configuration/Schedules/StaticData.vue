@@ -5,12 +5,13 @@
   >
     <div class="min-w-0 space-y-1 text-sm text-content-muted">
       <div class="flex flex-wrap items-center gap-2">
-        <h3
+        <SectionHeading
           id="static-data-heading"
-          class="font-medium text-content"
+          :level="3"
+          size="medium"
         >
-          Static data
-        </h3>
+          {{ trans('Static data') }}
+        </SectionHeading>
         <Deferred
           v-if="lastImport"
           data="has_new_static_data"
@@ -20,34 +21,40 @@
               class="h-5 w-20 animate-pulse rounded-full bg-surface-strong"
               role="status"
             >
-              <span class="sr-only">Checking for a new version…</span>
+              <span class="sr-only">{{ trans('Checking for a new version…') }}</span>
             </span>
           </template>
           <template #rescue>
-            <Badge>Could not check for a new version</Badge>
+            <Badge>{{ trans('Could not check for a new version') }}</Badge>
           </template>
           <Badge :variant="hasNewStaticData ? 'accent' : 'success'">
-            {{ hasNewStaticData ? 'New static data available' : 'Up to date' }}
+            {{ hasNewStaticData ? trans('New static data available') : trans('Up to date') }}
           </Badge>
         </Deferred>
       </div>
       <p v-if="lastImport">
-        Imported <Time
+        <Time
+          v-slot="{ text }"
           :key="lastImport.imported_at"
           :timestamp="lastImport.imported_at"
-        />, release of {{ dayjs(lastImport.released_at).format('D MMM YYYY') }}
+        >
+          {{ trans('Imported :time, release of :date', { time: text, date: formatDate(lastImport.released_at) }) }}
+        </Time>
       </p>
       <p v-else>
-        Not imported yet
+        {{ trans('Not imported yet') }}
       </p>
       <p
         v-if="lastFailure"
         class="break-words text-danger-content"
       >
-        Last import failed <Time
+        <Time
+          v-slot="{ text }"
           :key="lastFailure.failed_at"
           :timestamp="lastFailure.failed_at"
-        />: {{ lastFailure.reason }}
+        >
+          {{ trans('Last import failed :time: :reason', { time: text, reason: lastFailure.reason }) }}
+        </Time>
       </p>
     </div>
     <Button
@@ -58,7 +65,7 @@
       :disabled="isSubmitting || isImporting"
       @click="startImport"
     >
-      {{ isImporting ? 'Importing…' : 'Import now' }}
+      {{ isImporting ? trans('Importing…') : trans('Import now') }}
     </Button>
   </section>
 </template>
@@ -66,10 +73,12 @@
 <script setup>
 import { computed, ref, watch } from "vue";
 import { Deferred, router, usePoll } from "@inertiajs/vue3";
-import dayjs from "dayjs";
 import Badge from "@/Shared/Layout/Badge.vue";
 import Button from "@/Shared/Layout/Button.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import Time from "@/Shared/Time.vue";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
+import { useTranslations } from "@/composables/useTranslations";
 import StaticDataImport from "@/actions/Seatplus/Web/Http/Controllers/Configuration/Schedules/StaticDataImport";
 
 const props = defineProps({
@@ -83,6 +92,8 @@ const props = defineProps({
     }
 });
 
+const { trans } = useTranslations();
+const { formatDate } = useLocaleFormat();
 const isSubmitting = ref(false);
 const isImporting = computed(() => props.staticData.is_importing);
 const lastImport = computed(() => props.staticData.last_import);

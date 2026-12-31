@@ -1,11 +1,11 @@
 <template>
   <div class="space-y-2">
-    <h3 class="text-lg leading-6 font-medium text-content">
-      Characters
-    </h3>
-    <p class="max-w-4xl text-sm leading-5 text-content-muted">
-      Below you find all characters you have added to this seatplus instance
-    </p>
+    <SectionHeading
+      :level="3"
+      :description="trans('Below you find all characters you have added to this seatplus instance')"
+    >
+      {{ trans('Characters') }}
+    </SectionHeading>
     <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
       <li
         v-for="character in characters"
@@ -21,10 +21,10 @@
             :class="rowClass"
           >
             <dt class="text-sm text-content-muted">
-              Balance
+              {{ trans('Balance') }}
             </dt>
             <dd class="font-semibold tabular-nums text-content">
-              ISK {{ character.balance.balance.toLocaleString() }}
+              ISK {{ formatNumber(character.balance.balance) }}
             </dd>
           </div>
           <div
@@ -32,7 +32,7 @@
             :class="rowClass"
           >
             <dt class="text-sm text-content-muted">
-              {{ character.batch_update.finished_at ? 'Last update' : 'Update started' }}
+              {{ trans(character.batch_update.finished_at ? 'Last update' : 'Update started') }}
             </dt>
             <dd class="text-sm text-content-secondary">
               <Time :timestamp="character.batch_update.finished_at ?? character.batch_update.started_at" />
@@ -40,7 +40,7 @@
           </div>
           <div :class="rowClass">
             <dt class="text-sm text-content-muted">
-              Created
+              {{ trans('Created') }}
             </dt>
             <dd class="text-sm text-content-secondary">
               <Time :timestamp="character.birthday" />
@@ -63,7 +63,7 @@
             class="h-5 w-5"
             aria-hidden="true"
           />
-          Add characters
+          {{ trans('Add characters') }}
         </a>
       </li>
     </ul>
@@ -73,11 +73,18 @@
 <script setup>
 import { computed } from "vue";
 import { UserPlusIcon } from "@heroicons/vue/20/solid";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import LeftAligned from "@/Shared/Layout/DataDisplay/LeftAligned.vue";
 import EntityBlock from "@/Shared/Layout/Eve/EntityBlock.vue";
 import Time from "@/Shared/Time.vue";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
 import PendingCharacter from "./PendingCharacter.vue";
 import RedirectSSOController from "@/actions/Seatplus/Auth/Http/Controllers/Auth/RedirectSSOController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
+
+const { formatNumber } = useLocaleFormat()
 
 defineProps({
     characters: {

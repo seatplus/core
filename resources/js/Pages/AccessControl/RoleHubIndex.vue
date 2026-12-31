@@ -16,9 +16,9 @@
     </PageHeader>
 
     <section class="space-y-3">
-      <h2 class="text-base font-semibold text-content">
+      <SectionHeading size="medium">
         {{ trans('web::access_control.discover.my_groups') }}
-      </h2>
+      </SectionHeading>
       <ul
         v-if="myGroups.length"
         class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
@@ -30,21 +30,21 @@
           <RoleCard :role="role" />
         </li>
       </ul>
-      <p
+      <Card
         v-else
-        class="rounded-lg border border-dashed border-line-strong py-8 text-center text-sm text-content-muted"
+        :padded="false"
       >
-        {{ trans('web::access_control.discover.no_groups') }}
-      </p>
+        <EmptyState :title="trans('web::access_control.discover.no_groups')" />
+      </Card>
     </section>
 
     <section
       v-if="allGroups.length"
       class="space-y-3"
     >
-      <h2 class="text-base font-semibold text-content">
+      <SectionHeading size="medium">
         {{ trans('web::access_control.discover.all_groups') }}
-      </h2>
+      </SectionHeading>
       <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         <li
           v-for="role in allGroups"
@@ -59,9 +59,9 @@
       v-if="availableGroups.length"
       class="space-y-3"
     >
-      <h2 class="text-base font-semibold text-content">
+      <SectionHeading size="medium">
         {{ trans('web::access_control.discover.available') }}
-      </h2>
+      </SectionHeading>
       <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         <li
           v-for="role in availableGroups"
@@ -78,6 +78,9 @@
 import { computed } from "vue";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
 import Button from "@/Shared/Layout/Button.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import RoleCard from "@/Shared/Components/AccessControl/RoleCard.vue";
 import { useTranslations } from "@/composables/useTranslations";
 import { create as createGroupRoute } from "@/actions/Seatplus/Web/Http/Controllers/AccessControl/CreateControlGroupController";

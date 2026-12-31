@@ -14,14 +14,14 @@
             class="h-4 w-4"
             aria-hidden="true"
           />
-          Active level
+          {{ trans('Active level') }}
         </span>
         <span class="flex items-center gap-1">
           <StarIconOutline
             class="h-4 w-4"
             aria-hidden="true"
           />
-          Trained, not active
+          {{ trans('Trained, not active') }}
         </span>
       </div>
     </div>
@@ -42,6 +42,9 @@ import { StarIcon as StarIconOutline } from "@heroicons/vue/24/outline";
 import Skills from "./Skills.vue";
 import SkillQueue from "./SkillQueue.vue";
 import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 defineProps({
     characterId: {

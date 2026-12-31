@@ -29,6 +29,7 @@ namespace Seatplus\Web\Services;
 use Seatplus\Auth\Models\AccessControl\RoleMembership;
 use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\Models\Application;
+use Seatplus\Web\Http\Middleware\SetLocale;
 
 class ImpersonateService
 {
@@ -56,11 +57,15 @@ class ImpersonateService
         ]);
 
         auth()->login($user);
+        // The next page and its message speak the language of the new user.
+        resolve(SetLocale::class)->apply(request());
     }
 
     public function stop(): void
     {
         auth()->login(session('impersonation_origin'));
+        // The next page and its message speak the language of the original user.
+        resolve(SetLocale::class)->apply(request());
 
         session()->forget(['impersonation_origin', 'impersonation_application', 'route']);
     }

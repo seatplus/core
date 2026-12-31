@@ -31,6 +31,7 @@ use Seatplus\Eveapi\Models\Universe\Location;
 use Seatplus\Eveapi\Models\Universe\Station;
 use Seatplus\Eveapi\Models\Universe\Type;
 use Seatplus\Eveapi\Models\Wallet\WalletJournal;
+use Seatplus\Eveapi\Services\Sde\SdeRelease;
 use Seatplus\Web\Models\Onboarding;
 use Seatplus\Web\Models\Recruitment\Enlistment;
 use Seatplus\Web\Models\Recruitment\EnlistmentReviewRound;
@@ -163,7 +164,7 @@ function gridColumnCount($page, string $element): ?int
 function sidewaysOverflow($page): array
 {
     return $page->script(<<<'JS'
-        [document.documentElement, document.querySelector('main')].map((element) => Math.max(0, element.scrollWidth - element.clientWidth))
+        [document.documentElement, document.querySelector('main') ?? document.body].map((element) => Math.max(0, element.scrollWidth - element.clientWidth))
         JS);
 }
 
@@ -517,18 +518,6 @@ function actingAsSuperuser(): CharacterInfo
 function userOfCharacter(int $characterId): User
 {
     return CharacterUser::query()->where('character_id', $characterId)->firstOrFail()->user;
-}
-
-/* ----------------------------------------------------------------- slide-over assertions */
-
-/**
- * Both slide-overs teleport into <div id="destination">, outside the page's own content. The
- * pages also render a card per character/corporation with the same name, so page-wide assertSee
- * can't tell the panel apart — this scopes an assertion to #destination.
- */
-function slideOverSees(string $text): string
-{
-    return "(document.querySelector('#destination')?.innerText ?? '').includes(".json_encode($text).')';
 }
 
 /* ------------------------------------------------------------------- access-control groups */
@@ -1037,4 +1026,9 @@ function assertInspectableDetailsOpen(string $device, string $url, string $scree
     $page->assertScript("getComputedStyle(document.querySelector('[role=dialog] .shadow-xl')).opacity === '1'");
     snap($page, "{$screenshot}-contract-{$device}");
     $page->assertNoSmoke();
+}
+
+function staticDataRelease(string $version): SdeRelease
+{
+    return new SdeRelease('20261228T110000Z', '2026-12-28T11:00:00Z', ['types' => ['version' => $version, 'url' => 'https://example.com']]);
 }

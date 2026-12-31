@@ -33,7 +33,7 @@
         class="text-content-muted"
       >
         <span aria-hidden="true">—</span>
-        <span class="sr-only">Not set</span>
+        <span class="sr-only">{{ trans('Not set') }}</span>
       </span>
       <span
         v-else
@@ -50,6 +50,9 @@
 import { computed } from "vue";
 import Badge from "@/Shared/Layout/Badge.vue";
 import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     entry: {
@@ -59,9 +62,9 @@ const props = defineProps({
 });
 
 const standings = computed(() => [
-    { label: 'Standing', value: props.entry.standing ?? null },
-    { label: 'Corporation', value: props.entry.corporation_standing ?? null },
-    { label: 'Alliance', value: props.entry.alliance_standing ?? null },
+    { label: trans('Standing'), value: props.entry.standing ?? null },
+    { label: trans('Corporation'), value: props.entry.corporation_standing ?? null },
+    { label: trans('Alliance'), value: props.entry.alliance_standing ?? null },
 ])
 
 function standingClass(value) {

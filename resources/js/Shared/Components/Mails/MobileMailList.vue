@@ -5,9 +5,11 @@
       items-element="#mobile-mail-list"
       preserve-url
     >
-      <ul
+      <Card
         id="mobile-mail-list"
-        class="divide-y divide-line overflow-hidden rounded-lg bg-surface-raised shadow-sm dark:ring-1 dark:ring-line"
+        as="ul"
+        :padded="false"
+        class="divide-y divide-line"
       >
         <Disclosure
           v-for="mail in mailHeaders"
@@ -58,19 +60,19 @@
             />
           </DisclosurePanel>
         </Disclosure>
-      </ul>
+      </Card>
     </InfiniteScroll>
 
-    <p
+    <EmptyState
       v-if="! mailHeaders.length"
-      class="py-4 text-center text-sm text-content-muted"
-    >
-      No mails
-    </p>
+      :title="trans('No mails')"
+    />
   </DeferredContent>
 </template>
 
 <script setup>
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import DeferredContent from "@/Shared/Components/DeferredContent.vue";
 import MailRepresentation from "./MailRepresentation.vue";
 import EveImage from "@/Shared/EveImage.vue"
@@ -80,6 +82,9 @@ import { InfiniteScroll, usePage } from "@inertiajs/vue3";
 import { computed } from "vue";
 import { ChevronDownIcon } from "@heroicons/vue/20/solid";
 import {Disclosure, DisclosureButton, DisclosurePanel} from "@headlessui/vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const page = usePage()
 

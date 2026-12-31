@@ -1,27 +1,23 @@
 <template>
-  <li
-    class="relative"
+  <ListRow
+    button
+    class="px-6 py-5"
+    :aria-pressed="isSelected"
     @click="toggle"
   >
-    <button
-      type="button"
-      class="flex w-full cursor-pointer items-center justify-between gap-2 px-6 py-5 text-left hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
-      :aria-pressed="isSelected"
-    >
-      <EntityBlock
-        :entity="entity"
-        class="min-w-0 flex-1"
-      />
+    <EntityBlock :entity="entity" />
+    <template #trailing>
       <CheckCircleIcon
         v-if="isSelected"
         class="h-8 w-8 shrink-0 text-success-icon"
         aria-hidden="true"
       />
-    </button>
-  </li>
+    </template>
+  </ListRow>
 </template>
 
 <script setup>
+import ListRow from "@/Shared/Layout/ListRow.vue";
 import { computed } from "vue";
 import { CheckCircleIcon } from "@heroicons/vue/24/outline";
 import EntityBlock from "@/Shared/Layout/Eve/EntityBlock.vue";

@@ -1,118 +1,112 @@
 <template>
   <div class="space-y-3">
-    <PageHeader page-title="Reviews" />
+    <PageHeader :page-title="trans('Reviews')" />
 
     <p class="max-w-4xl text-sm leading-5 text-content-muted">
-      Applications waiting for your decision. You only see applications currently at a stage your
-      control group reviews.
+      {{ trans('Applications waiting for your decision. You only see applications currently at a stage your control group reviews.') }}
     </p>
 
-    <div
+    <EmptyState
       v-if="pending.length === 0"
-      class="text-center py-12"
-    >
-      <InboxStackIcon
-        class="mx-auto h-12 w-12 text-content-subtle"
-        aria-hidden="true"
-      />
-      <h2 class="mt-2 text-sm font-semibold text-content">
-        Nothing to review
-      </h2>
-      <p class="mt-1 text-sm text-content-muted">
-        No applications are waiting at a stage you handle.
-      </p>
-    </div>
+      :icon="InboxStackIcon"
+      :title="trans('Nothing to review')"
+      :description="trans('No applications are waiting at a stage you handle.')"
+    />
 
-    <ul
+    <Card
       v-else
+      as="ul"
+      :padded="false"
       role="list"
-      class="divide-y divide-line overflow-hidden rounded-lg bg-surface-raised shadow-sm dark:ring-1 dark:ring-line"
+      class="divide-y divide-line"
     >
-      <li
+      <ListRow
         v-for="row in pending"
         :key="row.application_id"
-        class="flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:px-6"
+        class="flex-wrap gap-y-3"
       >
-        <EveImage
-          v-if="row.applicant.character_id"
-          :object="{ character_id: row.applicant.character_id, name: '' }"
-          :size="64"
-          tailwind_class="h-10 w-10 rounded-full"
-        />
-        <div class="min-w-0 flex-1">
-          <p class="text-sm font-semibold text-content wrap-break-word">
-            {{ row.applicant.name ?? 'Unknown applicant' }}
-            <span class="text-xs font-normal text-content-muted">
-              {{ coverageLabel(row) }}
-            </span>
-          </p>
-          <p class="text-sm text-content-muted wrap-break-word">
-            [{{ row.corporation.ticker }}] {{ row.corporation.name }}
-          </p>
-        </div>
-        <div class="flex w-full items-center justify-between gap-4 sm:w-auto">
-          <Badge
-            variant="accent"
-            class="whitespace-normal!"
-          >
-            Stage {{ row.stage.position + 1 }} of {{ row.total_stages }}: {{ row.stage.label }}
-          </Badge>
-          <Button
-            as="a"
-            :href="row.review_url"
-            button-size="small"
-            class="hover:bg-surface-muted"
-          >
-            Review
-          </Button>
-        </div>
-      </li>
-    </ul>
-
-    <div
-      v-if="history.length"
-      class="space-y-3 pt-6"
-    >
-      <div>
-        <h2 class="text-lg leading-6 font-medium text-content">
-          History
-        </h2>
-        <p class="mt-1 max-w-4xl text-sm text-content-muted">
-          Past decisions for the corporations you recruit for. Once an application is decided the
-          applicant's character data is no longer accessible.
-        </p>
-      </div>
-      <ul
-        role="list"
-        class="divide-y divide-line overflow-hidden rounded-lg bg-surface-raised shadow-sm dark:ring-1 dark:ring-line"
-      >
-        <li
-          v-for="row in history"
-          :key="row.application_id"
-          class="flex items-center gap-4 p-4 sm:px-6"
-        >
+        <template #leading>
           <EveImage
             v-if="row.applicant.character_id"
             :object="{ character_id: row.applicant.character_id, name: '' }"
             :size="64"
             tailwind_class="h-10 w-10 rounded-full"
           />
-          <div class="min-w-0 flex-1">
-            <p class="text-sm font-semibold text-content wrap-break-word">
-              {{ row.applicant.name ?? 'Unknown applicant' }}
-              <span class="text-xs font-normal text-content-muted">
-                {{ coverageLabel(row) }}
-              </span>
-            </p>
-            <p class="text-sm text-content-muted wrap-break-word">
-              [{{ row.corporation.ticker }}] {{ row.corporation.name }}
-            </p>
+        </template>
+        <p class="font-semibold text-content wrap-break-word">
+          {{ row.applicant.name ?? trans('Unknown applicant') }}
+          <span class="text-xs font-normal text-content-muted">
+            {{ coverageLabel(row) }}
+          </span>
+        </p>
+        <p class="wrap-break-word">
+          [{{ row.corporation.ticker }}] {{ row.corporation.name }}
+        </p>
+        <template #trailing>
+          <div class="flex w-full items-center justify-between gap-4 sm:w-auto">
+            <Badge
+              variant="accent"
+              class="whitespace-normal!"
+            >
+              {{ trans('Stage :current of :total: :stage', {
+                current: row.stage.position + 1,
+                total: row.total_stages,
+                stage: row.stage.label,
+              }) }}
+            </Badge>
+            <Button
+              as="a"
+              :href="row.review_url"
+              button-size="small"
+            >
+              {{ trans('Review') }}
+            </Button>
           </div>
-          <Badge :variant="row.status === 'accepted' ? 'success' : 'neutral'">
-            {{ readableEnum(row.status) }}
-          </Badge>
-        </li>
-      </ul>
+        </template>
+      </ListRow>
+    </Card>
+
+    <div
+      v-if="history.length"
+      class="space-y-3 pt-6"
+    >
+      <SectionHeading :description="trans('Past decisions for the corporations you recruit for. Once an application is decided the applicant\'s character data is no longer accessible.')">
+        {{ trans('History') }}
+      </SectionHeading>
+      <Card
+        as="ul"
+        :padded="false"
+        role="list"
+        class="divide-y divide-line"
+      >
+        <ListRow
+          v-for="row in history"
+          :key="row.application_id"
+        >
+          <template #leading>
+            <EveImage
+              v-if="row.applicant.character_id"
+              :object="{ character_id: row.applicant.character_id, name: '' }"
+              :size="64"
+              tailwind_class="h-10 w-10 rounded-full"
+            />
+          </template>
+          <p class="font-semibold text-content wrap-break-word">
+            {{ row.applicant.name ?? trans('Unknown applicant') }}
+            <span class="text-xs font-normal text-content-muted">
+              {{ coverageLabel(row) }}
+            </span>
+          </p>
+          <p class="wrap-break-word">
+            [{{ row.corporation.ticker }}] {{ row.corporation.name }}
+          </p>
+          <template #trailing>
+            <Badge :variant="row.status === 'accepted' ? 'success' : 'neutral'">
+              {{ row.status === 'accepted' ? trans('Accepted') : trans('Rejected') }}
+            </Badge>
+          </template>
+        </ListRow>
+      </Card>
     </div>
   </div>
 </template>
@@ -122,8 +116,12 @@ import { InboxStackIcon } from "@heroicons/vue/24/outline";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
 import Badge from "@/Shared/Layout/Badge.vue";
 import Button from "@/Shared/Layout/Button.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
+import ListRow from "@/Shared/Layout/ListRow.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import EveImage from "@/Shared/EveImage.vue";
-import { readableEnum } from "@/Functions/readableEnum";
+import { useTranslations } from "@/composables/useTranslations";
 
 defineProps({
   pending: {
@@ -136,11 +134,13 @@ defineProps({
   },
 });
 
+const { trans, trans_choice } = useTranslations();
+
 function coverageLabel(row) {
   if (row.applicant.is_user) {
-    return 'account-wide';
+    return trans('account-wide');
   }
 
-  return row.covered_count > 1 ? `${row.covered_count} characters` : 'single character';
+  return trans_choice('single character|:count characters', row.covered_count);
 }
 </script>

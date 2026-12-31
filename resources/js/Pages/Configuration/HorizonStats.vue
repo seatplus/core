@@ -1,21 +1,22 @@
 <template>
   <div>
-    <div class="flex items-baseline justify-between gap-4">
-      <h2 class="text-lg leading-6 font-medium text-content">
-        Horizon worker stats
-      </h2>
-      <a
-        :href="horizonUrl"
-        class="shrink-0 rounded-sm text-sm font-medium text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-      >
-        Open Horizon
-      </a>
-    </div>
+    <SectionHeading>
+      {{ trans('Horizon worker stats') }}
+      <template #actions>
+        <Button
+          external
+          :href="horizonUrl"
+          variant="link"
+        >
+          {{ trans('Open Horizon') }}
+        </Button>
+      </template>
+    </SectionHeading>
     <dl class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-      <div
+      <Card
         v-for="card in cards"
         :key="card.label"
-        class="flex items-center gap-4 rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:p-6"
+        class="flex items-center gap-4"
       >
         <div class="shrink-0 rounded-md bg-accent-soft p-3 text-accent-soft-content">
           <component
@@ -35,7 +36,7 @@
             {{ card.value ?? '–' }}
           </dd>
         </div>
-      </div>
+      </Card>
     </dl>
   </div>
 </template>
@@ -51,7 +52,11 @@ import {
     QueueListIcon,
     StopCircleIcon,
 } from "@heroicons/vue/24/outline";
+import Button from "@/Shared/Layout/Button.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import { index as horizonIndex } from "@/routes/horizon";
+import { useTranslations } from "@/composables/useTranslations";
 
 const STATUS_ICONS = {
     running: PlayCircleIcon,
@@ -59,15 +64,23 @@ const STATUS_ICONS = {
     paused: PauseCircleIcon,
 }
 
+const { trans } = useTranslations()
+
 const page = usePage()
 
 // queueStats is an optional prop, so it is missing until the first partial reload has answered.
 const stats = computed(() => page.props.queueStats ?? {})
 
+const statusLabel = computed(() => ({
+    running: trans('running'),
+    inactive: trans('inactive'),
+    paused: trans('paused'),
+}[stats.value.status]))
+
 const cards = computed(() => [
-    { label: 'Worker load', value: stats.value.queue_count, icon: QueueListIcon },
-    { label: 'Error count', value: stats.value.error_count, icon: ExclamationTriangleIcon, isAlarming: stats.value.error_count > 0 },
-    { label: 'Status', value: stats.value.status, icon: STATUS_ICONS[stats.value.status] ?? QuestionMarkCircleIcon },
+    { label: trans('Worker load'), value: stats.value.queue_count, icon: QueueListIcon },
+    { label: trans('Error count'), value: stats.value.error_count, icon: ExclamationTriangleIcon, isAlarming: stats.value.error_count > 0 },
+    { label: trans('Status'), value: statusLabel.value, icon: STATUS_ICONS[stats.value.status] ?? QuestionMarkCircleIcon },
 ])
 
 const horizonUrl = horizonIndex.url()

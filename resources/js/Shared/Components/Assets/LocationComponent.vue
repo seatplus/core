@@ -1,24 +1,24 @@
 <template>
-  <div
-    ref="rootEl"
-    class="overflow-hidden rounded-lg bg-surface-raised shadow-sm dark:ring-1 dark:ring-line"
+  <Card
+    ref="card"
+    :padded="false"
   >
     <div
       class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-4 sm:px-6"
       :class="compact ? 'py-2' : 'py-3'"
     >
       <div class="flex min-w-0 flex-wrap items-baseline gap-x-3">
-        <h3
-          class="font-semibold leading-6 text-content"
-          :class="compact ? 'text-sm' : 'text-base'"
+        <SectionHeading
+          :level="3"
+          size="medium"
         >
           <LocationName :location="location" />
-        </h3>
+        </SectionHeading>
         <p
           v-if="hasLoaded"
           class="text-sm tabular-nums text-content-muted"
         >
-          {{ total }} {{ total === 1 ? 'item' : 'items' }}
+          {{ trans_choice(':count item|:count items', total, { count: formatNumber(total) }) }}
         </p>
         <span
           v-else
@@ -27,11 +27,10 @@
       </div>
       <Button
         v-if="location.is_manual_location && context !== 'recruitment'"
-        :is-inertia-button="false"
         button-size="small"
         @click="openModal = true"
       >
-        Add location information
+        {{ trans('Add location information') }}
       </Button>
     </div>
 
@@ -65,26 +64,31 @@
       class="py-4 text-center text-sm font-medium text-content-muted"
       role="status"
     >
-      loading more…
+      {{ trans('loading more…') }}
     </div>
 
-    <teleport to="#destination">
-      <AddManualLocationModal
-        v-model="openModal"
-        :location_id="location.location_id"
-      />
-    </teleport>
-  </div>
+    <AddManualLocationModal
+      v-model="openModal"
+      :location_id="location.location_id"
+    />
+  </Card>
 </template>
 
 <script setup>
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import Button from "@/Shared/Layout/Button.vue";
 import ItemList from "./ItemList.vue";
 import AddManualLocationModal from "./AddManualLocationModal.vue";
 import LocationName from "./LocationName.vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
 import { useHttp } from "@inertiajs/vue3";
 import { location as locationAction } from "@/actions/Seatplus/Web/Http/Controllers/Character/AssetsController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { formatNumber } = useLocaleFormat();
+const { trans, trans_choice } = useTranslations();
 
 const props = defineProps({
     location: {
@@ -122,27 +126,44 @@ const total = ref(0);
 const currentPage = ref(0);
 const lastPage = ref(1);
 const isVisible = ref(false);
-const rootEl = ref(null);
+const card = ref(null);
 const sentinel = ref(null);
 
 const hasLoaded = computed(() => currentPage.value > 0);
 const canLoadMore = computed(() => currentPage.value > 0 && currentPage.value < lastPage.value);
 
+let runningFetch = null;
+
 const fetchPage = async (page) => {
-    if (http.processing) {
+    if (runningFetch) {
         return;
     }
 
+    const currentFetch = {};
+    runningFetch = currentFetch;
+
     const url = props.locationUrl(props.location.location_id, { query: { ...props.filter, items: page } });
 
-    const response = await http.get(url);
-    const data = response?.data ?? [];
-    const meta = response?.meta ?? {};
+    try {
+        const response = await http.get(url);
 
-    items.value = page === 1 ? data : [...items.value, ...data];
-    currentPage.value = meta.current_page ?? page;
-    lastPage.value = meta.last_page ?? page;
-    total.value = meta.total ?? items.value.length;
+        // The filter has changed since, and its own request brings the items.
+        if (runningFetch !== currentFetch) {
+            return;
+        }
+
+        const data = response?.data ?? [];
+        const meta = response?.meta ?? {};
+
+        items.value = page === 1 ? data : [...items.value, ...data];
+        currentPage.value = meta.current_page ?? page;
+        lastPage.value = meta.last_page ?? page;
+        total.value = meta.total ?? items.value.length;
+    } finally {
+        if (runningFetch === currentFetch) {
+            runningFetch = null;
+        }
+    }
 };
 
 const loadFirstPage = () => {
@@ -162,7 +183,7 @@ onMounted(() => {
     // 300px rootMargin so a location (and its next page) start loading just before entering view.
     observer = new IntersectionObserver(
         (entries) => entries.forEach((entry) => {
-            if (entry.target === rootEl.value) {
+            if (entry.target === card.value.$el) {
                 isVisible.value = entry.isIntersecting;
                 if (entry.isIntersecting) {
                     loadFirstPage();
@@ -174,9 +195,7 @@ onMounted(() => {
         }),
         { rootMargin: "300px" },
     );
-    if (rootEl.value) {
-        observer.observe(rootEl.value);
-    }
+    observer.observe(card.value.$el);
     if (sentinel.value) {
         observer.observe(sentinel.value);
     }
@@ -186,6 +205,7 @@ onBeforeUnmount(() => observer?.disconnect());
 // A filter change re-queries the shell list; reset this location and reload it if it's on screen
 // (off-screen locations reset and lazy-load again when scrolled to).
 watch(() => props.filter, () => {
+    runningFetch = null;
     currentPage.value = 0;
     lastPage.value = 1;
     total.value = 0;

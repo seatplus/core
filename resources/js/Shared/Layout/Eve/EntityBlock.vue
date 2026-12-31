@@ -24,6 +24,9 @@
 <script setup>
 import { computed } from "vue"
 import EveImage from "@/Shared/EveImage.vue"
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 const props = defineProps({
     entity: {
@@ -47,7 +50,7 @@ const props = defineProps({
     }
 });
 
-const name = computed(() => _.get(props.entity, 'name', 'missing name'))
+const name = computed(() => _.get(props.entity, 'name', trans('missing name')))
 
 const image_class = computed(() => `h-${props.imageSize} w-${props.imageSize} rounded-full`)
 

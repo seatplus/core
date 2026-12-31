@@ -40,6 +40,6 @@ class StopImpersonateController extends Controller
 
         $impersonateService->stop();
 
-        return redirect()->to($route)->with('success', 'Stopped Impersonate');
+        return redirect()->to($route)->with('success', __('Impersonation stopped'));
     }
 }

@@ -7,7 +7,7 @@
           :entity="character"
         />
         <div class="shrink-0 text-right text-sm text-content-muted">
-          Corporation History
+          {{ trans('Corporation History') }}
         </div>
       </div>
     </template>
@@ -74,6 +74,9 @@ import { InfiniteScroll, usePage } from "@inertiajs/vue3";
 import EveImage from "@/Shared/EveImage.vue"
 import Time from "@/Shared/Time.vue";
 import ResolveIdToName from "../../ResolveIdToName.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     character: {

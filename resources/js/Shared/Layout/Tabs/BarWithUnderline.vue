@@ -1,24 +1,24 @@
 <template>
   <div>
-    <div class="sm:hidden">
-      <select
-        aria-label="Select a list"
-        class="block w-full border-line-strong focus:border-focus focus:ring-focus rounded-md"
-        @change="select(tabs[$event.target.selectedIndex])"
+    <SelectField
+      class="sm:hidden"
+      :label="trans('Select a list')"
+      hide-label
+      :model-value="activeTab.id"
+      @update:model-value="(id) => select(tabs.find((tab) => tab.id === id))"
+    >
+      <option
+        v-for="tab in tabs"
+        :key="tab.id"
+        :value="tab.id"
       >
-        <option
-          v-for="tab in tabs"
-          :key="tab.name"
-          :selected="isActive(tab)"
-        >
-          {{ tab.name }}
-        </option>
-      </select>
-    </div>
+        {{ tab.name }}
+      </option>
+    </SelectField>
     <div class="hidden sm:block">
       <nav
         class="isolate flex divide-x divide-line rounded-lg bg-surface-raised shadow-sm dark:ring-1 dark:ring-line"
-        aria-label="Tabs"
+        :aria-label="trans('Tabs')"
       >
         <div
           v-for="tab in tabs"
@@ -58,6 +58,8 @@ schema.name.required = true
 
 <script setup>
 import {ref} from "vue";
+import SelectField from "@/Shared/Layout/Forms/SelectField.vue";
+import { useTranslations } from "@/composables/useTranslations";
 
 const props = defineProps({
     tabs: {
@@ -72,6 +74,8 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['select']);
+
+const { trans } = useTranslations()
 
 const activeTab = ref(props.tabs[0])
 

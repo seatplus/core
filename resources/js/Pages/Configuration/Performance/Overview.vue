@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-6">
-    <PageHeader :page-title="pageTitle" />
+    <PageHeader :page-title="trans('Server Performance')" />
 
     <Deferred data="data">
       <template #fallback>
@@ -9,7 +9,7 @@
         </Card>
       </template>
 
-      <Card>
+      <Card :padded="data.length > 0">
         <div
           v-if="data.length > 0"
           class="relative h-64 sm:h-96"
@@ -19,12 +19,10 @@
             :options="chartOptions"
           />
         </div>
-        <p
+        <EmptyState
           v-else
-          class="text-sm text-content-muted"
-        >
-          No finished updates yet.
-        </p>
+          :title="trans('No finished updates yet.')"
+        />
       </Card>
     </Deferred>
   </div>
@@ -47,11 +45,12 @@ import {
   Tooltip,
 } from "chart.js";
 import Card from "@/Shared/Layout/Cards/Card.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import dayjs from "dayjs";
-import duration from "dayjs/plugin/duration";
-import relativeTime from "dayjs/plugin/relativeTime";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
+import { useTranslations } from "@/composables/useTranslations";
 
-const pageTitle = 'Server Performance'
+const { trans, trans_choice } = useTranslations()
 
 const props = defineProps({
   // Deferred prop: the full BatchStatistic series charted below.
@@ -70,8 +69,7 @@ ChartJS.register(
     Tooltip,
 );
 
-dayjs.extend(duration)
-dayjs.extend(relativeTime)
+const { humanizeSeconds } = useLocaleFormat()
 
 // A canvas cannot resolve CSS variables, so read them again whenever the theme class changes.
 function readColors() {
@@ -88,8 +86,6 @@ const colors = ref(readColors())
 
 useMutationObserver(document.documentElement, () => colors.value = readColors(), {attributeFilter: ['class']})
 
-const humanize = (seconds) => dayjs.duration(seconds, 's').humanize()
-
 const parseConfiguration = (configuration) => {
   const parsed = attempt(JSON.parse, configuration)
 
@@ -101,7 +97,7 @@ const processCount = (configuration) => configuration.maxProcesses ?? configurat
 // The stored JSON starts the same for every configuration, so the label names what differs.
 const configurationLabel = (configuration, others) => {
   if (configuration === null) {
-    return 'Unknown configuration'
+    return trans('Unknown configuration')
   }
 
   if (! isPlainObject(configuration)) {
@@ -113,7 +109,9 @@ const configurationLabel = (configuration, others) => {
     .filter((key) => sameCount.some((other) => ! isEqual(other[key], configuration[key])))
     .map((key) => `${key}: ${JSON.stringify(configuration[key])}`)
 
-  return truncate([`${processCount(configuration) ?? '?'} processes`, ...differences].join(', '), {length: 45})
+  const processes = trans_choice(':count process|:count processes', processCount(configuration) ?? '?')
+
+  return truncate([processes, ...differences].join(', '), {length: 45})
 }
 
 const chartData = computed(() => {
@@ -152,7 +150,7 @@ const chartOptions = computed(() => ({
     tooltip: {
       callbacks: {
         title: ([item]) => dayjs(item.label).format('YYYY-MM-DD HH:mm'),
-        label: ({dataset, parsed}) => `${dataset.label}: ${humanize(parsed.y)}`,
+        label: ({dataset, parsed}) => `${dataset.label}: ${humanizeSeconds(parsed.y)}`,
       }
     },
   },
@@ -171,7 +169,7 @@ const chartOptions = computed(() => ({
       },
       ticks: {
         color: colors.value.text,
-        callback: humanize,
+        callback: (seconds) => humanizeSeconds(seconds),
       }
     }
   }

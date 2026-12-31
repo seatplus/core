@@ -22,6 +22,58 @@ require_once __DIR__.'/helpers.php';
 
 uses(RefreshDatabase::class);
 
+/** Opens the panel that holds the filter fields on a phone; the desktop shows them on the page. */
+function openAssetFilters($page, string $device = 'iphone'): void
+{
+    if ($device !== 'iphone') {
+        return;
+    }
+
+    $page->click('button[data-test=asset-filters]');
+    // The panel slides in from the right.
+    waitUntil($page, "document.querySelector('[data-test=slide-over]')?.getBoundingClientRect().right === window.innerWidth", 3000);
+}
+
+function closeAssetFilters($page, string $device = 'iphone'): void
+{
+    if ($device !== 'iphone') {
+        return;
+    }
+
+    $page->click('Show results');
+    waitUntil($page, "! document.querySelector('[role=dialog]')", 3000);
+}
+
+/** A JS expression: the fields of the asset filter that are on the page. */
+function assetFilterFields(): string
+{
+    return "['search', 'region-filter', 'system-filter', 'compact-view'].filter((id) => document.getElementById(id)).length";
+}
+
+/** A JS expression: $element is on the screen and nothing covers its centre. */
+function isUncovered(string $element): string
+{
+    return <<<JS
+        ((element) => {
+            const { left, top, width, height } = element.getBoundingClientRect();
+
+            return element.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+        })({$element})
+        JS;
+}
+
+/** @return list<Location> */
+function makeAssetLocations($character, int $count, array $assetAttributes = []): array
+{
+    return collect(range(1, $count))->map(function () use ($character, $assetAttributes) {
+        $location = Location::factory()->for(Station::factory(), 'locatable')->create();
+        $asset = makeCharacterAsset($character, $location->location_id, $location->location_id, $assetAttributes);
+        $asset->update(['root_item_id' => $asset->item_id]);
+
+        return $location;
+    })->all();
+}
+
 it('merges the next locations page in on scroll', function (string $device) {
     $character = actingAsCharacter();
 
@@ -109,7 +161,7 @@ it('opens the contents modal close to the bottom edge of a phone', function () {
     $page->click("a[href*='/item/{$capital->item_id}']");
     $page->waitForText($freighter->name);
 
-    $page->assertScript("Math.round(window.innerHeight - document.querySelector('[role=dialog] h3').parentElement.getBoundingClientRect().bottom)", 16);
+    $page->assertScript("Math.round(window.innerHeight - document.querySelector('[role=dialog] .shadow-xl').getBoundingClientRect().bottom)", 16);
 });
 
 it('surfaces asset safety as its own location', function (string $device) {
@@ -154,6 +206,7 @@ it('narrows a location to only the top-level items that match the search at any 
     // Searching "herp" matches the nested asset ("Herpaderp Ibis") and rolls it up to its top-level
     // container via root_item_id: only "Praetor Bay" survives, the unrelated top-level item drops out.
     // Drives the shell re-query AND the per-location filtered-top-level refetch end-to-end.
+    openAssetFilters($page, $device);
     $page->type('search', 'herp');
     // The filtered re-query rebuilds the location list, which lazy-loads on scroll again.
     assertAssetsScript($page, "document.body.innerText.includes('Praetor Bay') && !document.body.innerText.includes('Quafe Crate')");
@@ -207,6 +260,7 @@ it('filters the location list by region', function (string $device) {
     // Pick location A's region in the combobox (mirrors the wallet-filter pattern: type to filter
     // the options, then click the match). The region name only appears as a combobox option, never
     // in a card header, so it is an unambiguous click target. The shell list re-queries and drops B.
+    openAssetFilters($page, $device);
     $page->type('region-filter', $regionA);
     $page->waitForText($regionA);
     $page->click($regionA);
@@ -225,7 +279,8 @@ it('counts the items of a location in the singular and the plural', function (st
     $character = actingAsCharacter();
     foreach ([1, 2] as $count) {
         $location = Location::factory()->for(Station::factory(), 'locatable')->create();
-        collect(range(1, $count))->each(fn () => makeCharacterAsset($character, $location->location_id, $location->location_id));
+        // A random name that starts with an s would follow "1 item" and read as "1 items".
+        collect(range(1, $count))->each(fn () => makeCharacterAsset($character, $location->location_id, $location->location_id, ['name' => 'Praetor Bay']));
     }
 
     $page = deviceVisit($device, '/character/assets');
@@ -249,6 +304,7 @@ it('names no selected entities without a selection', function (string $device) {
     $page->assertDontSee('Selected Entities');
 
     // The search sends the character ids, which are not a selection.
+    openAssetFilters($page, $device);
     $page->type('search', 'praetor');
     assertAssetsScript($page, "document.body.innerText.includes('Praetor Bay') && ! document.body.innerText.includes('Quafe Crate')");
     $page->assertDontSee('Selected Entities');
@@ -324,8 +380,10 @@ it('shows the quantity of an asset in full with thousands separators', function 
     $page = deviceVisit($device, '/character/assets');
     assetTextVisible($page, 'Mineral Stack');
     if ($isCompact) {
-        $page->script("document.querySelector('main [role=switch]').click()");
-        waitUntil($page, "document.querySelector('main [role=switch]').getAttribute('aria-checked') === 'true' && !! {$row}?.matches('.grid')", 3000);
+        openAssetFilters($page, $device);
+        $page->script("document.getElementById('compact-view').click()");
+        waitUntil($page, "document.getElementById('compact-view').getAttribute('aria-checked') === 'true' && !! {$row}?.matches('.grid')", 3000);
+        closeAssetFilters($page, $device);
     }
 
     expect(cutTexts($page, $row, ['1,234,567,890']))->toBe([]);
@@ -349,6 +407,44 @@ it('shows the quantity of an asset in full with thousands separators', function 
         JS))->toBe([]);
 })->with(['desktop', 'iphone'])->with(['wide' => false, 'compact' => true]);
 
+it('aligns the images and names of the assets whatever their quantity', function (string $device) {
+    $character = actingAsCharacter();
+    $location = Location::factory()->for(Station::factory(), 'locatable')->create();
+    $quantities = [1, 25, 42_600, 920_000, 1_845_000, 1_234_567_890];
+    foreach ($quantities as $quantity) {
+        makeCharacterAsset($character, $location->location_id, $location->location_id, ['name' => null, 'quantity' => $quantity, 'is_singleton' => false]);
+    }
+
+    $page = deviceVisit($device, '/character/assets');
+    assetTextVisible($page, '1,234,567,890');
+    waitUntil($page, "document.querySelectorAll('#assets-body li').length === 6", 3000);
+
+    $layout = $page->script(<<<'JS'
+        (() => {
+            const rows = [...document.querySelectorAll('#assets-body li')];
+            const boxOf = (node) => { const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect(); };
+            const parts = rows.map((row) => ({
+                row: row.getBoundingClientRect(),
+                image: row.querySelector('img, svg').getBoundingClientRect(),
+                name: boxOf(row.querySelector('.truncate > span')),
+                quantity: [...row.querySelectorAll('span')].filter((span) => /^[\d,]+$/.test(span.textContent.trim())).map((span) => span.getBoundingClientRect())[0],
+            }));
+            const overlaps = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+            return {
+                images: new Set(parts.map(({ image }) => Math.round(image.left))).size,
+                names: new Set(parts.map(({ name }) => Math.round(name.left))).size,
+                quantities: parts.filter(({ quantity }) => quantity).length,
+                covered: parts.filter(({ name, quantity }) => quantity && overlaps(name, quantity)).length,
+                outside: parts.filter(({ row, quantity }) => quantity && (quantity.left < row.left || quantity.right > row.right)).length,
+            };
+        })()
+        JS);
+    snap($page, "character-assets-quantities-{$device}");
+
+    expect($layout)->toBe(['images' => 1, 'names' => 1, 'quantities' => 5, 'covered' => 0, 'outside' => 0]);
+})->with(['desktop', 'iphone']);
+
 it('titles an item without a name with its type', function () {
     $character = actingAsCharacter();
     $location = Location::factory()->for(Station::factory(), 'locatable')->create();
@@ -367,4 +463,291 @@ it('titles an item without a name with its type', function () {
     $titles = $page->script("{$rows}.map((row) => [...row.querySelectorAll('.truncate')].map((line) => line.textContent.trim()))");
     expect($titles)->toEqualCanonicalizing([[$typeName], ['Praetor Bay', $typeName]]);
     $page->assertNoSmoke();
+});
+
+it('keeps the filters behind a button on a phone', function () {
+    $character = actingAsCharacter();
+    makeAssetLocations($character, 2);
+    $button = "document.querySelector('[data-test=asset-filters]')";
+
+    $page = deviceVisit('iphone', '/character/assets');
+    waitUntil($page, "!! document.querySelector('#assets-body > *')");
+
+    $page->assertScript(assetFilterFields(), 0);
+    $page->assertScript(accessibleName($button), 'Filters');
+    $page->assertScript("document.getElementById('assets-body').getBoundingClientRect().top < window.innerHeight / 2");
+
+    openAssetFilters($page);
+    $page->assertScript(assetFilterFields(), 4);
+    expect(duplicateIds($page))->toBe([]);
+    expect(sidewaysOverflow($page))->toBe([0, 0]);
+    $page->assertNoSmoke();
+});
+
+it('shows the filters on the page of a desktop', function () {
+    actingAsCharacter();
+
+    $page = visit('/character/assets');
+    $page->waitForText('Character Assets');
+
+    $page->assertScript("['search', 'region-filter', 'system-filter', 'compact-view'].filter((id) => document.querySelector(`main #\${id}`)?.checkVisibility()).length", 4);
+    $page->assertMissing('[data-test=asset-filters]');
+});
+
+it('keeps the filter button in reach and the scroll position while scrolling on a phone', function () {
+    $character = actingAsCharacter();
+    makeAssetLocations($character, 12);
+    $button = "document.querySelector('[data-test=asset-filters]')";
+    $scrollTop = "Math.round(document.querySelector('main').scrollTop)";
+
+    $page = deviceVisit('iphone', '/character/assets');
+    waitUntil($page, "document.querySelectorAll('#assets-body > *').length === 12");
+    // A location shrinks when its items replace the placeholder, which moves the scroll position.
+    $isLoading = <<<'JS'
+        ((main) => [...document.querySelectorAll('#assets-body > *')].some((row) => row.querySelector('.animate-pulse')
+            && row.getBoundingClientRect().bottom > main.top && row.getBoundingClientRect().top < main.bottom))(document.querySelector('main').getBoundingClientRect())
+        JS;
+    waitUntil($page, "! {$isLoading}", 4000);
+    waitUntil($page, "(document.querySelector('main').scrollTo(0, 700), {$scrollTop} === 700 && ! {$isLoading})", 4000);
+
+    waitUntil($page, isUncovered($button), 3000);
+    $page->assertScript("{$button}.getBoundingClientRect().top - document.querySelector('main').getBoundingClientRect().top < 24");
+
+    openAssetFilters($page);
+    closeAssetFilters($page);
+
+    $page->assertScript($scrollTop, 700);
+    waitUntil($page, "document.activeElement === {$button}", 3000);
+});
+
+it('counts and clears the active filters on a phone', function () {
+    $character = actingAsCharacter();
+    [$locationA, $locationB] = makeAssetLocations($character, 2);
+    $region = $locationA->locatable->system->region->name;
+    $system = $locationA->locatable->system->name;
+    $filterName = accessibleName("document.querySelector('[data-test=asset-filters]')").".replace(/\\s+/g, ' ')";
+    $shows = fn (Location $location) => "document.getElementById('assets-body').innerText.includes(".json_encode($location->locatable->name).')';
+
+    $page = deviceVisit('iphone', '/character/assets');
+    $page->waitForText($locationB->locatable->name);
+
+    openAssetFilters($page);
+    $page->script("document.getElementById('compact-view').click()");
+    waitUntil($page, "document.getElementById('compact-view').getAttribute('aria-checked') === 'true'", 3000);
+    $page->assertScript($filterName, 'Filters');
+
+    $page->type('region-filter', $region);
+    $page->click("[role=option]:has-text(\"{$region}\")");
+    waitUntil($page, "{$shows($locationA)} && ! {$shows($locationB)}");
+    waitUntil($page, "{$filterName} === 'Filters, 1 active'", 3000);
+    pressOnFocused($page, 'Escape');
+
+    $page->type('system-filter', $system);
+    $page->click("[role=option]:has-text(\"{$system}\")");
+    waitUntil($page, "{$filterName} === 'Filters, 2 active'", 3000);
+    pressOnFocused($page, 'Escape');
+
+    $page->type('search', 'zzz');
+    waitUntil($page, "{$filterName} === 'Filters, 3 active' && ! {$shows($locationA)}");
+
+    $page->click('Clear all');
+    waitUntil($page, "{$filterName} === 'Filters' && {$shows($locationA)} && {$shows($locationB)}");
+    $page->assertScript("document.getElementById('search').value", '');
+    // Compact view is a display option.
+    $page->assertScript("document.getElementById('compact-view').getAttribute('aria-checked')", 'true');
+
+    closeAssetFilters($page);
+    $page->assertNoSmoke();
+});
+
+it('closes an open dropdown before the filter panel', function () {
+    $character = actingAsCharacter();
+    makeAssetLocations($character, 4);
+    $dialog = "document.querySelector('[role=dialog]')";
+    $options = "[...document.querySelectorAll('[role=option]')]";
+
+    $page = deviceVisit('iphone', '/character/assets');
+    waitUntil($page, "!! document.querySelector('#assets-body > *')");
+    openAssetFilters($page);
+
+    $page->click('#region-filter + button');
+    waitUntil($page, "{$options}.length === 4", 3000);
+    $covered = $page->script("{$options}.filter((option) => ! (".isUncovered('option').')).length');
+    expect($covered)->toBe(0);
+
+    pressOnFocused($page, 'Escape');
+    waitUntil($page, "{$options}.length === 0", 3000);
+    $page->assertScript("!! {$dialog}");
+
+    pressOnFocused($page, 'Escape');
+    waitUntil($page, "! {$dialog}", 3000);
+    waitUntil($page, "document.activeElement === document.querySelector('[data-test=asset-filters]')", 3000);
+});
+
+it('keeps the filter values when the phone is rotated', function () {
+    $character = actingAsCharacter();
+    [$location] = makeAssetLocations($character, 2);
+    $region = $location->locatable->system->region->name;
+
+    $page = deviceVisit('iphone', '/character/assets');
+    waitUntil($page, "!! document.querySelector('#assets-body > *')");
+    openAssetFilters($page);
+    $page->type('region-filter', $region);
+    $page->click("[role=option]:has-text(\"{$region}\")");
+    pressOnFocused($page, 'Escape');
+    $page->type('search', 'abc');
+
+    $page->resize(852, 393);
+    waitUntil($page, "document.querySelector('main #search')?.value === 'abc'", 3000);
+    $page->assertScript("document.querySelector('main').innerText.includes(".json_encode($region).')');
+    $page->assertScript("! document.querySelector('[role=dialog]')");
+    expect(duplicateIds($page))->toBe([]);
+
+    $page->resize(393, 852);
+    waitUntil($page, assetFilterFields().' === 0', 3000);
+    $page->assertScript("! document.querySelector('[role=dialog]')");
+    openAssetFilters($page);
+    $page->assertScript("document.getElementById('search').value", 'abc');
+});
+
+it('keeps the filter when more locations load on scroll', function (string $device) {
+    $character = actingAsCharacter();
+    // Sorted by id, so without a filter the first page shows none of the matches.
+    makeAssetLocations($character, 17, ['name' => 'Quafe Crate']);
+    $matches = makeAssetLocations($character, 17, ['name' => 'Praetor Bay']);
+    $rows = "[...document.querySelectorAll('#assets-body > *')]";
+    $names = json_encode(array_map(fn (Location $location) => $location->locatable->name, $matches));
+
+    $page = deviceVisit($device, '/character/assets');
+    waitUntil($page, "{$rows}.length >= 15", 4000);
+    openAssetFilters($page, $device);
+    $page->type('search', 'praetor');
+    waitUntil($page, "{$rows}.length === 15 && {$rows}.every((row) => {$names}.some((name) => row.innerText.includes(name)))", 4000);
+    closeAssetFilters($page, $device);
+
+    waitUntil($page, "(document.querySelector('main').scrollTo(0, 1e6), {$rows}.length > 15)", 4000);
+    expect($page->script("{$rows}.filter((row) => ! {$names}.some((name) => row.innerText.includes(name))).length"))->toBe(0);
+    $page->assertScript("{$rows}.length", 17);
+})->with(['desktop', 'iphone']);
+
+it('ignores the answer to an older filter that arrives last', function () {
+    $character = actingAsCharacter();
+    [$locationA] = makeAssetLocations($character, 2);
+    $region = $locationA->locatable->system->region->name;
+    $rows = "document.querySelectorAll('#assets-body > *').length";
+
+    $page = visit('/character/assets');
+    waitUntil($page, "{$rows} === 2", 4000);
+    holdRequests($page, '^(?!.*search=zzz).*regions.*Partial-Data: assets');
+
+    $page->type('region-filter', $region);
+    $page->script('window.wasHeld = false');
+    $page->click("[role=option]:has-text(\"{$region}\")");
+    waitUntil($page, '(window.wasHeld ||= window.heldRequests.size === 1)', 4000);
+    pressOnFocused($page, 'Escape');
+    $page->type('search', 'zzz');
+    waitUntil($page, "{$rows} === 0", 4000);
+
+    releaseRequests($page);
+    $page->assertScript($rows, 0);
+});
+
+it('starts at the top of the results after a filter change on a phone', function () {
+    $character = actingAsCharacter();
+    makeAssetLocations($character, 34, ['name' => 'Praetor Bay']);
+    $rows = "document.querySelectorAll('#assets-body > *')";
+    $gap = "Math.round({$rows}[0].getBoundingClientRect().top - document.querySelector('[data-test=asset-filters]').getBoundingClientRect().bottom)";
+
+    $page = deviceVisit('iphone', '/character/assets');
+    waitUntil($page, "(document.querySelector('main').scrollTo(0, 1e6), {$rows}.length === 34)", 4000);
+
+    openAssetFilters($page);
+    $page->type('search', 'praetor');
+    waitUntil($page, "{$rows}.length < 34", 4000);
+    closeAssetFilters($page);
+
+    $page->assertScript("{$gap} >= 0 && {$gap} < 24");
+    $page->assertScript("{$rows}.length", 15);
+});
+
+it('drops the next page of an older filter', function () {
+    $character = actingAsCharacter();
+    makeAssetLocations($character, 34, ['name' => 'Quafe Crate']);
+    [$match] = makeAssetLocations($character, 1, ['name' => 'Praetor Bay']);
+    $rows = "document.querySelectorAll('#assets-body > *')";
+
+    $page = visit('/character/assets');
+    waitUntil($page, "{$rows}.length >= 15", 4000);
+    holdRequests($page, 'assets=[0-9].*Partial-Data: assets');
+    $page->script('window.wasHeld = false');
+    waitUntil($page, "(document.querySelector('main').scrollTo(0, 1e6), window.wasHeld ||= window.heldRequests.size === 1)", 4000);
+
+    $page->type('search', 'praetor');
+    waitUntil($page, "{$rows}.length === 1", 4000);
+
+    releaseRequests($page);
+    $page->assertScript("{$rows}.length", 1);
+    $page->assertScript("document.getElementById('assets-body').innerText.includes(".json_encode($match->locatable->name).')');
+});
+
+it('drops a pending search when the user leaves the page', function () {
+    actingAsCharacter();
+
+    $page = visit('/character/assets');
+    $page->waitForText('Character Assets');
+    $page->script(<<<'JS'
+        (() => {
+            window.pageErrors = [];
+            window.addEventListener('error', (event) => window.pageErrors.push(event.message));
+            const search = document.getElementById('search');
+            search.value = 'praetor';
+            search.dispatchEvent(new Event('input', { bubbles: true }));
+            document.querySelector('a[href$="/character/contacts"]').click();
+        })()
+        JS);
+    waitUntil($page, "window.location.pathname === '/character/contacts'", 4000);
+    $page->wait(0.8);
+
+    expect($page->script('window.pageErrors'))->toBe([]);
+    $page->assertScript('window.location.search', '');
+});
+
+it('loads the items of a location again when the filter changes during a request', function () {
+    $character = actingAsCharacter();
+    $location = Location::factory()->for(Station::factory(), 'locatable')->create();
+    foreach (['Praetor Bay', 'Quafe Crate'] as $name) {
+        $asset = makeCharacterAsset($character, $location->location_id, $location->location_id, ['name' => $name]);
+        $asset->update(['root_item_id' => $asset->item_id]);
+    }
+    $showsBoth = "['Praetor Bay', 'Quafe Crate'].every((name) => document.getElementById('assets-body').innerText.includes(name))";
+
+    $page = visit('/character/assets');
+    waitUntil($page, $showsBoth, 4000);
+    holdRequests($page, 'search=praetor.*items=1');
+
+    $page->type('search', 'praetor');
+    waitUntil($page, 'window.heldRequests.size === 1', 4000);
+    $page->type('search', '');
+    waitUntil($page, $showsBoth, 4000);
+
+    releaseRequests($page);
+    $page->assertScript($showsBoth);
+});
+
+it('loads no next page while a new filter is loading', function () {
+    $character = actingAsCharacter();
+    makeAssetLocations($character, 34, ['name' => 'Praetor Bay']);
+
+    $page = visit('/character/assets');
+    waitUntil($page, "document.querySelectorAll('#assets-body > *').length >= 15", 4000);
+    holdRequests($page, 'search=praetor.*Partial-Data: assets');
+    $page->type('search', 'praetor');
+    waitUntil($page, 'window.heldRequests.size === 1', 4000);
+
+    $page->script("document.querySelector('main').scrollTo(0, 1e6)");
+    $page->wait(0.5);
+    $page->assertScript('window.heldRequests.size', 1);
+
+    releaseRequests($page);
+    waitUntil($page, "(document.querySelector('main').scrollTo(0, 1e6), document.querySelectorAll('#assets-body > *').length === 34)", 4000);
 });

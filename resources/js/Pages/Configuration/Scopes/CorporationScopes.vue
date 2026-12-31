@@ -1,12 +1,12 @@
 <template>
   <div>
-    <h3 class="text-lg font-medium leading-6 text-content">
-      Corporation Scopes
-    </h3>
+    <SectionHeading :level="3">
+      {{ trans('Corporation Scopes') }}
+    </SectionHeading>
     <div class="mt-2 space-y-2">
       <ScopeToggle
         v-for="flavour in flavours"
-        :key="flavour.text"
+        :key="flavour.key"
         :selected="selectedScopes"
         :scope="flavour"
         @update:selected="select"
@@ -17,7 +17,10 @@
 
 <script setup>
 import { computed, watch } from "vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import ScopeToggle from "./ScopeToggle.vue";
+import { useScopeLabel } from "@/composables/useScopeLabel";
+import { useTranslations } from "@/composables/useTranslations";
 
 const props = defineProps({
     scopes: {
@@ -33,12 +36,16 @@ const props = defineProps({
 
 const emit = defineEmits(['update:selectedScopes']);
 
+const { trans } = useTranslations()
+const scopeLabel = useScopeLabel()
+
 const ROLE_SCOPE = 'esi-characters.read_corporation_roles.v1'
 const DIVISION_SCOPE = 'esi-corporations.read_divisions.v1'
 const SCOPES_WITH_DIVISIONS = ['esi-wallet.read_corporation_wallets.v1', 'esi-assets.read_corporation_assets.v1']
 
 const flavours = computed(() => _.map(props.scopes, (value, prop) => ({
-    text: _.capitalize(prop),
+    key: prop,
+    text: scopeLabel(prop),
     value: value
 })))
 

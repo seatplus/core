@@ -42,6 +42,6 @@ class ManageRoleController extends Controller
             Role::findById($role_id)->syncPermissions($permissions);
         }
 
-        return to_route('acl.hub.show', $role_id)->with('success', 'updated');
+        return to_route('acl.hub.show', $role_id)->with('success', __('updated'));
     }
 }

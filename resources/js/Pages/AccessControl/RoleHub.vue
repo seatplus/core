@@ -17,8 +17,7 @@
         #primary
       >
         <Button
-          :is-inertia-button="false"
-          class="text-danger-content"
+          variant="danger-secondary"
           @click="confirmDelete = true"
         >
           {{ trans('web::access_control.actions.delete') }}
@@ -29,8 +28,9 @@
     <div class="border-b border-line">
       <nav
         class="-mb-px flex gap-6"
-        aria-label="Tabs"
+        :aria-label="trans('Tabs')"
       >
+        <!-- hand-built: TabGroup takes the inactive tabs out of the Tab order -->
         <button
           v-for="tab in tabs"
           :key="tab.key"
@@ -83,26 +83,23 @@
       :available-permissions="availablePermissions"
     />
 
-    <teleport to="#destination">
-      <ModalWithFooter v-model="confirmDelete">
-        <template #title>
+    <ModalWithFooter v-model="confirmDelete">
+      <template #title>
+        {{ trans('web::access_control.actions.delete') }}
+      </template>
+      <template #description>
+        {{ trans('web::access_control.delete_confirm', { name: role.name }) }}
+      </template>
+      <template #buttons>
+        <Button
+          variant="danger"
+          class="w-full sm:w-auto"
+          @click="destroy"
+        >
           {{ trans('web::access_control.actions.delete') }}
-        </template>
-        <template #description>
-          {{ trans('web::access_control.delete_confirm', { name: role.name }) }}
-        </template>
-        <template #buttons>
-          <Button
-            variant="danger"
-            :is-inertia-button="false"
-            class="w-full sm:w-auto"
-            @click="destroy"
-          >
-            {{ trans('web::access_control.actions.delete') }}
-          </Button>
-        </template>
-      </ModalWithFooter>
-    </teleport>
+        </Button>
+      </template>
+    </ModalWithFooter>
   </div>
 </template>
 

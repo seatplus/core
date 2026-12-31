@@ -468,11 +468,6 @@ function endStaticDataImport(): void
     Cache::lock(UniqueLock::getKey(new SdeImportJob))->forceRelease();
 }
 
-function staticDataRelease(string $version): SdeRelease
-{
-    return new SdeRelease('20261228T110000Z', '2026-12-28T11:00:00Z', ['types' => ['version' => $version, 'url' => 'https://example.com']]);
-}
-
 const STATIC_DATA_BUTTON = "document.querySelector('section[aria-labelledby=static-data-heading] button')";
 
 it('imports the static data from the settings', function (string $device) {
