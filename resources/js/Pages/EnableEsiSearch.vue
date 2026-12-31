@@ -8,6 +8,12 @@
       <p class="mt-2 text-sm leading-5 wrap-break-word text-content-secondary">
         In July 2022, CCP has removed the public search endpoint. In order to use the search you must provide the esi-search.search_structures.v1 scope to one of your characters. You can freely choose which character you want to provide this scope to.
       </p>
+      <p
+        v-if="$page.props.user.data.impersonating"
+        class="mt-2 text-sm leading-5 font-medium text-content"
+      >
+        Only the owner of the account can update the scopes.
+      </p>
     </div>
 
     <CharacterUpgradeList

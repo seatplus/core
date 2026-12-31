@@ -736,7 +736,7 @@ function speedUpPolling(mixed $page): void
 /** A JS expression for the number of finished requests to the update endpoint of $character. */
 function updateRequestCount(CharacterInfo $character): string
 {
-    return "performance.getEntriesByType('resource').filter((request) => request.name.endsWith('/application/{$character->character_id}/update')).length";
+    return "performance.getEntriesByType('resource').filter((request) => request.name.endsWith('/character/{$character->character_id}/update')).length";
 }
 
 it('reviews — an update without a started job stays "updating" until the job has finished', function () {
@@ -1012,5 +1012,16 @@ it('reviews — back leaves the application also after filtering the wallet', fu
 
     $page->script('history.back()');
     waitUntil($page, "location.pathname === '/recruitment/reviews'", 4000);
+    $page->assertNoSmoke();
+});
+
+it('reviews — offers no impersonation of an applicant who administrates access control groups', function () {
+    $application = makeReviewableApplication();
+    $application->applicationable->givePermissionTo(Permission::findOrCreate('administrate access control groups'));
+    cache()->flush();
+
+    $page = visit("/recruitment/application/{$application->id}");
+    $page->waitForText('Jane Applicant last updated');
+    $page->assertDontSee('Impersonate');
     $page->assertNoSmoke();
 });
