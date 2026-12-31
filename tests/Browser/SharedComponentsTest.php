@@ -499,6 +499,101 @@ it('disables a form field while its value is saved', function () {
     waitUntil($page, "! {$select}.disabled && {$select}.value === 'de'", 3000);
 });
 
+/** Opens the dialog for an unknown location, which searches its solar system through a fake ESI. */
+function openSharedLocationModal(): mixed
+{
+    $character = actingAsCharacter();
+    fakeSharedEsiSearch($character);
+    $locationId = 987654321;
+    Location::factory()->create(['location_id' => $locationId]);
+    makeCharacterAsset($character, $locationId, $locationId);
+
+    $page = visit('/character/assets');
+    assetTextVisible($page, 'Add location information');
+    $page->script(buttonLabelled('Add location information').'.click()');
+    waitUntil($page, '!! '.SHARED_DIALOG, 3000);
+
+    return $page;
+}
+
+it('chooses an option in a modal', function (bool $usesKeyboard) {
+    $input = "document.querySelector('input[placeholder=\"Search for a solar system\"]')";
+
+    $page = openSharedLocationModal();
+    $page->type('input[placeholder="Search for a solar system"]', 'Karma');
+    waitUntil($page, SHARED_OPTION_COUNT.' === 3');
+
+    if ($usesKeyboard) {
+        pressOnFocused($page, 'ArrowDown');
+        pressOnFocused($page, 'Enter');
+    } else {
+        $page->click('[role=option]:has-text("Karma Wing")');
+    }
+
+    waitUntil($page, "{$input}.value === 'Karma Wing' && ".SHARED_OPTION_COUNT.' === 0', 3000);
+    // Closing the modal would take 200 ms.
+    $page->wait(0.5);
+    $page->assertScript('!! '.SHARED_DIALOG);
+    $page->assertNoSmoke();
+})->with(['keyboard' => true, 'mouse' => false]);
+
+it('keeps the focus in a modal when Tab leaves an open list', function (string $key) {
+    $page = openSharedLocationModal();
+    $page->type('input[placeholder="Search for a solar system"]', 'Karma');
+    waitUntil($page, SHARED_OPTION_COUNT.' === 3');
+
+    pressOnFocused($page, $key);
+    waitUntil($page, SHARED_OPTION_COUNT.' === 0', 3000);
+
+    for ($press = 0; $press < 8; $press++) {
+        waitUntil($page, SHARED_DIALOG.'?.contains(document.activeElement)', 1000);
+        pressOnFocused($page, $key);
+    }
+})->with(['Tab', 'Shift+Tab']);
+
+it('chooses options in a slide-over and closes the list before the panel', function (bool $usesKeyboard) {
+    $character = actingAsCharacter();
+    foreach (range(1, 2) as $ignored) {
+        $location = Location::factory()->for(Station::factory(), 'locatable')->create();
+        makeCharacterAsset($character, $location->location_id, $location->location_id);
+    }
+    $pills = "[...document.querySelectorAll('[role=dialog] button')].filter((button) => (button.getAttribute('aria-label') ?? button.textContent).trim().startsWith('Remove ')).length";
+
+    $page = deviceVisit('iphone', '/character/assets');
+    waitUntil($page, "!! document.querySelector('#assets-body > *')");
+    $page->click('button[data-test=asset-filters]');
+    waitUntil($page, "document.querySelector('[data-test=slide-over]')?.getBoundingClientRect().right === window.innerWidth", 3000);
+
+    $page->click('#region-filter + button');
+    waitUntil($page, SHARED_OPTION_COUNT.' === 2', 3000);
+
+    if ($usesKeyboard) {
+        pressOnFocused($page, 'ArrowDown');
+        pressOnFocused($page, 'Enter');
+    } else {
+        $page->click('[role=option]:nth-child(2)');
+    }
+
+    waitUntil($page, "{$pills} === 1", 3000);
+
+    pressOnFocused($page, 'Escape');
+    waitUntil($page, SHARED_OPTION_COUNT.' === 0', 3000);
+    // Closing the panel would take 300 ms.
+    $page->wait(0.5);
+    $page->assertScript('!! '.SHARED_DIALOG);
+
+    foreach (['Tab', 'Shift+Tab'] as $key) {
+        for ($press = 0; $press < 9; $press++) {
+            pressOnFocused($page, $key);
+            waitUntil($page, SHARED_DIALOG.'.contains(document.activeElement)', 1000);
+        }
+    }
+
+    pressOnFocused($page, 'Escape');
+    waitUntil($page, SHARED_DIALOG.' === null', 3000);
+    $page->assertNoSmoke();
+})->with(['keyboard' => true, 'mouse' => false]);
+
 it('aligns an empty line with the heading of its card and centres it elsewhere', function () {
     $character = actingAsCharacter();
     grantAclAdmin($character->character_id);

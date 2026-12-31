@@ -519,18 +519,6 @@ function userOfCharacter(int $characterId): User
     return CharacterUser::query()->where('character_id', $characterId)->firstOrFail()->user;
 }
 
-/* ----------------------------------------------------------------- slide-over assertions */
-
-/**
- * Both slide-overs teleport into <div id="destination">, outside the page's own content. The
- * pages also render a card per character/corporation with the same name, so page-wide assertSee
- * can't tell the panel apart — this scopes an assertion to #destination.
- */
-function slideOverSees(string $text): string
-{
-    return "(document.querySelector('#destination')?.innerText ?? '').includes(".json_encode($text).')';
-}
-
 /* ------------------------------------------------------------------- access-control groups */
 
 /**
