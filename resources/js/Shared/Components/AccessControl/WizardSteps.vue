@@ -70,7 +70,7 @@
 
           <ChevronRightIcon
             v-if="stepIdx !== steps.length - 1"
-            class="absolute top-1/2 -right-2.5 size-5 -translate-y-1/2 text-content-subtle"
+            class="absolute top-1/2 right-0 size-5 -translate-y-1/2 text-content-subtle"
             aria-hidden="true"
           />
         </li>
