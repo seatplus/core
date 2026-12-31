@@ -27,6 +27,7 @@
 namespace Seatplus\Web\Http\Controllers\Shared;
 
 use Seatplus\Web\Http\Controllers\Controller;
+use Seatplus\Web\Http\Middleware\SetLocale;
 
 class StopImpersonateController extends Controller
 {
@@ -37,6 +38,8 @@ class StopImpersonateController extends Controller
 
         // Login
         auth()->login(session('impersonation_origin'));
+        // The next page and its message speak the language of the original user.
+        resolve(SetLocale::class)->apply(request());
 
         $route = session('route');
 
