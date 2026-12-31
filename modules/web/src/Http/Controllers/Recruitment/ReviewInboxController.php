@@ -125,7 +125,7 @@ class ReviewInboxController extends Controller
             'corporation' => CorporationShape::make($this->corporationOf($application)),
             'stage' => [
                 'position' => $position,
-                'label' => $round instanceof EnlistmentReviewRound ? $round->label : 'Open',
+                'label' => $round instanceof EnlistmentReviewRound ? $round->label : __('web::recruitment.open_stage'),
             ],
             'total_stages' => $rounds->count(),
             'review_url' => route('get.application', $application->id),

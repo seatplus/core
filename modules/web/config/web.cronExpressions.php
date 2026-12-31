@@ -26,7 +26,7 @@
 
 return [
     'every minute' => '* * * * *',
-    'every five minute' => '*/5 * * * *',
+    'every five minutes' => '*/5 * * * *',
     'every 15 minutes' => '*/15 * * * *',
     'every 30 minutes' => '*/30 * * * *',
     'every hour' => '0 * * * *',

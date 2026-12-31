@@ -40,6 +40,6 @@ class SchedulesPost extends Controller
             'expression' => $request->expression,
         ]);
 
-        return to_route('schedules.index')->with('success', 'Schedule updated or created');
+        return to_route('schedules.index')->with('success', __('Schedule updated or created'));
     }
 }

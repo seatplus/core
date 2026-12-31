@@ -27,4 +27,14 @@ class ManageRoleRequest extends RoleRequest
             'permissions.*' => ['string', Rule::in(AssignablePermissions::all()->all())],
         ]);
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'name.required' => __('The name field is required.'),
+        ];
+    }
 }
