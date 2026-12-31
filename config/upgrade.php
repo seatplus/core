@@ -12,7 +12,7 @@ return [
 
     // Maps names such as '5.3.0-backfill-contracts' to PostUpgradeTask classes; a finished name never runs again.
     'tasks' => [
-        '5.2.4-import-static-data' => ImportStaticData::class,
+        '5.3.0-import-static-data' => ImportStaticData::class,
     ],
 
 ];
