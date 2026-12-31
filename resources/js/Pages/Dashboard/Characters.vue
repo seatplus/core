@@ -54,7 +54,7 @@
       >
         <PendingCharacter :character-id="characterId" />
       </li>
-      <li>
+      <li v-if="!$page.props.user.data.impersonating">
         <a
           :href="ssoUrl"
           class="flex h-full w-full items-center justify-center gap-2 rounded-lg border-2 border-dashed border-line-strong px-4 py-6 text-sm font-medium text-accent transition-colors duration-150 hover:border-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"

@@ -38,7 +38,9 @@ use Seatplus\Web\Console\Commands\AssignSuperuser;
 use Seatplus\Web\Console\Commands\CheckTranslationKeys;
 use Seatplus\Web\Contracts\WebJobsRepository;
 use Seatplus\Web\Http\Middleware\Authenticate;
+use Seatplus\Web\Http\Middleware\EndDecidedImpersonation;
 use Seatplus\Web\Http\Middleware\HandleInertiaRequests;
+use Seatplus\Web\Http\Middleware\RefuseSsoWhileImpersonating;
 use Seatplus\Web\Http\Middleware\SetLocale;
 use Seatplus\Web\Services\Plugins\InstalledPlugins;
 use Seatplus\Web\Services\Plugins\Plugin;
@@ -152,6 +154,8 @@ class WebServiceProvider extends ServiceProvider
         $kernel = $this->app->make(HttpKernel::class);
         $kernel->appendMiddlewareToGroup('web', SetLocale::class);
         $kernel->appendMiddlewareToGroup('web', HandleInertiaRequests::class);
+        $kernel->appendMiddlewareToGroup('web', EndDecidedImpersonation::class);
+        $kernel->appendMiddlewareToGroup('web', RefuseSsoWhileImpersonating::class);
 
         // Add acl-permission Middelware
         $router->aliasMiddleware('permission', PermissionMiddleware::class);

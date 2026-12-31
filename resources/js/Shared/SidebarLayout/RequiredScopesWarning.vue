@@ -25,7 +25,7 @@
           {{ openScopeWarning ? 'Hide details' : 'Show details' }}
         </button>
         <a
-          v-if="affectedCharacters.length === 1"
+          v-if="affectedCharacters.length === 1 && !$page.props.user.data.impersonating"
           :href="stepUpUrl(affectedCharacters[0])"
           :aria-label="`Fix permissions of ${affectedCharacters[0].name}`"
           :class="fixLinkClass"
@@ -66,7 +66,7 @@
           </ul>
         </div>
         <a
-          v-if="affectedCharacters.length > 1"
+          v-if="affectedCharacters.length > 1 && !$page.props.user.data.impersonating"
           :href="stepUpUrl(character)"
           :aria-label="`Fix permissions of ${character.name}`"
           :class="fixLinkClass"
