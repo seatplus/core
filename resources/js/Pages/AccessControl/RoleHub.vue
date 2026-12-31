@@ -17,8 +17,7 @@
         #primary
       >
         <Button
-          :is-inertia-button="false"
-          class="text-danger-content"
+          variant="danger-secondary"
           @click="confirmDelete = true"
         >
           {{ trans('web::access_control.actions.delete') }}
@@ -31,6 +30,7 @@
         class="-mb-px flex gap-6"
         aria-label="Tabs"
       >
+        <!-- hand-built: a tab, not a button that acts -->
         <button
           v-for="tab in tabs"
           :key="tab.key"
@@ -94,7 +94,6 @@
         <template #buttons>
           <Button
             variant="danger"
-            :is-inertia-button="false"
             class="w-full sm:w-auto"
             @click="destroy"
           >

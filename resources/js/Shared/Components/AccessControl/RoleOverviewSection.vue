@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-6">
-    <div class="rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:p-6">
+    <Card>
       <p class="text-sm text-content-muted">
         {{ role.type_description }}
       </p>
@@ -13,7 +13,6 @@
           v-if="role.can_join"
           variant="primary"
           button-size="small"
-          :is-inertia-button="false"
           @click="actions.join(role.id)"
         >
           {{ trans('web::access_control.actions.join') }}
@@ -22,7 +21,6 @@
           v-if="role.can_apply"
           variant="primary"
           button-size="small"
-          :is-inertia-button="false"
           @click="actions.apply(role.id)"
         >
           {{ trans('web::access_control.actions.apply') }}
@@ -30,13 +28,12 @@
         <Button
           v-if="role.can_leave"
           button-size="small"
-          :is-inertia-button="false"
           @click="actions.leave(role.id)"
         >
           {{ trans('web::access_control.actions.leave') }}
         </Button>
       </div>
-    </div>
+    </Card>
 
     <EntitySummary
       v-if="role.capabilities?.uses_eligibility"
@@ -49,13 +46,13 @@
       :emphasize-empty="role.eligibility?.anyone ?? false"
     />
 
-    <div class="rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:p-6">
-      <h2 class="text-base font-semibold text-content">
+    <Card>
+      <SectionHeading
+        size="medium"
+        :description="trans('web::access_control.applies_to.help')"
+      >
         {{ trans('web::access_control.applies_to.label') }}
-      </h2>
-      <p class="mt-1 text-sm text-content-muted">
-        {{ trans('web::access_control.applies_to.help') }}
-      </p>
+      </SectionHeading>
 
       <p
         v-if="role.applies_to?.everything"
@@ -85,15 +82,12 @@
           {{ trans('web::access_control.applies_to.none') }}
         </p>
       </template>
-    </div>
+    </Card>
 
-    <div
-      v-if="role.permissions?.length"
-      class="rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:p-6"
-    >
-      <h2 class="text-base font-semibold text-content">
+    <Card v-if="role.permissions?.length">
+      <SectionHeading size="medium">
         {{ trans('web::access_control.sections.permissions') }}
-      </h2>
+      </SectionHeading>
       <div class="mt-3 flex flex-wrap gap-2">
         <Badge
           v-for="permission in role.permissions"
@@ -102,7 +96,7 @@
           {{ permission }}
         </Badge>
       </div>
-    </div>
+    </Card>
   </div>
 </template>
 
@@ -110,6 +104,8 @@
 import { computed } from "vue";
 import Badge from "@/Shared/Layout/Badge.vue";
 import Button from "@/Shared/Layout/Button.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import EntitySummary from "./EntitySummary.vue";
 import AppliesToGroup from "./AppliesToGroup.vue";
 import { useRoleActions } from "@/composables/useRoleActions";

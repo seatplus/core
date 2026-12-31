@@ -5,7 +5,7 @@
       :breadcrumbs="breadcrumbs"
     />
 
-    <div class="rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:p-6">
+    <Card>
       <WizardSteps
         :steps="visibleSteps"
         :current="currentVisibleIndex"
@@ -172,7 +172,6 @@
 
       <div class="mt-8 flex items-center justify-between border-t border-line pt-6">
         <Button
-          :is-inertia-button="false"
           :disabled="currentVisibleIndex === 0"
           @click="prev"
         >
@@ -182,7 +181,6 @@
         <Button
           v-if="! isLast"
           variant="primary"
-          :is-inertia-button="false"
           :disabled="! canAdvance"
           @click="next"
         >
@@ -191,14 +189,13 @@
         <Button
           v-else
           variant="primary"
-          :is-inertia-button="false"
           :disabled="form.processing || ! form.name"
           @click="submit"
         >
           {{ trans('web::access_control.actions.create') }}
         </Button>
       </div>
-    </div>
+    </Card>
   </div>
 </template>
 
@@ -208,6 +205,7 @@ import { useForm } from "@inertiajs/vue3";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
 import Badge from "@/Shared/Layout/Badge.vue";
 import Button from "@/Shared/Layout/Button.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
 import WizardSteps from "@/Shared/Components/AccessControl/WizardSteps.vue";
 import AppliesToGroup from "@/Shared/Components/AccessControl/AppliesToGroup.vue";
 import EntityChip from "@/Shared/Components/AccessControl/EntityChip.vue";

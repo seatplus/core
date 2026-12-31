@@ -1,8 +1,8 @@
 <template>
-  <section class="rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:p-6">
-    <h2 class="text-base font-semibold text-content">
+  <Card as="section">
+    <SectionHeading size="medium">
       {{ trans('web::access_control.sections.moderators') }}
-    </h2>
+    </SectionHeading>
 
     <div
       v-if="canManage"
@@ -13,7 +13,7 @@
 
     <ul
       v-if="moderators.length"
-      class="mt-3 divide-y divide-line"
+      class="-mx-4 mt-4 -mb-4 divide-y divide-line border-t border-line sm:-mx-6 sm:-mb-6"
     >
       <MemberRow
         v-for="moderator in moderators"
@@ -22,26 +22,27 @@
       >
         <Button
           v-if="canManage"
+          variant="danger-secondary"
           button-size="small"
-          :is-inertia-button="false"
-          class="text-danger-content"
           @click="actions.removeModerator(roleId, moderator.user_id)"
         >
           {{ trans('web::access_control.actions.remove_moderator') }}
         </Button>
       </MemberRow>
     </ul>
-    <p
+    <EmptyState
       v-else
-      class="mt-3 text-sm text-content-muted"
-    >
-      {{ trans('web::access_control.moderate.no_moderators') }}
-    </p>
-  </section>
+      class="-mb-4 sm:-mb-6"
+      :title="trans('web::access_control.moderate.no_moderators')"
+    />
+  </Card>
 </template>
 
 <script setup>
 import Button from "@/Shared/Layout/Button.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import MemberRow from "./MemberRow.vue";
 import UserPicker from "./UserPicker.vue";
 import { useRoleActions } from "@/composables/useRoleActions";

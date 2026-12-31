@@ -1,16 +1,16 @@
 <template>
   <div class="space-y-6">
-    <div class="rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:p-6">
+    <Card>
       <NameField
         v-model="form.name"
         :error="form.errors.name"
       />
-    </div>
+    </Card>
 
-    <div class="rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:p-6">
-      <h2 class="text-base font-semibold text-content">
+    <Card>
+      <SectionHeading size="medium">
         {{ trans('web::access_control.sections.membership') }}
-      </h2>
+      </SectionHeading>
       <div class="mt-4">
         <JoinMethodField
           v-model="form.method"
@@ -26,12 +26,12 @@
           v-model:anyone="form.anyone"
         />
       </div>
-    </div>
+    </Card>
 
-    <div class="rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:p-6">
-      <h2 class="text-base font-semibold text-content">
+    <Card>
+      <SectionHeading size="medium">
         {{ trans('web::access_control.sections.authorization') }}
-      </h2>
+      </SectionHeading>
       <div class="mt-4">
         <AppliesToField
           v-model:allowed="form.allowed"
@@ -40,25 +40,24 @@
           v-model:everything="form.everything"
         />
       </div>
-    </div>
+    </Card>
 
-    <div class="rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:p-6">
-      <h2 class="text-base font-semibold text-content">
+    <Card>
+      <SectionHeading size="medium">
         {{ trans('web::access_control.sections.permissions') }}
-      </h2>
+      </SectionHeading>
       <div class="mt-4">
         <PermissionsField
           v-model="form.permissions"
           :available-permissions="availablePermissions"
         />
       </div>
-    </div>
+    </Card>
 
     <div class="flex flex-col items-end gap-3">
       <OtherFormErrors :errors="form.errors" />
       <Button
         variant="primary"
-        :is-inertia-button="false"
         :disabled="form.processing"
         @click="save"
       >
@@ -72,6 +71,8 @@
 import { computed } from "vue";
 import { useForm } from "@inertiajs/vue3";
 import Button from "@/Shared/Layout/Button.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import OtherFormErrors from "./OtherFormErrors.vue";
 import NameField from "./fields/NameField.vue";
 import JoinMethodField from "./fields/JoinMethodField.vue";

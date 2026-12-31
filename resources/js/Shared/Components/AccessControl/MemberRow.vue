@@ -1,6 +1,6 @@
 <template>
-  <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
-    <div class="flex min-w-0 grow basis-48 items-center gap-3">
+  <ListRow>
+    <template #leading>
       <EveImage
         v-if="member.character.character_id"
         :object="member.character"
@@ -12,9 +12,11 @@
         v-else
         class="h-8 w-8 shrink-0 rounded-full bg-surface-strong"
       />
-      <div class="min-w-0">
+    </template>
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div class="min-w-0 grow basis-36">
         <div class="flex items-center gap-2">
-          <span class="truncate text-sm font-medium text-content">
+          <span class="truncate font-medium text-content">
             {{ member.character.name ?? '—' }}
           </span>
           <Badge
@@ -26,22 +28,23 @@
         </div>
         <div
           v-if="altNames"
-          class="truncate text-xs text-content-muted"
+          class="truncate text-xs"
         >
           {{ altNames }}
         </div>
       </div>
+      <div class="flex shrink-0 items-center gap-2">
+        <slot />
+      </div>
     </div>
-    <div class="flex shrink-0 items-center gap-2">
-      <slot />
-    </div>
-  </li>
+  </ListRow>
 </template>
 
 <script setup>
 import { computed } from "vue";
 import EveImage from "@/Shared/EveImage.vue";
 import Badge from "@/Shared/Layout/Badge.vue";
+import ListRow from "@/Shared/Layout/ListRow.vue";
 
 const props = defineProps({
     // { user_id, status, can_moderate, character: { character_id, name }, characters: [{ character_id, name }] }
