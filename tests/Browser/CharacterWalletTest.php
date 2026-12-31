@@ -315,3 +315,27 @@ it('keeps the selected entry types after a reload', function (string $device) {
     waitForJournalRows($page, [$character->character_id => 3]);
     $page->assertNoSmoke();
 })->with(['desktop', 'iphone']);
+
+it('expands a journal and a transaction row with the keyboard', function (string $list, string $detail) {
+    $character = actingAsCharacter();
+    makeJournalEntries($character, 'bounty');
+    WalletTransaction::factory()->create([
+        'wallet_transactionable_id' => $character->character_id,
+        'wallet_transactionable_type' => CharacterInfo::class,
+    ]);
+    $row = "document.querySelector('#{$list}-body-{$character->character_id} > li')";
+    $button = "{$row}?.querySelector('button')";
+
+    $page = visit('/character/wallets');
+    waitUntil($page, "!! {$button}", 4000);
+    $page->assertScript(accessibleName($button), 'Expand');
+    $page->assertScript("{$button}.getAttribute('aria-expanded')", 'false');
+
+    tabToWithVisibleFocus($page, $button);
+    pressOnFocused($page, 'Enter');
+    waitUntil($page, "{$button}.getAttribute('aria-expanded') === 'true' && {$row}.innerText.includes('{$detail}')", 3000);
+
+    pressOnFocused($page, 'Space');
+    waitUntil($page, "{$button}.getAttribute('aria-expanded') === 'false' && ! {$row}.innerText.includes('{$detail}')", 3000);
+    $page->assertNoSmoke();
+})->with(['journal' => ['journal', 'Receiver'], 'transaction' => ['transaction', 'Unit Price']]);
