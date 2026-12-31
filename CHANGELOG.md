@@ -1,7 +1,9 @@
 # Changelog
 
-## Before you install 5.3.0
+## Before you install 5.3.1
 
+- **5.3.1 is the first published version of 5.3.** 5.3.0 got no image. Its changes are part of 5.3.1, see the
+  [changelog](https://github.com/seatplus/core/blob/main/CHANGELOG.md).
 - **Log all users out once if recruiters use the impersonation.** One that already runs during the update does not end with
   the decision on the application. "Clear Cache" in the server settings logs everybody out. It also removes waiting jobs,
   so click "Import now" on the tab "Schedules" afterwards if the static data was not imported yet.
