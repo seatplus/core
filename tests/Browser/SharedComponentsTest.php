@@ -498,3 +498,20 @@ it('disables a form field while its value is saved', function () {
     releaseRequests($page);
     waitUntil($page, "! {$select}.disabled && {$select}.value === 'de'", 3000);
 });
+
+it('aligns an empty line with the heading of its card and centres it elsewhere', function () {
+    $character = actingAsCharacter();
+    grantAclAdmin($character->character_id);
+    $role = makeOnRequestRole('Logistics');
+    $alignment = fn (string $text): string => "getComputedStyle([...document.querySelectorAll('main p')].find((line) => line.textContent.trim() === ".json_encode($text).')).textAlign';
+
+    $page = visit("/acl/hub/{$role->id}?tab=members");
+    $page->waitForText('No members yet.');
+    foreach (['No pending applications.', 'No members yet.', 'No moderators yet.'] as $text) {
+        $page->assertScript("['left', 'start'].includes({$alignment($text)})");
+    }
+
+    $page = visit('/acl/hub');
+    $page->waitForText('You are not in any groups yet.');
+    $page->assertScript($alignment('You are not in any groups yet.'), 'center');
+});

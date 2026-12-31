@@ -8,7 +8,7 @@
 
     <li
       v-if="http.processing"
-      class="px-6 py-4 text-center text-sm text-content-muted"
+      class="px-6 py-4 text-sm text-content-muted"
     >
       Loading…
     </li>

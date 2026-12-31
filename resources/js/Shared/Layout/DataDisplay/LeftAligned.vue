@@ -1,13 +1,13 @@
 <template>
-  <div class="bg-surface-raised shadow-sm overflow-hidden dark:ring-1 dark:ring-line rounded-lg">
+  <Card :padded="false">
     <div class="px-4 py-5 sm:px-6">
       <slot name="header">
-        <h3 class="text-lg leading-6 font-medium text-content">
+        <SectionHeading :level="3">
           <slot name="title" />
-        </h3>
-        <p class="mt-1 max-w-2xl text-sm text-content-muted">
-          <slot name="description" />
-        </p>
+          <template #description>
+            <slot name="description" />
+          </template>
+        </SectionHeading>
       </slot>
     </div>
     <div class="border-t border-line px-4 py-5 sm:p-0">
@@ -15,5 +15,10 @@
         <slot />
       </dl>
     </div>
-  </div>
+  </Card>
 </template>
+
+<script setup>
+import Card from '@/Shared/Layout/Cards/Card.vue';
+import SectionHeading from '@/Shared/Layout/SectionHeading.vue';
+</script>

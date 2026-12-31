@@ -57,7 +57,9 @@
           </Link>
         </nav>
       </div>
-      <slot />
+      <div data-below-heading>
+        <slot />
+      </div>
       <div
         v-if="$slots.footer"
         class="border-t border-line px-4 py-4 sm:px-6"

@@ -1,5 +1,8 @@
 <template>
-  <div class="divide-y divide-line overflow-y-auto">
+  <div
+    class="divide-y divide-line overflow-y-auto"
+    data-below-heading
+  >
     <!-- Owned: the user's own characters/corps, loaded immediately -->
     <section>
       <SectionHeading

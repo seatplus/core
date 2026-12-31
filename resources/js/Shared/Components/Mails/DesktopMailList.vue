@@ -49,12 +49,10 @@
       </ul>
     </InfiniteScroll>
 
-    <p
+    <EmptyState
       v-if="! mails.length"
-      class="px-6 py-4 text-sm text-content-muted"
-    >
-      No mails
-    </p>
+      title="No mails"
+    />
   </div>
 </template>
 
@@ -62,6 +60,7 @@
 import { InfiniteScroll, usePage } from "@inertiajs/vue3";
 import { computed } from "vue";
 import EveImage from "@/Shared/EveImage.vue"
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import ListRow from "@/Shared/Layout/ListRow.vue";
 import Time from "@/Shared/Time.vue";
 import ResolveIdToName from "../../ResolveIdToName.vue";

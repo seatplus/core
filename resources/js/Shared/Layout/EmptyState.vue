@@ -1,7 +1,7 @@
 <template>
   <p
     v-if="isPlainText"
-    class="p-6 text-center text-sm text-content-muted"
+    class="px-4 py-6 text-center text-sm text-content-muted in-data-below-heading:text-left sm:px-6"
   >
     {{ title }}
   </p>

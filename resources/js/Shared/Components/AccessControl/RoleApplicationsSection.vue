@@ -1,12 +1,14 @@
 <template>
-  <Card as="section">
-    <SectionHeading size="medium">
-      {{ trans('web::access_control.sections.applications') }}
-    </SectionHeading>
+  <CardWithHeader as="section">
+    <template #header>
+      <SectionHeading size="medium">
+        {{ trans('web::access_control.sections.applications') }}
+      </SectionHeading>
+    </template>
 
     <ul
       v-if="applicants.length"
-      class="-mx-4 mt-4 -mb-4 divide-y divide-line border-t border-line sm:-mx-6 sm:-mb-6"
+      class="divide-y divide-line"
     >
       <MemberRow
         v-for="applicant in applicants"
@@ -31,15 +33,14 @@
     </ul>
     <EmptyState
       v-else
-      class="-mb-4 sm:-mb-6"
       :title="trans('web::access_control.moderate.no_applications')"
     />
-  </Card>
+  </CardWithHeader>
 </template>
 
 <script setup>
 import Button from "@/Shared/Layout/Button.vue";
-import Card from "@/Shared/Layout/Cards/Card.vue";
+import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
 import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import MemberRow from "./MemberRow.vue";

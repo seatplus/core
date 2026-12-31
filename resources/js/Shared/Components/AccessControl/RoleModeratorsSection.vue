@@ -1,19 +1,24 @@
 <template>
-  <Card as="section">
-    <SectionHeading size="medium">
-      {{ trans('web::access_control.sections.moderators') }}
-    </SectionHeading>
+  <CardWithHeader
+    as="section"
+    :clip="false"
+  >
+    <template #header>
+      <SectionHeading size="medium">
+        {{ trans('web::access_control.sections.moderators') }}
+      </SectionHeading>
 
-    <div
-      v-if="canManage"
-      class="mt-3"
-    >
-      <UserPicker @select="(userId) => actions.addModerator(roleId, userId)" />
-    </div>
+      <div
+        v-if="canManage"
+        class="mt-3"
+      >
+        <UserPicker @select="(userId) => actions.addModerator(roleId, userId)" />
+      </div>
+    </template>
 
     <ul
       v-if="moderators.length"
-      class="-mx-4 mt-4 -mb-4 divide-y divide-line border-t border-line sm:-mx-6 sm:-mb-6"
+      class="divide-y divide-line"
     >
       <MemberRow
         v-for="moderator in moderators"
@@ -32,15 +37,14 @@
     </ul>
     <EmptyState
       v-else
-      class="-mb-4 sm:-mb-6"
       :title="trans('web::access_control.moderate.no_moderators')"
     />
-  </Card>
+  </CardWithHeader>
 </template>
 
 <script setup>
 import Button from "@/Shared/Layout/Button.vue";
-import Card from "@/Shared/Layout/Cards/Card.vue";
+import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
 import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import MemberRow from "./MemberRow.vue";

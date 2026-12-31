@@ -9,7 +9,7 @@
         </Card>
       </template>
 
-      <Card>
+      <Card :padded="data.length > 0">
         <div
           v-if="data.length > 0"
           class="relative h-64 sm:h-96"
