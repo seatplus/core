@@ -149,6 +149,7 @@ const systems = ref([])
 const isWide = useMediaQuery('(min-width: 40rem)')
 const filtersOpen = ref(false)
 const results = ref(null)
+let runningReload = null
 
 const cleanParams = computed(() => {
     return {
@@ -197,8 +198,12 @@ function scrollToResults() {
 const reload = () => {
     // This reload already sends the search term.
     debouncedReload.cancel()
+    // An older answer could otherwise arrive last and replace the newer list.
+    runningReload?.cancel()
     appliedFilter.value = cleanParams.value
     scrollToResults()
+
+    let cancelToken = null
 
     router.reload({
         only: ['assets'],
@@ -208,8 +213,17 @@ const reload = () => {
         preserveScroll: true,
         // Filters are sent to the server but kept out of the browser URL (stays /character/assets).
         preserveUrl: true,
+        onCancelToken: (token) => {
+            cancelToken = token
+            runningReload = token
+        },
         onStart: () => { searching.value = true },
-        onFinish: () => { searching.value = false },
+        onFinish: () => {
+            if (runningReload === cancelToken) {
+                runningReload = null
+                searching.value = false
+            }
+        },
     })
 }
 

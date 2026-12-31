@@ -571,6 +571,48 @@ it('keeps the filter values when the phone is rotated', function () {
     $page->assertScript("document.getElementById('search').value", 'abc');
 });
 
+it('keeps the filter when more locations load on scroll', function (string $device) {
+    $character = actingAsCharacter();
+    // Sorted by id, so without a filter the first page shows none of the matches.
+    makeAssetLocations($character, 17, ['name' => 'Quafe Crate']);
+    $matches = makeAssetLocations($character, 17, ['name' => 'Praetor Bay']);
+    $rows = "[...document.querySelectorAll('#assets-body > *')]";
+    $names = json_encode(array_map(fn (Location $location) => $location->locatable->name, $matches));
+
+    $page = deviceVisit($device, '/character/assets');
+    waitUntil($page, "{$rows}.length >= 15", 4000);
+    openAssetFilters($page, $device);
+    $page->type('search', 'praetor');
+    waitUntil($page, "{$rows}.length === 15 && {$rows}.every((row) => {$names}.some((name) => row.innerText.includes(name)))", 4000);
+    closeAssetFilters($page, $device);
+
+    waitUntil($page, "(document.querySelector('main').scrollTo(0, 1e6), {$rows}.length > 15)", 4000);
+    expect($page->script("{$rows}.filter((row) => ! {$names}.some((name) => row.innerText.includes(name))).length"))->toBe(0);
+    $page->assertScript("{$rows}.length", 17);
+})->with(['desktop', 'iphone']);
+
+it('ignores the answer to an older filter that arrives last', function () {
+    $character = actingAsCharacter();
+    [$locationA] = makeAssetLocations($character, 2);
+    $region = $locationA->locatable->system->region->name;
+    $rows = "document.querySelectorAll('#assets-body > *').length";
+
+    $page = visit('/character/assets');
+    waitUntil($page, "{$rows} === 2", 4000);
+    holdRequests($page, '^(?!.*search=zzz).*regions.*Partial-Data: assets');
+
+    $page->type('region-filter', $region);
+    $page->script('window.wasHeld = false');
+    $page->click("[role=option]:has-text(\"{$region}\")");
+    waitUntil($page, '(window.wasHeld ||= window.heldRequests.size === 1)', 4000);
+    pressOnFocused($page, 'Escape');
+    $page->type('search', 'zzz');
+    waitUntil($page, "{$rows} === 0", 4000);
+
+    releaseRequests($page);
+    $page->assertScript($rows, 0);
+});
+
 it('starts at the top of the results after a filter change on a phone', function () {
     $character = actingAsCharacter();
     makeAssetLocations($character, 34, ['name' => 'Praetor Bay']);
@@ -587,6 +629,26 @@ it('starts at the top of the results after a filter change on a phone', function
 
     $page->assertScript("{$gap} >= 0 && {$gap} < 24");
     $page->assertScript("{$rows}.length", 15);
+});
+
+it('drops the next page of an older filter', function () {
+    $character = actingAsCharacter();
+    makeAssetLocations($character, 34, ['name' => 'Quafe Crate']);
+    [$match] = makeAssetLocations($character, 1, ['name' => 'Praetor Bay']);
+    $rows = "document.querySelectorAll('#assets-body > *')";
+
+    $page = visit('/character/assets');
+    waitUntil($page, "{$rows}.length >= 15", 4000);
+    holdRequests($page, 'assets=[0-9].*Partial-Data: assets');
+    $page->script('window.wasHeld = false');
+    waitUntil($page, "(document.querySelector('main').scrollTo(0, 1e6), window.wasHeld ||= window.heldRequests.size === 1)", 4000);
+
+    $page->type('search', 'praetor');
+    waitUntil($page, "{$rows}.length === 1", 4000);
+
+    releaseRequests($page);
+    $page->assertScript("{$rows}.length", 1);
+    $page->assertScript("document.getElementById('assets-body').innerText.includes(".json_encode($match->locatable->name).')');
 });
 
 it('drops a pending search when the user leaves the page', function () {
@@ -609,4 +671,44 @@ it('drops a pending search when the user leaves the page', function () {
 
     expect($page->script('window.pageErrors'))->toBe([]);
     $page->assertScript('window.location.search', '');
+});
+
+it('loads the items of a location again when the filter changes during a request', function () {
+    $character = actingAsCharacter();
+    $location = Location::factory()->for(Station::factory(), 'locatable')->create();
+    foreach (['Praetor Bay', 'Quafe Crate'] as $name) {
+        $asset = makeCharacterAsset($character, $location->location_id, $location->location_id, ['name' => $name]);
+        $asset->update(['root_item_id' => $asset->item_id]);
+    }
+    $showsBoth = "['Praetor Bay', 'Quafe Crate'].every((name) => document.getElementById('assets-body').innerText.includes(name))";
+
+    $page = visit('/character/assets');
+    waitUntil($page, $showsBoth, 4000);
+    holdRequests($page, 'search=praetor.*items=1');
+
+    $page->type('search', 'praetor');
+    waitUntil($page, 'window.heldRequests.size === 1', 4000);
+    $page->type('search', '');
+    waitUntil($page, $showsBoth, 4000);
+
+    releaseRequests($page);
+    $page->assertScript($showsBoth);
+});
+
+it('loads no next page while a new filter is loading', function () {
+    $character = actingAsCharacter();
+    makeAssetLocations($character, 34, ['name' => 'Praetor Bay']);
+
+    $page = visit('/character/assets');
+    waitUntil($page, "document.querySelectorAll('#assets-body > *').length >= 15", 4000);
+    holdRequests($page, 'search=praetor.*Partial-Data: assets');
+    $page->type('search', 'praetor');
+    waitUntil($page, 'window.heldRequests.size === 1', 4000);
+
+    $page->script("document.querySelector('main').scrollTo(0, 1e6)");
+    $page->wait(0.5);
+    $page->assertScript('window.heldRequests.size', 1);
+
+    releaseRequests($page);
+    waitUntil($page, "(document.querySelector('main').scrollTo(0, 1e6), document.querySelectorAll('#assets-body > *').length === 34)", 4000);
 });

@@ -128,21 +128,38 @@ const sentinel = ref(null);
 const hasLoaded = computed(() => currentPage.value > 0);
 const canLoadMore = computed(() => currentPage.value > 0 && currentPage.value < lastPage.value);
 
+let runningFetch = null;
+
 const fetchPage = async (page) => {
-    if (http.processing) {
+    if (runningFetch) {
         return;
     }
 
+    const currentFetch = {};
+    runningFetch = currentFetch;
+
     const url = props.locationUrl(props.location.location_id, { query: { ...props.filter, items: page } });
 
-    const response = await http.get(url);
-    const data = response?.data ?? [];
-    const meta = response?.meta ?? {};
+    try {
+        const response = await http.get(url);
 
-    items.value = page === 1 ? data : [...items.value, ...data];
-    currentPage.value = meta.current_page ?? page;
-    lastPage.value = meta.last_page ?? page;
-    total.value = meta.total ?? items.value.length;
+        // The filter has changed since, and its own request brings the items.
+        if (runningFetch !== currentFetch) {
+            return;
+        }
+
+        const data = response?.data ?? [];
+        const meta = response?.meta ?? {};
+
+        items.value = page === 1 ? data : [...items.value, ...data];
+        currentPage.value = meta.current_page ?? page;
+        lastPage.value = meta.last_page ?? page;
+        total.value = meta.total ?? items.value.length;
+    } finally {
+        if (runningFetch === currentFetch) {
+            runningFetch = null;
+        }
+    }
 };
 
 const loadFirstPage = () => {
@@ -186,6 +203,7 @@ onBeforeUnmount(() => observer?.disconnect());
 // A filter change re-queries the shell list; reset this location and reload it if it's on screen
 // (off-screen locations reset and lazy-load again when scrolled to).
 watch(() => props.filter, () => {
+    runningFetch = null;
     currentPage.value = 0;
     lastPage.value = 1;
     total.value = 0;
