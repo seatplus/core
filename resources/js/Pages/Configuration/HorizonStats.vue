@@ -1,14 +1,14 @@
 <template>
   <div>
     <SectionHeading>
-      Horizon worker stats
+      {{ trans('Horizon worker stats') }}
       <template #actions>
         <Button
           external
           :href="horizonUrl"
           variant="link"
         >
-          Open Horizon
+          {{ trans('Open Horizon') }}
         </Button>
       </template>
     </SectionHeading>
@@ -56,6 +56,7 @@ import Button from "@/Shared/Layout/Button.vue";
 import Card from "@/Shared/Layout/Cards/Card.vue";
 import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import { index as horizonIndex } from "@/routes/horizon";
+import { useTranslations } from "@/composables/useTranslations";
 
 const STATUS_ICONS = {
     running: PlayCircleIcon,
@@ -63,15 +64,23 @@ const STATUS_ICONS = {
     paused: PauseCircleIcon,
 }
 
+const { trans } = useTranslations()
+
 const page = usePage()
 
 // queueStats is an optional prop, so it is missing until the first partial reload has answered.
 const stats = computed(() => page.props.queueStats ?? {})
 
+const statusLabel = computed(() => ({
+    running: trans('running'),
+    inactive: trans('inactive'),
+    paused: trans('paused'),
+}[stats.value.status]))
+
 const cards = computed(() => [
-    { label: 'Worker load', value: stats.value.queue_count, icon: QueueListIcon },
-    { label: 'Error count', value: stats.value.error_count, icon: ExclamationTriangleIcon, isAlarming: stats.value.error_count > 0 },
-    { label: 'Status', value: stats.value.status, icon: STATUS_ICONS[stats.value.status] ?? QuestionMarkCircleIcon },
+    { label: trans('Worker load'), value: stats.value.queue_count, icon: QueueListIcon },
+    { label: trans('Error count'), value: stats.value.error_count, icon: ExclamationTriangleIcon, isAlarming: stats.value.error_count > 0 },
+    { label: trans('Status'), value: statusLabel.value, icon: STATUS_ICONS[stats.value.status] ?? QuestionMarkCircleIcon },
 ])
 
 const horizonUrl = horizonIndex.url()

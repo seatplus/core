@@ -18,7 +18,7 @@
     </div>
 
     <nav
-      aria-label="Progress"
+      :aria-label="trans('Progress')"
       class="hidden xl:block"
     >
       <ol
@@ -82,12 +82,15 @@
 <script setup>
 import { computed } from "vue";
 import { CheckIcon, ChevronRightIcon } from "@heroicons/vue/20/solid";
+import { useTranslations } from "@/composables/useTranslations";
 
 const props = defineProps({
     // [{ key, label }]
     steps: { type: Array, required: true },
     current: { type: Number, default: 0 },
 });
+
+const { trans } = useTranslations();
 
 const pct = computed(() => (props.steps.length ? ((props.current + 1) / props.steps.length) * 100 : 0));
 

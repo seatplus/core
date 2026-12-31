@@ -1,14 +1,14 @@
 <template>
   <div class="space-y-3">
     <PageHeader :breadcrumbs="breadcrumbs">
-      User Application
+      {{ trans('User Application') }}
       <template #primary>
         <HeaderButton
           v-if="canImpersonate"
           :secondary="true"
           @click="impersonate"
         >
-          Impersonate
+          {{ trans('Impersonate') }}
         </HeaderButton>
       </template>
     </PageHeader>
@@ -26,14 +26,14 @@
 
       <Card>
         <SectionHeading>
-          Application of {{ recruit.main_character.name }}
+          {{ trans('Application of :name', { name: recruit.main_character.name }) }}
         </SectionHeading>
         <p class="mt-2 text-sm text-content-muted">
-          This will decide if the following {{ recruit.characters.length === 1 ? 'character is' : 'characters are' }} allowed to join the corporation:
+          {{ trans_choice('This will decide if the following character is allowed to join the corporation:|This will decide if the following characters are allowed to join the corporation:', recruit.characters.length) }}
           <span class="font-medium text-content">{{ characters }}</span>
         </p>
         <p class="mt-2 text-sm text-content-muted">
-          Remember to invite them in game as well.
+          {{ trans('Remember to invite them in game as well.') }}
         </p>
 
         <dl class="mt-4">
@@ -52,13 +52,13 @@
         >
           <fieldset aria-describedby="decision-description">
             <legend class="text-sm font-medium text-content">
-              Decision
+              {{ trans('Decision') }}
             </legend>
             <p
               id="decision-description"
               class="mt-1 text-sm text-content-muted"
             >
-              Decide if the recruit should be accepted to corporation or not.
+              {{ trans('Decide if the recruit should be accepted to corporation or not.') }}
             </p>
             <div class="mt-4 space-y-4">
               <ChoiceField
@@ -67,7 +67,7 @@
                 type="radio"
                 name="decision"
                 value="accepted"
-                label="Accept application"
+                :label="trans('Accept application')"
               />
               <ChoiceField
                 id="reject_application"
@@ -75,7 +75,7 @@
                 type="radio"
                 name="decision"
                 value="rejected"
-                label="Reject application"
+                :label="trans('Reject application')"
               />
             </div>
           </fieldset>
@@ -84,8 +84,8 @@
             v-if="form.decision === 'rejected'"
             id="explanation"
             v-model="form.explanation"
-            label="Explanation"
-            help="Write a few sentences about the decision, so that recruiters can learn from it in the future."
+            :label="trans('Explanation')"
+            :help="trans('Write a few sentences about the decision, so that recruiters can learn from it in the future.')"
             :error="form.errors.explanation"
             required
           />
@@ -96,7 +96,7 @@
             :disabled="!form.decision || form.processing"
             class="w-full"
           >
-            Submit review
+            {{ trans('Submit review') }}
           </Button>
         </form>
       </Card>
@@ -119,6 +119,7 @@ import UpdateCharacterComponent from "@/Shared/Components/CharacterInspection/Up
 import ImpersonateRecruit from "@/actions/Seatplus/Web/Http/Controllers/Recruitment/ImpersonateRecruit";
 import { contract, item, location, reviewApplication } from "@/actions/Seatplus/Web/Http/Controllers/Recruitment/ApplicationsController";
 import { reviews } from "@/routes/recruitment";
+import { useTranslations } from "@/composables/useTranslations";
 
 const props = defineProps({
     recruit: {
@@ -139,7 +140,9 @@ const props = defineProps({
     }
 });
 
-const breadcrumbs = [{ name: 'Reviews', route: reviews.url() }]
+const { trans, trans_choice } = useTranslations()
+
+const breadcrumbs = computed(() => [{ name: trans('Reviews'), route: reviews.url() }])
 
 const form = useForm({
     decision: null,

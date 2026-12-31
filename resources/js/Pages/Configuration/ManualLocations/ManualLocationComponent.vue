@@ -1,6 +1,6 @@
 <template>
   <div class="md:grid md:grid-cols-3 md:gap-6">
-    <SectionHeading description="This location could not be resolved via ESI. Choose the suggestion that fits best.">
+    <SectionHeading :description="trans('This location could not be resolved via ESI. Choose the suggestion that fits best.')">
       {{ heading }}
     </SectionHeading>
 
@@ -13,7 +13,7 @@
           :key="listVersion"
           :model-value="chosenIndex"
           :options="options"
-          :title="`Suggestions for ${heading}`"
+          :title="trans('Suggestions for :location', { location: heading })"
           @update:model-value="(index) => form.id = options[index].id"
         />
         <p
@@ -30,7 +30,7 @@
           :disabled="chosenIndex === null || form.processing"
           @click="submit"
         >
-          Save
+          {{ trans('Save') }}
         </Button>
       </div>
     </Card>
@@ -90,7 +90,7 @@ const chosenIndex = computed(() => {
 const heading = computed(() => {
   const { selected, location_id } = props.location
 
-  return `${selected ? nameWithSystem(selected) : 'Unknown'} (${location_id})`
+  return `${selected ? nameWithSystem(selected) : trans('Unknown')} (${location_id})`
 })
 
 function nameWithSystem(suggestion) {

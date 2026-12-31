@@ -1,25 +1,25 @@
 <template>
   <div class="space-y-6">
-    <PageHeader :page-title="pageTitle" />
+    <PageHeader :page-title="trans('User Settings')" />
 
     <Card :padded="false">
       <div class="px-4 py-5 sm:p-0">
         <dl class="sm:divide-y sm:divide-line">
           <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
             <dt class="text-sm font-medium text-content-muted">
-              Main Character
+              {{ trans('Main Character') }}
             </dt>
             <dd class="mt-1 text-sm text-content sm:mt-0 sm:col-span-2">
               <SelectComponent
                 v-model:selected="selected"
-                button-label="Main Character"
+                :button-label="trans('Main Character')"
                 :options="options"
               />
             </dd>
           </div>
           <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
             <dt class="text-sm font-medium text-content-muted">
-              Characters
+              {{ trans('Characters') }}
             </dt>
             <dd class="mt-1 text-sm text-content sm:mt-0 sm:col-span-2">
               <ul class="border border-line rounded-md divide-y divide-line">
@@ -57,12 +57,12 @@
           </div>
           <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
             <dt class="text-sm font-medium text-content-muted">
-              Appearance
+              {{ trans('Appearance') }}
             </dt>
             <dd class="mt-1 text-sm text-content sm:mt-0 sm:col-span-2">
               <ThemeSwitcher class="max-w-xs" />
               <p class="mt-2 text-content-muted">
-                Applies to this browser only.
+                {{ trans('Applies to this browser only.') }}
               </p>
             </dd>
           </div>
@@ -74,7 +74,7 @@
       :href="logoutUrl"
       method="post"
     >
-      Logout
+      {{ trans('Logout') }}
     </Button>
   </div>
 </template>
@@ -139,7 +139,6 @@ const localeForm = useForm({
     locale: _.get(page.props, 'locale'),
 })
 
-const pageTitle = 'User Settings'
 const logoutUrl = LogoutController.url()
 
 // The redirect back brings the texts of the new language, no full page reload needed.

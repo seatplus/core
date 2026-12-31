@@ -1,6 +1,6 @@
 <template>
   <Settings>
-    <AppHead app-title="Users" />
+    <AppHead :app-title="trans('Users')" />
     <ul class="divide-y divide-line">
       <li class="px-4 py-4 sm:px-6">
         <TextField
@@ -8,9 +8,9 @@
           v-model="search"
           type="search"
           name="search"
-          label="Search"
+          :label="trans('Search')"
           hide-label
-          placeholder="Search"
+          :placeholder="trans('Search')"
           :icon="MagnifyingGlassIcon"
         />
       </li>
@@ -21,7 +21,7 @@
         :user="user"
       />
       <li v-if="users.data.length === 0">
-        <EmptyState title="No users found." />
+        <EmptyState :title="trans('No users found.')" />
       </li>
     </ul>
 
@@ -41,6 +41,7 @@ import TextField from "@/Shared/Layout/Forms/TextField.vue";
 import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import UserListElement from "./UserListElement.vue";
 import AppHead from "@/Shared/AppHead.vue";
+import { useTranslations } from "@/composables/useTranslations";
 
 defineProps({
     users: {
@@ -48,6 +49,8 @@ defineProps({
         required: true
     }
 });
+
+const { trans } = useTranslations()
 
 function getSearchParams() {
     return new URLSearchParams(window.location.search).get('search_param') ?? ''

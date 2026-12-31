@@ -20,7 +20,7 @@
         </div>
       </div>
       <Badge :variant="posting.type === 'user' ? 'accent' : 'neutral'">
-        {{ posting.type === 'user' ? 'Whole account' : 'Single character' }}
+        {{ posting.type === 'user' ? trans('Whole account') : trans('Single character') }}
       </Badge>
     </div>
 
@@ -29,12 +29,10 @@
         :level="3"
         size="small"
       >
-        Review stages
+        {{ trans('Review stages') }}
       </SectionHeading>
       <p class="max-w-4xl text-xs text-content-muted">
-        Applications advance through these stages in order. The dropdown sets <span class="font-medium text-content-secondary">who reviews</span> each stage:
-        <span class="font-medium text-content-secondary">Any recruiter</span> lets anyone allowed to accept or deny applications for this corporation review it,
-        or pick a control group to restrict that stage to its members (e.g. stage&nbsp;1 &ldquo;Junior HR&rdquo;, stage&nbsp;2 &ldquo;Senior HR&rdquo;).
+        {{ trans('Applications advance through these stages in order. The dropdown sets who reviews each stage: Any recruiter lets anyone allowed to accept or deny applications for this corporation review it, or pick a control group to restrict that stage to its members (e.g. stage 1 “Junior HR”, stage 2 “Senior HR”).') }}
       </p>
 
       <div
@@ -46,20 +44,20 @@
         <TextField
           :id="`stage-${posting.corporation_id}-${index}`"
           v-model="stage.label"
-          :label="`Name of stage ${index + 1}`"
+          :label="trans('Name of stage :number', { number: index + 1 })"
           hide-label
-          placeholder="Stage name (e.g. Interview)"
+          :placeholder="trans('Stage name (e.g. Interview)')"
           :error="stageError(index)"
         />
         <SelectField
           v-model="stage.role_id"
-          :label="`Reviewer of stage ${index + 1}`"
+          :label="trans('Reviewer of stage :number', { number: index + 1 })"
           hide-label
-          title="Who can review this stage"
+          :title="trans('Who can review this stage')"
           class="col-start-2 row-start-2 sm:col-start-auto sm:row-start-auto"
         >
           <option :value="null">
-            Any recruiter (no group)
+            {{ trans('Any recruiter (no group)') }}
           </option>
           <option
             v-for="group in controlGroups"
@@ -72,7 +70,7 @@
         <IconButton
           v-if="form.stages.length > 1"
           :icon="XMarkIcon"
-          :label="`Remove stage ${index + 1}`"
+          :label="trans('Remove stage :number', { number: index + 1 })"
           variant="danger"
           class="col-start-3 row-start-1 mt-1 sm:col-start-auto sm:row-start-auto"
           @click="removeStage(index)"
@@ -83,7 +81,7 @@
         v-if="form.stages.length === 1"
         class="pl-7 text-xs text-content-muted"
       >
-        A posting keeps at least one stage.
+        {{ trans('A posting keeps at least one stage.') }}
       </p>
 
       <div
@@ -97,7 +95,7 @@
         variant="link"
         @click="addStage"
       >
-        + Add stage
+        + {{ trans('Add stage') }}
       </Button>
     </div>
 
@@ -110,43 +108,42 @@
         :as="Button"
         variant="link"
       >
-        {{ open ? 'Hide' : 'Manage' }} watchlist
+        {{ open ? trans('Hide watchlist') : trans('Manage watchlist') }}
         <Badge
           v-if="watchlistCount > 0"
           variant="accent"
-          title="Items, regions and systems on this watchlist"
+          :title="trans('Items, regions and systems on this watchlist')"
         >
-          {{ watchlistCount }} set
+          {{ trans(':count set', { count: watchlistCount }) }}
         </Badge>
       </DisclosureButton>
 
       <DisclosurePanel class="space-y-4">
         <p class="max-w-4xl text-xs text-content-muted">
-          Items, assets and contracts matching this watchlist are highlighted while reviewing an
-          applicant (and, later, while observing an employee). Saved together with the review stages.
+          {{ trans('Items, assets and contracts matching this watchlist are highlighted while reviewing an applicant (and, later, while observing an employee). Saved together with the review stages.') }}
         </p>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <EsiMultiselect
             v-model="form.regions"
             :categories="['region']"
-            label="Regions"
-            placeholder="Search for a region"
+            :label="trans('Regions')"
+            :placeholder="trans('Search for a region')"
           />
           <EsiMultiselect
             v-model="form.systems"
             :categories="['solar_system']"
-            label="Solar systems"
-            placeholder="Search for a solar system"
+            :label="trans('Solar systems')"
+            :placeholder="trans('Search for a solar system')"
           />
         </div>
 
         <div>
           <p class="text-sm font-medium text-content-secondary">
-            Item types, groups or categories
+            {{ trans('Item types, groups or categories') }}
           </p>
           <Autosuggest
-            placeholder="Search for items"
+            :placeholder="trans('Search for items')"
             clear-on-select
             @selected-object="addItem"
           />
@@ -175,32 +172,28 @@
         :as="Button"
         variant="link"
       >
-        {{ open ? 'Hide' : 'Manage' }} corporation-wide SSO scopes
+        {{ open ? trans('Hide corporation-wide SSO scopes') : trans('Manage corporation-wide SSO scopes') }}
         <Badge
           v-if="form.selected_scopes.length > 0"
           variant="accent"
-          title="ESI scopes characters must grant for this corporation"
+          :title="trans('ESI scopes characters must grant for this corporation')"
         >
-          {{ form.selected_scopes.length }} required
+          {{ trans(':count required', { count: form.selected_scopes.length }) }}
         </Badge>
       </DisclosureButton>
 
       <DisclosurePanel class="space-y-4">
         <div class="space-y-1 rounded-md border border-warning-line bg-warning-surface p-3">
           <p class="text-xs font-medium text-warning-content">
-            This edits the corporation's SSO requirement, not a posting-only setting.
+            {{ trans('This edits the corporation\'s SSO requirement, not a posting-only setting.') }}
           </p>
           <p class="text-xs text-warning-content-muted">
-            The same record is used by Server Settings &rarr; SSO Setting (superuser only), by member
-            compliance and by Observation. Characters must have granted these ESI scopes to be
-            compliant for this corporation, so changes here apply to
-            <span class="font-medium">every</span> character in it, not only to applicants.
+            {{ trans('The same record is used by Server Settings → SSO Setting (superuser only), by member compliance and by Observation. Characters must have granted these ESI scopes to be compliant for this corporation, so changes here apply to every character in it, not only to applicants.') }}
           </p>
           <p class="text-xs text-warning-content-muted">
-            Applies to: <span class="font-medium">{{ scopeTypeLabel }}</span>
-            <template v-if="posting.required_scopes_type">
-              &mdash; kept as configured; only Server Settings &rarr; SSO Setting can change the level.
-            </template>
+            {{ posting.required_scopes_type
+              ? trans('Applies to: :level — kept as configured; only Server Settings → SSO Setting can change the level.', { level: scopeTypeLabel })
+              : trans('Applies to: :level', { level: scopeTypeLabel }) }}
           </p>
         </div>
 
@@ -221,26 +214,23 @@
         :disabled="closeForm.processing"
         @click="close"
       >
-        Close posting
+        {{ trans('Close posting') }}
       </Button>
       <Button
         variant="primary"
         :disabled="form.processing"
         @click="save"
       >
-        Save posting
+        {{ trans('Save posting') }}
       </Button>
     </div>
 
     <ModalWithFooter v-model="confirmScopeClearing">
       <template #title>
-        Remove the SSO requirement of {{ posting.corporation.name }}?
+        {{ trans('Remove the SSO requirement of :name?', { name: posting.corporation.name }) }}
       </template>
       <template #description>
-        Saving with nothing selected deletes the corporation's SSO requirement outright: the
-        corporation leaves Observation and member compliance, no scope is asked of its applicants or
-        members any more, and the configured level ({{ scopeTypeLabel }}) is lost — adding scopes
-        back later starts again from the default level.
+        {{ trans('Saving with nothing selected deletes the corporation\'s SSO requirement outright: the corporation leaves Observation and member compliance, no scope is asked of its applicants or members any more, and the configured level (:level) is lost — adding scopes back later starts again from the default level.', { level: scopeTypeLabel }) }}
       </template>
       <template #buttons>
         <Button
@@ -248,7 +238,7 @@
           class="w-full sm:w-auto"
           @click="submit"
         >
-          Remove and save
+          {{ trans('Remove and save') }}
         </Button>
       </template>
     </ModalWithFooter>
@@ -275,13 +265,7 @@ import CharacterScopes from "@/Pages/Configuration/Scopes/CharacterScopes.vue";
 import CorporationScopes from "@/Pages/Configuration/Scopes/CorporationScopes.vue";
 import ModalWithFooter from "@/Shared/Modals/ModalWithFooter.vue";
 import { firstError } from "@/Functions/firstError";
-
-// How far a configured requirement reaches, in the words of Server Settings -> SSO Setting.
-const SCOPE_TYPE_LABELS = {
-  default: "only the characters in this corporation",
-  user: "every character of an account with a character in this corporation",
-  global: "every character in this installation",
-};
+import { useTranslations } from "@/composables/useTranslations";
 
 const props = defineProps({
   posting: {
@@ -297,6 +281,8 @@ const props = defineProps({
     type: Object,
   },
 });
+
+const { trans } = useTranslations();
 
 // One form covers the whole posting configuration: its review stages, watchlist and required scopes.
 const form = useForm({
@@ -317,9 +303,12 @@ const confirmScopeClearing = ref(false);
 // Surfaced on the (collapsed) toggle so a configured watchlist is visible at a glance.
 const watchlistCount = computed(() => form.systems.length + form.regions.length + form.items.length);
 
-const scopeTypeLabel = computed(
-  () => SCOPE_TYPE_LABELS[props.posting.required_scopes_type] ?? "nothing yet — no requirement is configured",
-);
+// How far a configured requirement reaches, in the words of Server Settings -> SSO Setting.
+const scopeTypeLabel = computed(() => ({
+  default: trans("only the characters in this corporation"),
+  user: trans("every character of an account with a character in this corporation"),
+  global: trans("every character in this installation"),
+}[props.posting.required_scopes_type] ?? trans("nothing yet — no requirement is configured")));
 
 // Only a save that removes an existing requirement is destructive and worth a modal.
 const clearsRequiredScopes = computed(

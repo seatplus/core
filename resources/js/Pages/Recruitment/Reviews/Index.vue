@@ -1,17 +1,16 @@
 <template>
   <div class="space-y-3">
-    <PageHeader page-title="Reviews" />
+    <PageHeader :page-title="trans('Reviews')" />
 
     <p class="max-w-4xl text-sm leading-5 text-content-muted">
-      Applications waiting for your decision. You only see applications currently at a stage your
-      control group reviews.
+      {{ trans('Applications waiting for your decision. You only see applications currently at a stage your control group reviews.') }}
     </p>
 
     <EmptyState
       v-if="pending.length === 0"
       :icon="InboxStackIcon"
-      title="Nothing to review"
-      description="No applications are waiting at a stage you handle."
+      :title="trans('Nothing to review')"
+      :description="trans('No applications are waiting at a stage you handle.')"
     />
 
     <Card
@@ -35,7 +34,7 @@
           />
         </template>
         <p class="font-semibold text-content wrap-break-word">
-          {{ row.applicant.name ?? 'Unknown applicant' }}
+          {{ row.applicant.name ?? trans('Unknown applicant') }}
           <span class="text-xs font-normal text-content-muted">
             {{ coverageLabel(row) }}
           </span>
@@ -49,14 +48,18 @@
               variant="accent"
               class="whitespace-normal!"
             >
-              Stage {{ row.stage.position + 1 }} of {{ row.total_stages }}: {{ row.stage.label }}
+              {{ trans('Stage :current of :total: :stage', {
+                current: row.stage.position + 1,
+                total: row.total_stages,
+                stage: row.stage.label,
+              }) }}
             </Badge>
             <Button
               as="a"
               :href="row.review_url"
               button-size="small"
             >
-              Review
+              {{ trans('Review') }}
             </Button>
           </div>
         </template>
@@ -67,8 +70,8 @@
       v-if="history.length"
       class="space-y-3 pt-6"
     >
-      <SectionHeading description="Past decisions for the corporations you recruit for. Once an application is decided the applicant's character data is no longer accessible.">
-        History
+      <SectionHeading :description="trans('Past decisions for the corporations you recruit for. Once an application is decided the applicant\'s character data is no longer accessible.')">
+        {{ trans('History') }}
       </SectionHeading>
       <Card
         as="ul"
@@ -89,7 +92,7 @@
             />
           </template>
           <p class="font-semibold text-content wrap-break-word">
-            {{ row.applicant.name ?? 'Unknown applicant' }}
+            {{ row.applicant.name ?? trans('Unknown applicant') }}
             <span class="text-xs font-normal text-content-muted">
               {{ coverageLabel(row) }}
             </span>
@@ -99,7 +102,7 @@
           </p>
           <template #trailing>
             <Badge :variant="row.status === 'accepted' ? 'success' : 'neutral'">
-              {{ readableEnum(row.status) }}
+              {{ row.status === 'accepted' ? trans('Accepted') : trans('Rejected') }}
             </Badge>
           </template>
         </ListRow>
@@ -118,7 +121,7 @@ import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import ListRow from "@/Shared/Layout/ListRow.vue";
 import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import EveImage from "@/Shared/EveImage.vue";
-import { readableEnum } from "@/Functions/readableEnum";
+import { useTranslations } from "@/composables/useTranslations";
 
 defineProps({
   pending: {
@@ -131,11 +134,13 @@ defineProps({
   },
 });
 
+const { trans, trans_choice } = useTranslations();
+
 function coverageLabel(row) {
   if (row.applicant.is_user) {
-    return 'account-wide';
+    return trans('account-wide');
   }
 
-  return row.covered_count > 1 ? `${row.covered_count} characters` : 'single character';
+  return trans_choice('single character|:count characters', row.covered_count);
 }
 </script>

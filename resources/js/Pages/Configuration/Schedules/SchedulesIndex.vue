@@ -1,6 +1,6 @@
 <template>
   <Settings>
-    <AppHead app-title="Schedules Settings" />
+    <AppHead :app-title="trans('Schedules Settings')" />
     <ul class="divide-y divide-line">
       <WideListElement
         v-for="schedule of schedules"
@@ -17,7 +17,7 @@
           <span :title="schedule.job">{{ readableJobName(schedule.job) }}</span>
         </template>
         <template #lower_left>
-          {{ descriptions[schedule.expression] ?? schedule.expression }}
+          {{ schedule.expression in descriptions ? intervalLabel(descriptions[schedule.expression]) : schedule.expression }}
         </template>
         <template #navigation>
           <ChevronRightIcon
@@ -34,7 +34,7 @@
           />
         </template>
         <template #upper_left>
-          Create schedule
+          {{ trans('Create schedule') }}
         </template>
         <template #navigation>
           <ChevronRightIcon
@@ -54,9 +54,11 @@ import { ClockIcon, DocumentPlusIcon } from "@heroicons/vue/24/outline";
 import Settings from "@/Pages/Configuration/Settings.vue"
 import WideListElement from "@/Shared/WideListElement.vue"
 import AppHead from "@/Shared/AppHead.vue";
+import { useIntervalLabel } from "@/composables/useIntervalLabel";
 import { readableJobName } from "@/Functions/readableJobName";
 import ScheduleDetail from "@/actions/Seatplus/Web/Http/Controllers/Configuration/Schedules/ScheduleDetail";
 import SchedulesCreate from "@/actions/Seatplus/Web/Http/Controllers/Configuration/Schedules/SchedulesCreate";
+import { useTranslations } from "@/composables/useTranslations";
 
 const props = defineProps({
     schedules: {
@@ -68,6 +70,9 @@ const props = defineProps({
         required: true
     }
 });
+
+const { trans } = useTranslations()
+const intervalLabel = useIntervalLabel()
 
 const descriptions = computed(() => _.invert(props.expressions))
 

@@ -1,6 +1,6 @@
 <template>
   <Settings>
-    <AppHead app-title="SSO Settings" />
+    <AppHead :app-title="trans('SSO Settings')" />
     <ul class="divide-y divide-line">
       <WideListElement
         v-if="hasGlobalScopes"
@@ -13,7 +13,7 @@
           />
         </template>
         <template #upper_left>
-          Global SSO Scopes
+          {{ trans('Global SSO Scopes') }}
         </template>
         <template #navigation>
           <ChevronRightIcon
@@ -51,7 +51,7 @@
           />
         </template>
         <template #upper_left>
-          Create SSO setting
+          {{ trans('Create SSO setting') }}
         </template>
         <template #navigation>
           <ChevronRightIcon
@@ -77,6 +77,7 @@ import AppHead from "@/Shared/AppHead.vue";
 import { scopes as viewGlobalScopes } from "@/routes/view/global";
 import { settings as viewScopesSettings } from "@/routes/view/scopes";
 import { scopes as viewCreateScopes } from "@/routes/view/create";
+import { useTranslations } from "@/composables/useTranslations";
 
 const props = defineProps({
     // eslint-disable-next-line vue/prop-name-casing -- controller-provided Inertia prop; mirrors the PHP payload key
@@ -89,6 +90,8 @@ const props = defineProps({
         required: true
     },
 });
+
+const { trans } = useTranslations()
 
 const entities = computed(() => _.filter(props.entries, (entry) => entry.selectedEntity.id))
 

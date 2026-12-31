@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-6">
-    <PageHeader :page-title="pageTitle" />
+    <PageHeader :page-title="trans('Server Performance')" />
 
     <Deferred data="data">
       <template #fallback>
@@ -21,7 +21,7 @@
         </div>
         <EmptyState
           v-else
-          title="No finished updates yet."
+          :title="trans('No finished updates yet.')"
         />
       </Card>
     </Deferred>
@@ -48,8 +48,9 @@ import Card from "@/Shared/Layout/Cards/Card.vue";
 import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import dayjs from "dayjs";
 import { useLocaleFormat } from "@/composables/useLocaleFormat";
+import { useTranslations } from "@/composables/useTranslations";
 
-const pageTitle = 'Server Performance'
+const { trans, trans_choice } = useTranslations()
 
 const props = defineProps({
   // Deferred prop: the full BatchStatistic series charted below.
@@ -96,7 +97,7 @@ const processCount = (configuration) => configuration.maxProcesses ?? configurat
 // The stored JSON starts the same for every configuration, so the label names what differs.
 const configurationLabel = (configuration, others) => {
   if (configuration === null) {
-    return 'Unknown configuration'
+    return trans('Unknown configuration')
   }
 
   if (! isPlainObject(configuration)) {
@@ -108,7 +109,9 @@ const configurationLabel = (configuration, others) => {
     .filter((key) => sameCount.some((other) => ! isEqual(other[key], configuration[key])))
     .map((key) => `${key}: ${JSON.stringify(configuration[key])}`)
 
-  return truncate([`${processCount(configuration) ?? '?'} processes`, ...differences].join(', '), {length: 45})
+  const processes = trans_choice(':count process|:count processes', processCount(configuration) ?? '?')
+
+  return truncate([processes, ...differences].join(', '), {length: 45})
 }
 
 const chartData = computed(() => {

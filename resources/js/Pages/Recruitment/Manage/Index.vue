@@ -4,13 +4,13 @@
     as="div"
     class="space-y-3"
   >
-    <PageHeader page-title="Manage Recruitment">
+    <PageHeader :page-title="trans('Manage Recruitment')">
       <template #primary>
         <DisclosureButton
           :as="HeaderButton"
           :secondary="open || postings.length > 0"
         >
-          Open posting
+          {{ trans('Open posting') }}
         </DisclosureButton>
       </template>
     </PageHeader>
@@ -20,7 +20,7 @@
       class="space-y-6"
     >
       <SectionHeading>
-        Open a corporation for recruitment
+        {{ trans('Open a corporation for recruitment') }}
       </SectionHeading>
 
       <div class="sm:grid sm:grid-cols-3 sm:gap-4 sm:items-start">
@@ -28,14 +28,14 @@
           class="text-sm font-medium text-content-secondary sm:pt-3"
           aria-hidden="true"
         >
-          Corporation
+          {{ trans('Corporation') }}
         </p>
         <div class="mt-1 sm:mt-0 sm:col-span-2">
           <EsiAutosuggest
             :categories="['corporation']"
-            label="Corporation"
+            :label="trans('Corporation')"
             :show-label="false"
-            placeholder="Search any corporation"
+            :placeholder="trans('Search any corporation')"
             :error="openForm.errors.corporation_id"
             @selected-object="selection => openForm.corporation = selection"
           />
@@ -51,7 +51,7 @@
           id="posting-type"
           class="text-sm font-medium text-content-secondary"
         >
-          Type
+          {{ trans('Type') }}
         </p>
         <div class="mt-2 sm:mt-0 sm:col-span-2 space-y-3">
           <ChoiceField
@@ -59,14 +59,14 @@
             type="radio"
             name="posting-type"
             value="user"
-            label="Whole account (every character must meet the scope requirements)"
+            :label="trans('Whole account (every character must meet the scope requirements)')"
           />
           <ChoiceField
             v-model="openForm.type"
             type="radio"
             name="posting-type"
             value="character"
-            label="Single character"
+            :label="trans('Single character')"
           />
         </div>
       </div>
@@ -77,7 +77,7 @@
           :disabled="openForm.processing || !openForm.corporation"
           @click="submitOpen(close)"
         >
-          Open posting
+          {{ trans('Open posting') }}
         </Button>
       </div>
     </DisclosurePanel>
@@ -85,8 +85,8 @@
     <EmptyState
       v-if="postings.length === 0"
       :icon="ClipboardDocumentListIcon"
-      title="No postings yet"
-      description="Open a corporation for recruitment to start receiving applications."
+      :title="trans('No postings yet')"
+      :description="trans('Open a corporation for recruitment to start receiving applications.')"
     />
 
     <ManagePostingCard
@@ -112,6 +112,7 @@ import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import HeaderButton from "@/Shared/Layout/HeaderButton.vue";
 import EsiAutosuggest from "@/Shared/Components/EsiAutosuggest.vue";
 import ManagePostingCard from "./ManagePostingCard.vue";
+import { useTranslations } from "@/composables/useTranslations";
 
 const props = defineProps({
   postings: {
@@ -131,6 +132,8 @@ const props = defineProps({
     type: Object,
   },
 });
+
+const { trans } = useTranslations();
 
 const openForm = useForm({
   corporation: null,

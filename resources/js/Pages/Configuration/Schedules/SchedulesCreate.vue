@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6">
     <PageHeader
-      page-title="Create Schedule"
+      :page-title="trans('Create Schedule')"
       :breadcrumbs="breadcrumbs"
     />
 
@@ -10,7 +10,7 @@
         <SelectField
           id="expression"
           v-model="form.expression"
-          label="Schedule"
+          :label="trans('Schedule')"
           :placeholder="trans('Select your option')"
           :error="form.errors.expression"
         >
@@ -19,13 +19,13 @@
             :key="cronExpression"
             :value="cronExpression"
           >
-            {{ description }}
+            {{ intervalLabel(description) }}
           </option>
         </SelectField>
         <SelectField
           id="job"
           v-model="form.job"
-          label="Job"
+          :label="trans('Job')"
           :placeholder="trans('Select your option')"
           :error="form.errors.job"
         >
@@ -45,7 +45,7 @@
           :disabled="!form.expression || !form.job || form.processing"
           @click="form.post(SchedulesPost.url())"
         >
-          Save
+          {{ trans('Save') }}
         </Button>
       </div>
     </Card>
@@ -53,9 +53,11 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import Card from "@/Shared/Layout/Cards/Card.vue";
 import SelectField from "@/Shared/Layout/Forms/SelectField.vue";
+import { useIntervalLabel } from "@/composables/useIntervalLabel";
 import { useTranslations } from "@/composables/useTranslations";
 import Button from "@/Shared/Layout/Button.vue";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
@@ -79,11 +81,12 @@ defineProps({
 });
 
 const { trans } = useTranslations()
+const intervalLabel = useIntervalLabel()
 
 const form = useForm({
     expression: '',
     job: '',
 })
 
-const breadcrumbs = [{ name: 'Schedules', route: SchedulesIndex.url() }]
+const breadcrumbs = computed(() => [{ name: trans('Schedules'), route: SchedulesIndex.url() }])
 </script>

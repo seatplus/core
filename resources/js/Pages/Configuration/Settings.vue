@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-6">
-    <PageHeader page-title="Server Settings" />
+    <PageHeader :page-title="trans('Server Settings')" />
 
     <HorizonStats />
     <Commands />
@@ -8,18 +8,18 @@
     <Card :padded="false">
       <div class="border-b border-line px-4 pt-5 sm:px-6">
         <SectionHeading>
-          Available Settings
+          {{ trans('Available Settings') }}
           <template
             v-if="page.props.seatplusVersion"
             #actions
           >
             <span class="truncate text-sm text-content-muted">
-              Seatplus {{ page.props.seatplusVersion }}
+              {{ trans('Seatplus :version', { version: page.props.seatplusVersion }) }}
             </span>
           </template>
         </SectionHeading>
         <SelectField
-          label="Settings"
+          :label="trans('Settings')"
           hide-label
           class="mt-3 mb-4 sm:hidden"
           :model-value="activeTab?.route"
@@ -30,11 +30,11 @@
             :key="navTab.route"
             :value="navTab.route"
           >
-            {{ navTab.name }}
+            {{ tabName(navTab.name) }}
           </option>
         </SelectField>
         <nav
-          aria-label="Settings"
+          :aria-label="trans('Settings')"
           class="-mb-px hidden gap-8 sm:flex"
         >
           <Link
@@ -53,7 +53,7 @@
               :class="{ 'text-content-subtle group-hover:text-content-muted': navTab !== activeTab }"
               aria-hidden="true"
             />
-            {{ navTab.name }}
+            {{ tabName(navTab.name) }}
           </Link>
         </nav>
       </div>
@@ -80,6 +80,9 @@ import Card from "@/Shared/Layout/Cards/Card.vue";
 import SelectField from "@/Shared/Layout/Forms/SelectField.vue";
 import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import HorizonStats from "./HorizonStats.vue"
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const page = usePage()
 
@@ -87,6 +90,15 @@ const navTabs = computed(() => page.props.settingsNavigation ?? [])
 
 // activeSidebarElement is "server.settings" on every settings page, so only the URL tells the tabs apart.
 const activeTab = computed(() => navTabs.value.find(navTab => pathOf(navTab.url) === pathOf(page.url)))
+
+// A plugin can add a tab and brings the translation of its name.
+function tabName(name) {
+    return {
+        'User List': trans('User List'),
+        'SSO Setting': trans('SSO Setting'),
+        'Schedules': trans('Schedules'),
+    }[name] ?? trans(name)
+}
 
 function pathOf(url) {
     return new URL(url, window.location.origin).pathname

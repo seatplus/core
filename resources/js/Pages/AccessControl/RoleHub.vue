@@ -28,7 +28,7 @@
     <div class="border-b border-line">
       <nav
         class="-mb-px flex gap-6"
-        aria-label="Tabs"
+        :aria-label="trans('Tabs')"
       >
         <!-- hand-built: TabGroup takes the inactive tabs out of the Tab order -->
         <button

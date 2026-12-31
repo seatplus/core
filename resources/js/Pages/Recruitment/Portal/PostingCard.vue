@@ -20,7 +20,7 @@
         </div>
       </div>
       <Badge :variant="isUserType ? 'accent' : 'neutral'">
-        {{ isUserType ? 'Whole account' : 'Single character' }}
+        {{ isUserType ? trans('Whole account') : trans('Single character') }}
       </Badge>
     </div>
 
@@ -29,7 +29,7 @@
         :level="3"
         size="small"
       >
-        Review process
+        {{ trans('Review process') }}
       </SectionHeading>
       <ol class="mt-1 flex flex-wrap gap-1.5">
         <li
@@ -52,7 +52,11 @@
             v-if="application.status === 'open' && application.total_stages > 0"
             class="text-xs text-content-secondary"
           >
-            Stage {{ application.current_position + 1 }} of {{ application.total_stages }}: {{ application.current_stage }}
+            {{ trans('Stage :current of :total: :stage', {
+              current: application.current_position + 1,
+              total: application.total_stages,
+              stage: application.current_stage,
+            }) }}
           </span>
         </div>
 
@@ -60,7 +64,7 @@
           v-if="application.covered_characters && application.covered_characters.length"
           class="mt-2 text-xs text-content-muted"
         >
-          Applying with: {{ application.covered_characters.join(', ') }}
+          {{ trans('Applying with: :names', { names: application.covered_characters.join(', ') }) }}
         </p>
 
         <div
@@ -94,8 +98,7 @@
             />
             <div class="flex min-w-0 grow flex-wrap items-baseline justify-between gap-x-4">
               <p class="text-content-muted">
-                <span class="font-medium text-content">{{ entry.stage_label }}</span>
-                {{ entry.decision === 'accepted' ? 'passed' : 'rejected' }} by {{ entry.reviewer }}
+                {{ timelineText(entry) }}
               </p>
               <span class="text-xs text-content-muted tabular-nums">{{ entry.at }}</span>
             </div>
@@ -109,7 +112,7 @@
           class="mt-3"
           @click="withdraw"
         >
-          Withdraw application
+          {{ trans('Withdraw application') }}
         </Button>
         <p
           v-else-if="application.status === 'open'"
@@ -129,7 +132,7 @@
           class="space-y-2"
         >
           <legend class="mb-2 text-sm font-medium text-content">
-            Select the character(s) to apply with
+            {{ trans('Select the character(s) to apply with') }}
           </legend>
           <ChoiceField
             v-for="character in characters"
@@ -146,7 +149,7 @@
           variant="primary"
           :disabled="form.processing || (!isUserType && form.character_ids.length === 0)"
         >
-          {{ form.processing ? 'Applying…' : 'Apply' }}
+          {{ form.processing ? trans('Applying…') : trans('Apply') }}
         </Button>
       </form>
     </div>
@@ -190,15 +193,23 @@ const { trans } = useTranslations();
 const isUserType = computed(() => props.posting.type === 'user');
 
 const statusLabel = computed(() => ({
-  open: "Under review",
-  accepted: "Accepted",
-  rejected: "Not selected",
+  open: trans("Under review"),
+  accepted: trans("Accepted"),
+  rejected: trans("Not selected"),
 }[props.application?.status] ?? props.application?.status));
 
 const statusVariant = computed(() => ({
   open: "warning",
   accepted: "success",
 }[props.application?.status] ?? "neutral"));
+
+function timelineText(entry) {
+  const replace = { stage: entry.stage_label, reviewer: entry.reviewer };
+
+  return entry.decision === 'accepted'
+    ? trans(':stage passed by :reviewer', replace)
+    : trans(':stage rejected by :reviewer', replace);
+}
 
 const progressPercent = computed(() => {
   if (!props.application?.total_stages) {
