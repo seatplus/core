@@ -7,21 +7,12 @@
       and lifecycle status.
     </p>
 
-    <div
+    <EmptyState
       v-if="corporations.length === 0"
-      class="text-center py-12"
-    >
-      <EyeIcon
-        class="mx-auto h-12 w-12 text-content-subtle"
-        aria-hidden="true"
-      />
-      <h2 class="mt-2 text-sm font-semibold text-content">
-        Nothing to observe
-      </h2>
-      <p class="mt-1 text-sm text-content-muted">
-        No corporation or alliance SSO scopes are configured for the corporations you manage.
-      </p>
-    </div>
+      :icon="EyeIcon"
+      title="Nothing to observe"
+      description="No corporation or alliance SSO scopes are configured for the corporations you manage."
+    />
 
     <ObservationComponent
       v-for="corporation in corporations"
@@ -33,6 +24,7 @@
 
 <script setup>
 import { EyeIcon } from "@heroicons/vue/24/outline";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
 import ObservationComponent from "./ObservationComponent.vue";
 

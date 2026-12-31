@@ -40,7 +40,3 @@ defineProps({
 
 const pageTitle = 'Corporation Wallets'
 </script>
-
-<style scoped>
-
-</style>

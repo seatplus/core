@@ -11,7 +11,6 @@
       </template>
     </PageHeader>
 
-
     <div class="space-y-4">
       <WalletFilter
         v-model="filter"
@@ -60,7 +59,3 @@ const props = defineProps({
 const pageTitle = 'Character Wallets'
 const { filter, areJournalsLoaded } = useJournalFilter(() => props.character_ids)
 </script>
-
-<style scoped>
-
-</style>

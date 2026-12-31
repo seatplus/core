@@ -1,4 +1,5 @@
 <template>
+  <!-- hand-built: a whole card that opens a dialog -->
   <button
     type="button"
     aria-haspopup="dialog"

@@ -19,12 +19,10 @@
         :enlistment="enlistment"
       />
     </div>
-    <p
+    <EmptyState
       v-else
-      class="text-sm text-content-muted"
-    >
-      There are no open job postings.
-    </p>
+      title="There are no open job postings."
+    />
 
     <template #footer>
       <slot />
@@ -35,6 +33,7 @@
 <script setup>
 import Enlistment from "@/Pages/Dashboard/Enlistment.vue";
 import OnboardingPanel from "@/Pages/Onboarding/OnboardingPanel.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
 
 defineProps({
     enlistments: {

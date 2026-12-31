@@ -15,6 +15,7 @@
         </p>
       </div>
       <div class="ml-auto flex shrink-0 items-center gap-3">
+        <!-- hand-built: keeps the warning colour; no Disclosure, because all pages share the state -->
         <button
           type="button"
           class="cursor-pointer rounded-md px-2 py-1 font-medium underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
@@ -24,14 +25,16 @@
         >
           {{ openScopeWarning ? 'Hide details' : 'Show details' }}
         </button>
-        <a
+        <Button
           v-if="affectedCharacters.length === 1"
+          external
           :href="stepUpUrl(affectedCharacters[0])"
           :aria-label="`Fix permissions of ${affectedCharacters[0].name}`"
-          :class="fixLinkClass"
+          button-size="small"
+          class="shrink-0"
         >
           Fix
-        </a>
+        </Button>
       </div>
     </div>
 
@@ -65,14 +68,16 @@
             </li>
           </ul>
         </div>
-        <a
+        <Button
           v-if="affectedCharacters.length > 1"
+          external
           :href="stepUpUrl(character)"
           :aria-label="`Fix permissions of ${character.name}`"
-          :class="fixLinkClass"
+          button-size="small"
+          class="shrink-0"
         >
           Fix
-        </a>
+        </Button>
       </li>
     </ul>
   </div>
@@ -83,6 +88,7 @@ import { computed, useId } from "vue";
 import { usePage } from "@inertiajs/vue3";
 import { ExclamationTriangleIcon } from "@heroicons/vue/20/solid";
 import EveImage from "@/Shared/EveImage.vue";
+import Button from "@/Shared/Layout/Button.vue";
 import StepUpController from "@/actions/Seatplus/Auth/Http/Controllers/Auth/StepUpController";
 import { useGlobalState } from "@/Functions/useGlobalState";
 
@@ -92,8 +98,6 @@ const props = defineProps({
         required: true
     }
 })
-
-const fixLinkClass = 'shrink-0 rounded-md border border-line-strong bg-surface-raised px-3 py-1 font-medium text-content-secondary shadow-xs hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
 
 const page = usePage()
 const detailsId = useId()

@@ -3,26 +3,25 @@
     This corporation accepts recruits on a character level. This means every character must apply individually and a possible set of required scopes is only applied to the enlisted characters of yours.
   </div>
   <ul class="border border-line rounded-md divide-y divide-line text-left">
-    <li
+    <ListRow
       v-for="character in ownedCharacters"
       :key="character.character_id"
-      class="pl-3 pr-4 py-3 flex items-center justify-between text-sm"
     >
-      <div class="min-w-0 flex-1 flex items-center">
+      <template #leading>
         <EveImage
           :object="character"
           :size="256"
           tailwind_class="h-5 w-5 rounded-full"
         />
-        <span class="ml-2 flex-1 truncate font-medium text-content">
-          {{ character.name }}
-        </span>
-      </div>
-      <div class="ml-4 shrink-0">
+      </template>
+      <p class="truncate font-medium text-content">
+        {{ character.name }}
+      </p>
+      <template #trailing>
         <Button
           v-if="hasApplied(character.character_id)"
-          :is-inertia-button="false"
           button-size="xs"
+          class="shrink-0"
           @click="remove(character.character_id)"
         >
           <UserMinusIcon
@@ -33,8 +32,8 @@
         </Button>
         <Button
           v-else
-          :is-inertia-button="false"
           button-size="xs"
+          class="shrink-0"
           @click="apply(character.character_id)"
         >
           <UserPlusIcon
@@ -43,8 +42,8 @@
           />
           Apply
         </Button>
-      </div>
-    </li>
+      </template>
+    </ListRow>
   </ul>
 </template>
 
@@ -53,6 +52,7 @@ import {computed} from "vue";
 import { router, usePage } from '@inertiajs/vue3'
 import EveImage from "@/Shared/EveImage.vue"
 import Button from "@/Shared/Layout/Button.vue"
+import ListRow from "@/Shared/Layout/ListRow.vue"
 import {UserPlusIcon, UserMinusIcon} from "@heroicons/vue/20/solid";
 import { apply as postApplication, pullCharacterApplication } from "@/actions/Seatplus/Web/Http/Controllers/Recruitment/ApplicationsController";
 

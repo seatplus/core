@@ -1,11 +1,11 @@
 <template>
   <div class="space-y-2">
-    <h3 class="text-lg leading-6 font-medium text-content">
+    <SectionHeading
+      :level="3"
+      description="Below you find all characters you have added to this seatplus instance"
+    >
       Characters
-    </h3>
-    <p class="max-w-4xl text-sm leading-5 text-content-muted">
-      Below you find all characters you have added to this seatplus instance
-    </p>
+    </SectionHeading>
     <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
       <li
         v-for="character in characters"
@@ -73,6 +73,7 @@
 <script setup>
 import { computed } from "vue";
 import { UserPlusIcon } from "@heroicons/vue/20/solid";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import LeftAligned from "@/Shared/Layout/DataDisplay/LeftAligned.vue";
 import EntityBlock from "@/Shared/Layout/Eve/EntityBlock.vue";
 import Time from "@/Shared/Time.vue";

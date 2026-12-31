@@ -20,6 +20,7 @@
               </p>
             </div>
             <div class="shrink-0">
+              <!-- hand-built: needs a white focus ring on the accent colour -->
               <Link
                 :href="stopUrl"
                 method="post"
