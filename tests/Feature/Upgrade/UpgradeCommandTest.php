@@ -85,12 +85,12 @@ it('queues the first import of the static data exactly once', function (?string 
     if ($installed !== null) {
         recordInstallation($installed);
     }
-    useImage('5.2.4');
+    useImage('5.3.0');
 
     $this->artisan('seatplus:upgrade', ['--force' => true])->assertExitCode(0);
     Queue::assertPushedTimes(SdeImportJob::class, 1);
 
-    useImage('5.2.5');
+    useImage('5.3.1');
     $this->artisan('seatplus:upgrade', ['--force' => true])->assertExitCode(0);
     Queue::assertNotPushed(SdeImportJob::class);
 })->with([
