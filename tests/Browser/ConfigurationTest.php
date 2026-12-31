@@ -1,9 +1,13 @@
 <?php
 
+use Illuminate\Bus\UniqueLock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Queue;
 use Seatplus\Auth\Jobs\RoleMemberSync;
 use Seatplus\Auth\Models\CharacterUser;
 use Seatplus\Auth\Models\User;
+use Seatplus\Eveapi\Jobs\Seatplus\SdeImportJob;
 use Seatplus\Eveapi\Jobs\Seatplus\UpdateCharacter;
 use Seatplus\Eveapi\Models\BatchStatistic;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
@@ -11,6 +15,9 @@ use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 use Seatplus\Eveapi\Models\Schedules;
 use Seatplus\Eveapi\Models\SsoScopes;
 use Seatplus\Eveapi\Models\Universe\Location;
+use Seatplus\Eveapi\Services\Sde\SdeClient;
+use Seatplus\Eveapi\Services\Sde\SdeImportState;
+use Seatplus\Eveapi\Services\Sde\SdeRelease;
 use Seatplus\Web\Models\ManualLocation;
 use Seatplus\Web\Services\QueueStatsService;
 
@@ -453,4 +460,84 @@ it('shows the user settings with one heading and a plain logout button', functio
 
     $page->click('Logout');
     waitUntil($page, "location.pathname === '/login'");
+});
+
+/** Ends the queued import the way the queue does. */
+function endStaticDataImport(): void
+{
+    Cache::lock(UniqueLock::getKey(new SdeImportJob))->forceRelease();
+}
+
+function staticDataRelease(string $version): SdeRelease
+{
+    return new SdeRelease('20261228T110000Z', '2026-12-28T11:00:00Z', ['types' => ['version' => $version, 'url' => 'https://example.com']]);
+}
+
+const STATIC_DATA_BUTTON = "document.querySelector('section[aria-labelledby=static-data-heading] button')";
+
+it('imports the static data from the settings', function (string $device) {
+    Queue::fake();
+    actingAsSuperuser();
+    $state = resolve(SdeImportState::class);
+    test()->mock(SdeClient::class)->shouldReceive('latestRelease')->andReturn(staticDataRelease('2'));
+    $isImporting = STATIC_DATA_BUTTON.'.disabled && '.STATIC_DATA_BUTTON.".textContent.trim() === 'Importing…'";
+    $isIdle = '! '.STATIC_DATA_BUTTON.'.disabled';
+
+    $page = deviceVisit($device, route('schedules.index', absolute: false));
+    $page->waitForText('Not imported yet');
+    $page->click('Import now');
+    waitUntil($page, $isImporting);
+    Queue::assertPushed(SdeImportJob::class, 1);
+
+    // A reload keeps the running import.
+    $page->navigate(route('schedules.index', absolute: false));
+    waitUntil($page, $isImporting);
+
+    $state->recordFailure('CCP is down');
+    endStaticDataImport();
+    $page->waitForText('CCP is down');
+    waitUntil($page, $isIdle);
+
+    // Another import ends while the page is open, and its time must not count as the end of the next one.
+    $state->recordImport(staticDataRelease('1'));
+    $page->click('Import now');
+    $page->waitForText('New static data available');
+    $page->assertDontSee('CCP is down');
+    waitUntil($page, $isImporting);
+    snap($page, "configuration-static-data-new-{$device}");
+
+    test()->travel(1)->minutes();
+    holdRequests($page, 'has_new_static_data');
+    $state->recordImport(staticDataRelease('2'));
+    endStaticDataImport();
+    waitUntil($page, 'window.heldRequests.size > 0');
+    $page->assertDontSee('New static data available');
+    releaseRequests($page);
+    $page->waitForText('Up to date');
+    waitUntil($page, $isIdle);
+
+    expect(sidewaysOverflow($page))->toBe([0, 0]);
+    $page->assertNoJavaScriptErrors();
+})->with(['desktop', 'iphone']);
+
+it('stops waiting for an import that a cleared cache removed', function () {
+    Queue::fake();
+    actingAsSuperuser();
+    SdeImportJob::dispatch();
+
+    $page = visit(route('schedules.index', absolute: false));
+    waitUntil($page, STATIC_DATA_BUTTON.'.disabled');
+    endStaticDataImport();
+    waitUntil($page, '! '.STATIC_DATA_BUTTON.'.disabled');
+    $page->assertSee('Not imported yet');
+});
+
+it('keeps the age of the static data when CCP is unreachable', function () {
+    actingAsSuperuser();
+    resolve(SdeImportState::class)->recordImport(new SdeRelease('20261228T110000Z', '2026-12-28T11:00:00Z', []));
+    test()->mock(SdeClient::class)->shouldReceive('latestRelease')->andThrow(new RuntimeException('unreachable'));
+
+    visit(route('schedules.index', absolute: false))
+        ->waitForText('Could not check for a new version')
+        ->assertSee('release of 28 Dec 2026');
 });

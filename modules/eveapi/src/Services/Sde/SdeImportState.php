@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Seatplus\Eveapi\Services\Sde;
 
+use Illuminate\Bus\UniqueLock;
+use Illuminate\Cache\Lock;
+use Illuminate\Support\Facades\Cache;
+use Seatplus\Eveapi\Jobs\Seatplus\SdeImportJob;
 use Seatplus\Eveapi\Models\Settings\GlobalSettings;
 
 class SdeImportState
@@ -27,6 +31,14 @@ class SdeImportState
     public function recordFailure(string $reason): void
     {
         setting([self::FAILURE, ['failed_at' => now()->toIso8601String(), 'reason' => $reason]]);
+    }
+
+    public function isImporting(): bool
+    {
+        // The job holds its unique lock while it waits, runs and between its attempts.
+        $lock = Cache::lock(UniqueLock::getKey(new SdeImportJob));
+
+        return $lock instanceof Lock && $lock->isLocked();
     }
 
     /** @return array{release: string, released_at: string, imported_at: string}|null */
