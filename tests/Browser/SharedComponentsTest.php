@@ -278,3 +278,62 @@ it('uses the width of a phone for a modal with a close button', function () {
     // The container has a padding of 16 px on each side.
     waitUntil($page, "document.querySelector('[role=dialog] .shadow-xl')?.getBoundingClientRect().width === document.documentElement.clientWidth - 32", 3000);
 });
+
+/** @return list<string> the texts that describe the element, in the order they are read out */
+function sharedDescriptions(mixed $page, string $element): array
+{
+    return $page->script("({$element}.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean).map((id) => document.getElementById(id)?.textContent.trim())");
+}
+
+it('connects a form field with its label, its help and its error', function () {
+    $recruiter = actingAsCharacter();
+    makeRecruiterOfCorporation($recruiter, 'can accept or deny applications');
+    openPostingWithStages($recruiter->corporation_id, [['label' => 'Open', 'role' => null]]);
+    $application = seedApplicantAtStage($recruiter->corporation_id, 'Jane Applicant');
+    cache()->flush();
+    $field = "document.getElementById('explanation')";
+    $help = 'Write a few sentences about the decision, so that recruiters can learn from it in the future.';
+
+    $page = visit("/recruitment/application/{$application->id}");
+    $page->waitForText('Jane Applicant');
+    $page->click('label:has-text("Reject application")');
+    waitUntil($page, "!! {$field}", 3000);
+    expect($page->script("[{$field}.required, {$field}.hasAttribute('aria-invalid')]"))->toBe([true, false])
+        ->and(sharedDescriptions($page, $field))->toBe([$help]);
+
+    $page->click('label:has-text("Explanation")');
+    $page->assertScript("document.activeElement === {$field}");
+
+    $page->click('Submit review');
+    waitUntil($page, "{$field}.getAttribute('aria-invalid') === 'true'");
+    expect(sharedDescriptions($page, $field))->toBe([$help, 'The explanation field is required when decision is rejected.']);
+});
+
+it('makes the fields on a phone large enough to prevent zooming', function () {
+    $character = actingAsCharacter();
+    makeRecruiterOfCorporation($character, 'can open or close corporations for recruitment');
+    openPostingWithStages($character->corporation_id, [['label' => 'Screening', 'role' => null], ['label' => 'Final', 'role' => null]]);
+    cache()->flush();
+
+    $page = deviceVisit('iphone', '/recruitment/manage');
+    $page->waitForText('Review stages');
+
+    expect($page->script("[...document.querySelectorAll('main input, main select')].map((field) => parseFloat(getComputedStyle(field).fontSize))"))->toBe([16, 16, 16, 16])
+        ->and($page->script("[...document.querySelectorAll('main button[aria-label^=\"Remove stage\"]')].every((button) => button.offsetWidth >= 24 && button.offsetHeight >= 24)"))->toBeTrue();
+});
+
+it('disables a form field while its value is saved', function () {
+    actingAsCharacter();
+    $select = "document.querySelector('main select')";
+
+    $page = visit(route('user.settings', absolute: false));
+    $page->waitForText('Main Character');
+    holdRequests($page, 'locale');
+    $page->script("{$select}.dataset.test = 'language'");
+    $page->select('@language', 'de');
+    waitUntil($page, 'window.heldRequests.size === 1');
+    $page->assertScript("{$select}.disabled");
+
+    releaseRequests($page);
+    waitUntil($page, "! {$select}.disabled && {$select}.value === 'de'", 3000);
+});

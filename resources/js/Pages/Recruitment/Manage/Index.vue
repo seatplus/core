@@ -12,13 +12,13 @@
       </template>
     </PageHeader>
 
-    <div
+    <Card
       v-if="showOpenForm"
-      class="space-y-6 rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:p-6"
+      class="space-y-6"
     >
-      <h2 class="text-lg leading-6 font-medium text-content">
+      <SectionHeading>
         Open a corporation for recruitment
-      </h2>
+      </SectionHeading>
 
       <div class="sm:grid sm:grid-cols-3 sm:gap-4 sm:items-start">
         <p
@@ -56,56 +56,40 @@
           Type
         </p>
         <div class="mt-2 sm:mt-0 sm:col-span-2 space-y-3">
-          <label class="flex items-start gap-3 text-sm text-content">
-            <input
-              v-model="openForm.type"
-              type="radio"
-              name="posting-type"
-              value="user"
-              class="mt-0.5 h-4 w-4 shrink-0 border-content-muted bg-surface-raised text-accent-solid checked:border-transparent checked:bg-accent-solid focus:ring-focus focus:ring-offset-surface-raised"
-            >
-            <span>Whole account (every character must meet the scope requirements)</span>
-          </label>
-          <label class="flex items-start gap-3 text-sm text-content">
-            <input
-              v-model="openForm.type"
-              type="radio"
-              name="posting-type"
-              value="character"
-              class="mt-0.5 h-4 w-4 shrink-0 border-content-muted bg-surface-raised text-accent-solid checked:border-transparent checked:bg-accent-solid focus:ring-focus focus:ring-offset-surface-raised"
-            >
-            <span>Single character</span>
-          </label>
+          <ChoiceField
+            v-model="openForm.type"
+            type="radio"
+            name="posting-type"
+            value="user"
+            label="Whole account (every character must meet the scope requirements)"
+          />
+          <ChoiceField
+            v-model="openForm.type"
+            type="radio"
+            name="posting-type"
+            value="character"
+            label="Single character"
+          />
         </div>
       </div>
 
       <div class="flex justify-end">
         <Button
           variant="primary"
-          :is-inertia-button="false"
           :disabled="openForm.processing || !openForm.corporation"
           @click="submitOpen"
         >
           Open posting
         </Button>
       </div>
-    </div>
+    </Card>
 
-    <div
+    <EmptyState
       v-if="postings.length === 0"
-      class="text-center py-12"
-    >
-      <ClipboardDocumentListIcon
-        class="mx-auto h-12 w-12 text-content-subtle"
-        aria-hidden="true"
-      />
-      <h2 class="mt-2 text-sm font-semibold text-content">
-        No postings yet
-      </h2>
-      <p class="mt-1 text-sm text-content-muted">
-        Open a corporation for recruitment to start receiving applications.
-      </p>
-    </div>
+      :icon="ClipboardDocumentListIcon"
+      title="No postings yet"
+      description="Open a corporation for recruitment to start receiving applications."
+    />
 
     <ManagePostingCard
       v-for="posting in postings"
@@ -123,6 +107,10 @@ import { useForm } from "@inertiajs/vue3";
 import { ClipboardDocumentListIcon } from "@heroicons/vue/24/outline";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
 import Button from "@/Shared/Layout/Button.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import ChoiceField from "@/Shared/Layout/Forms/ChoiceField.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import HeaderButton from "@/Shared/Layout/HeaderButton.vue";
 import EsiAutosuggest from "@/Shared/Components/EsiAutosuggest.vue";
 import ManagePostingCard from "./ManagePostingCard.vue";

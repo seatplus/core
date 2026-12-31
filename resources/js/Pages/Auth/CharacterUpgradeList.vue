@@ -1,42 +1,45 @@
 <template>
-  <ul class="divide-y divide-line overflow-hidden rounded-lg bg-surface-raised shadow-sm dark:ring-1 dark:ring-line">
-    <li
+  <Card
+    as="ul"
+    :padded="false"
+    class="divide-y divide-line"
+  >
+    <ListRow
       v-for="character in characters"
       :key="character.character_id"
+      external
+      :href="character.upgrade_url"
     >
-      <a
-        :href="character.upgrade_url"
-        class="flex items-center gap-4 px-4 py-4 transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus sm:px-6"
-      >
+      <template #leading>
         <EveImage
           class="shrink-0"
           :object="character"
           :size="256"
         />
-        <div class="min-w-0 flex-1">
-          <p class="truncate text-sm font-medium text-content">
-            {{ character.name }}
-          </p>
-          <p class="mt-1 flex items-center gap-1.5 text-sm text-content-muted">
-            <BriefcaseIcon
-              class="h-5 w-5 shrink-0 text-content-subtle"
-              aria-hidden="true"
-            />
-            <span class="truncate">{{ character.corporation }}</span>
-          </p>
-        </div>
+      </template>
+      <span class="block truncate font-medium text-content">{{ character.name }}</span>
+      <span class="mt-1 flex items-center gap-1.5">
+        <BriefcaseIcon
+          class="h-5 w-5 shrink-0 text-content-subtle"
+          aria-hidden="true"
+        />
+        <span class="truncate">{{ character.corporation }}</span>
+      </span>
+      <template #trailing>
         <ChevronRightIcon
           class="h-5 w-5 shrink-0 text-content-subtle"
           aria-hidden="true"
         />
-      </a>
-    </li>
-  </ul>
+      </template>
+    </ListRow>
+  </Card>
 </template>
 
 <script setup>
 import { BriefcaseIcon } from "@heroicons/vue/24/outline";
 import { ChevronRightIcon } from "@heroicons/vue/20/solid";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import ListRow from "@/Shared/Layout/ListRow.vue";
 import EveImage from "@/Shared/EveImage.vue";
 
 defineProps({

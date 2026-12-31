@@ -907,7 +907,7 @@ it('manage — a stage without a name shows the message below its field', functi
     $page->assertScript("document.getElementById(document.querySelector('[aria-label=\"Name of stage 2\"]').getAttribute('aria-describedby')).textContent.trim() === 'The stage name field is required.'");
     $page->assertNoSmoke();
     // On a phone the reviewer select follows below the name.
-    $page->assertScript("(([name, error]) => error.top - name.bottom >= 0 && error.top - name.bottom < 20)(['[aria-label=\"Name of stage 2\"]', '[id^=stage-error]'].map((selector) => document.querySelector(selector).getBoundingClientRect()))");
+    $page->assertScript("(([name, error]) => error.top - name.bottom >= 0 && error.top - name.bottom < 20)(['[aria-label=\"Name of stage 2\"]', '[id^=stage-][id$=-error]'].map((selector) => document.querySelector(selector).getBoundingClientRect()))");
     snap($page, "recruitment-manage-stage-error-{$device}");
 })->with(['desktop', 'iphone']);
 

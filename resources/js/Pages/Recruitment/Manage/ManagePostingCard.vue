@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-6 rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:p-6">
+  <Card class="space-y-6">
     <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
       <div class="flex min-w-0 items-center gap-3">
         <EveImage
@@ -8,9 +8,9 @@
           tailwind_class="h-10 w-10 rounded"
         />
         <div class="min-w-0">
-          <h2 class="text-base font-semibold text-content wrap-break-word">
+          <SectionHeading size="medium">
             [{{ posting.corporation.ticker }}] {{ posting.corporation.name }}
-          </h2>
+          </SectionHeading>
           <p
             v-if="posting.corporation.alliance"
             class="text-sm text-content-muted"
@@ -25,9 +25,12 @@
     </div>
 
     <div class="space-y-3">
-      <h3 class="text-xs font-medium text-content-muted uppercase tracking-wide">
+      <SectionHeading
+        :level="3"
+        size="small"
+      >
         Review stages
-      </h3>
+      </SectionHeading>
       <p class="max-w-4xl text-xs text-content-muted">
         Applications advance through these stages in order. The dropdown sets <span class="font-medium text-content-secondary">who reviews</span> each stage:
         <span class="font-medium text-content-secondary">Any recruiter</span> lets anyone allowed to accept or deny applications for this corporation review it,
@@ -37,24 +40,23 @@
       <div
         v-for="(stage, index) in form.stages"
         :key="index"
-        class="grid grid-cols-[1.25rem_minmax(0,1fr)_1.5rem] items-center gap-2 sm:grid-cols-[1.25rem_minmax(0,1fr)_16rem_1.5rem]"
+        class="grid grid-cols-[1.25rem_minmax(0,1fr)_1.75rem] items-start gap-2 sm:grid-cols-[1.25rem_minmax(0,1fr)_16rem_1.75rem]"
       >
-        <span class="text-right text-sm text-content-muted tabular-nums">{{ index + 1 }}.</span>
-        <input
+        <span class="pt-2 text-right text-sm text-content-muted tabular-nums">{{ index + 1 }}.</span>
+        <TextField
+          :id="`stage-${posting.corporation_id}-${index}`"
           v-model="stage.label"
-          type="text"
+          :label="`Name of stage ${index + 1}`"
+          hide-label
           placeholder="Stage name (e.g. Interview)"
-          :aria-label="`Name of stage ${index + 1}`"
-          :aria-invalid="Boolean(stageError(index))"
-          :aria-describedby="stageError(index) ? `stage-error-${posting.corporation_id}-${index}` : undefined"
-          class="w-full rounded-md text-sm shadow-xs"
-          :class="stageError(index) ? 'border-danger-line focus:border-danger-solid focus:ring-danger-solid' : 'border-line-strong focus:border-focus focus:ring-focus'"
-        >
-        <select
+          :error="stageError(index)"
+        />
+        <SelectField
           v-model="stage.role_id"
-          :aria-label="`Reviewer of stage ${index + 1}`"
+          :label="`Reviewer of stage ${index + 1}`"
+          hide-label
           title="Who can review this stage"
-          class="col-start-2 row-start-3 w-full rounded-md border-line-strong text-sm shadow-xs focus:border-focus focus:ring-focus sm:col-start-auto sm:row-start-auto"
+          class="col-start-2 row-start-2 sm:col-start-auto sm:row-start-auto"
         >
           <option :value="null">
             Any recruiter (no group)
@@ -66,26 +68,15 @@
           >
             {{ group.name }}
           </option>
-        </select>
-        <button
+        </SelectField>
+        <IconButton
           v-if="form.stages.length > 1"
-          type="button"
-          class="col-start-3 row-start-1 cursor-pointer justify-self-center rounded-sm text-content-subtle hover:text-danger-icon focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:col-start-auto sm:row-start-auto"
-          :aria-label="`Remove stage ${index + 1}`"
+          :icon="XMarkIcon"
+          :label="`Remove stage ${index + 1}`"
+          variant="danger"
+          class="col-start-3 row-start-1 mt-1 sm:col-start-auto sm:row-start-auto"
           @click="removeStage(index)"
-        >
-          <XMarkIcon
-            class="h-5 w-5"
-            aria-hidden="true"
-          />
-        </button>
-        <p
-          v-if="stageError(index)"
-          :id="`stage-error-${posting.corporation_id}-${index}`"
-          class="col-start-2 row-start-2 text-sm text-danger-content"
-        >
-          {{ stageError(index) }}
-        </p>
+        />
       </div>
 
       <p
@@ -102,19 +93,17 @@
         {{ firstError(form.errors.stages) }}
       </div>
 
-      <button
-        type="button"
-        class="cursor-pointer rounded-sm text-sm font-medium text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      <Button
+        variant="link"
         @click="addStage"
       >
         + Add stage
-      </button>
+      </Button>
     </div>
 
     <div class="space-y-4 border-t border-line pt-4">
-      <button
-        type="button"
-        class="inline-flex items-center gap-2 cursor-pointer rounded-sm text-sm font-medium text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      <Button
+        variant="link"
         :aria-expanded="watchlistOpen"
         @click="watchlistOpen = !watchlistOpen"
       >
@@ -126,7 +115,7 @@
         >
           {{ watchlistCount }} set
         </Badge>
-      </button>
+      </Button>
 
       <div
         v-if="watchlistOpen"
@@ -178,9 +167,8 @@
     </div>
 
     <div class="space-y-4 border-t border-line pt-4">
-      <button
-        type="button"
-        class="inline-flex items-center gap-2 cursor-pointer rounded-sm text-sm font-medium text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      <Button
+        variant="link"
         :aria-expanded="scopesOpen"
         @click="scopesOpen = !scopesOpen"
       >
@@ -192,7 +180,7 @@
         >
           {{ form.selected_scopes.length }} required
         </Badge>
-      </button>
+      </Button>
 
       <div
         v-if="scopesOpen"
@@ -228,17 +216,15 @@
     </div>
 
     <div class="flex items-center justify-between gap-4 border-t border-line pt-4">
-      <button
-        type="button"
+      <Button
+        variant="danger-link"
         :disabled="closeForm.processing"
-        class="cursor-pointer rounded-sm text-sm font-medium text-danger-content enabled:hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50"
         @click="close"
       >
         Close posting
-      </button>
+      </Button>
       <Button
         variant="primary"
-        :is-inertia-button="false"
         :disabled="form.processing"
         @click="save"
       >
@@ -260,7 +246,6 @@
         <template #buttons>
           <Button
             variant="danger"
-            :is-inertia-button="false"
             class="w-full sm:w-auto"
             @click="submit"
           >
@@ -269,7 +254,7 @@
         </template>
       </ModalWithFooter>
     </teleport>
-  </div>
+  </Card>
 </template>
 
 <script setup>
@@ -281,6 +266,11 @@ import EsiMultiselect from "@/Shared/Components/EsiMultiselect.vue";
 import Autosuggest from "@/Shared/Components/Autosuggest.vue";
 import Badge from "@/Shared/Layout/Badge.vue";
 import Button from "@/Shared/Layout/Button.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import IconButton from "@/Shared/Layout/IconButton.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
+import SelectField from "@/Shared/Layout/Forms/SelectField.vue";
+import TextField from "@/Shared/Layout/Forms/TextField.vue";
 import DismissibleButton from "@/Shared/Layout/Buttons/DismissibleButton.vue";
 import CharacterScopes from "@/Pages/Configuration/Scopes/CharacterScopes.vue";
 import CorporationScopes from "@/Pages/Configuration/Scopes/CorporationScopes.vue";

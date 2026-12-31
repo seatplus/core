@@ -3,26 +3,16 @@
     <AppHead app-title="Users" />
     <ul class="divide-y divide-line">
       <li class="px-4 py-4 sm:px-6">
-        <label
-          for="search_field"
-          class="sr-only"
-        >Search</label>
-        <div class="relative">
-          <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-            <MagnifyingGlassIcon
-              class="h-5 w-5 text-content-subtle"
-              aria-hidden="true"
-            />
-          </div>
-          <input
-            id="search_field"
-            v-model="search"
-            class="block w-full rounded-md border-line-strong pl-10 placeholder:text-content-muted focus:border-focus focus:ring-focus sm:text-sm"
-            placeholder="Search"
-            type="search"
-            name="search"
-          >
-        </div>
+        <TextField
+          id="search_field"
+          v-model="search"
+          type="search"
+          name="search"
+          label="Search"
+          hide-label
+          placeholder="Search"
+          :icon="MagnifyingGlassIcon"
+        />
       </li>
 
       <UserListElement
@@ -50,6 +40,7 @@ import { router } from '@inertiajs/vue3'
 import { MagnifyingGlassIcon } from "@heroicons/vue/20/solid";
 import Pagination from "@/Shared/Pagination.vue"
 import Settings from "./Settings.vue"
+import TextField from "@/Shared/Layout/Forms/TextField.vue";
 import UserListElement from "./UserListElement.vue";
 import AppHead from "@/Shared/AppHead.vue";
 

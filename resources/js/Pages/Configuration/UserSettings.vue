@@ -2,7 +2,7 @@
   <div class="space-y-6">
     <PageHeader :page-title="pageTitle" />
 
-    <div class="overflow-hidden rounded-lg bg-surface-raised shadow-sm dark:ring-1 dark:ring-line">
+    <Card :padded="false">
       <div class="px-4 py-5 sm:p-0">
         <dl class="sm:divide-y sm:divide-line">
           <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
@@ -38,10 +38,11 @@
               Language
             </dt>
             <dd class="mt-1 text-sm text-content sm:mt-0 sm:col-span-2">
-              <select
+              <SelectField
                 v-model="localeForm.locale"
-                aria-label="Language"
-                class="block w-full max-w-xs rounded-md border-line-strong shadow-xs focus:border-focus focus:ring-focus sm:text-sm disabled:opacity-50"
+                label="Language"
+                hide-label
+                class="max-w-xs"
                 :disabled="localeForm.processing"
                 @change="updateLocale"
               >
@@ -52,7 +53,7 @@
                 >
                   {{ localeName(code) }}
                 </option>
-              </select>
+              </SelectField>
             </dd>
           </div>
           <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
@@ -68,7 +69,7 @@
           </div>
         </dl>
       </div>
-    </div>
+    </Card>
 
     <Button
       :href="logoutUrl"
@@ -83,6 +84,8 @@
 import {computed, ref, watch} from "vue";
 import { useForm, usePage } from "@inertiajs/vue3";
 import Button from "@/Shared/Layout/Button.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import SelectField from "@/Shared/Layout/Forms/SelectField.vue";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
 import SelectComponent from "@/Shared/Components/SelectComponent.vue";
 import ThemeSwitcher from "@/Shared/Components/ThemeSwitcher.vue";

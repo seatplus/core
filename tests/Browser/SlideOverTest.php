@@ -61,7 +61,7 @@ it('dispatches an update and follows its batch until it is finished', function (
     $page = visit('/character/wallets');
     $page->click('Update');
     $page->waitForText('job can be dispatched');
-    $page->script("document.querySelector('#destination li').click()");
+    $page->script("document.querySelector('#destination li button').click()");
     $page->assertPresent('#destination .animate-spin');
 
     DB::table('job_batches')->update(['pending_jobs' => 0, 'finished_at' => now()->timestamp]);
@@ -193,7 +193,7 @@ it('picks a character in the entity slide-over and filters the page by the selec
     // Tick the owned character, then close the panel — closing unmounts EntitySelection, whose
     // beforeUnmount navigates with the selection. Both actions scoped to #destination so the
     // page's own character cards can't be hit by accident.
-    $page->script('(() => { const el = [...document.querySelectorAll("#destination li")].find((li) => li.innerText.includes('.json_encode($owned->name).')); if (el) { el.click(); } })()');
+    $page->script('(() => { const el = [...document.querySelectorAll("#destination li")].find((li) => li.innerText.includes('.json_encode($owned->name).')); if (el) { el.querySelector("button").click(); } })()');
     $page->script('document.querySelector(\'#destination button[aria-label="Close panel"]\')?.click()');
 
     // The page reloads filtered to the picked character: its id is in the query string, the
