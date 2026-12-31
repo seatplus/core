@@ -3,11 +3,11 @@
     <ComboboxField
       id="wallet-ref-type-filter"
       v-model:query="query"
-      label="Filter journal entries"
+      :label="trans('Filter journal entries')"
       name="wallet-ref-type-filter"
-      placeholder="Search entry types…"
-      button-label="Show entry types"
-      empty-text="No matching entry types"
+      :placeholder="trans('Search entry types…')"
+      :button-label="trans('Show entry types')"
+      :empty-text="trans('No matching entry types')"
       :options="options"
       :disabled="disabled"
       @update:model-value="add"
@@ -21,7 +21,7 @@
         v-for="name in modelValue"
         :id="name"
         :key="name"
-        :name="label(name)"
+        :name="typeName(name)"
         @remove="remove"
       />
     </div>
@@ -32,7 +32,14 @@
 import { computed, ref } from "vue";
 import Card from "@/Shared/Layout/Cards/Card.vue";
 import ComboboxField from "@/Shared/Layout/Forms/ComboboxField.vue";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
+import { useWalletJournalTypes } from "@/composables/useWalletJournalTypes";
 import DismissibleButton from "@/Shared/Layout/Buttons/DismissibleButton.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { typeName } = useWalletJournalTypes()
+const { numberLocale } = useLocaleFormat()
+const { trans } = useTranslations()
 
 const props = defineProps({
     // Selected ref_type strings (v-model).
@@ -56,15 +63,16 @@ const emit = defineEmits(['update:modelValue']);
 
 const query = ref('')
 
-const label = (refType) => refType.replaceAll('_', ' ')
+const normalize = (text) => text.toLowerCase().replaceAll('_', ' ')
 
 const options = computed(() => {
-    const needle = label(query.value.trim().toLowerCase())
+    const needle = normalize(query.value.trim())
 
     return props.refTypes
         .filter((type) => ! props.modelValue.includes(type))
-        .filter((type) => label(type.toLowerCase()).includes(needle))
-        .map((type) => ({ id: type, name: label(type) }))
+        .map((type) => ({ id: type, name: typeName(type) }))
+        .filter(({ id, name }) => [id, name].some((text) => normalize(text).includes(needle)))
+        .sort((a, b) => a.name.localeCompare(b.name, numberLocale()))
 })
 
 function add(option) {
