@@ -18,10 +18,7 @@ import { router } from "@inertiajs/vue3";
 import { clear } from "@/actions/Seatplus/Web/Http/Controllers/Configuration/CommandsController";
 
 function clearCache() {
-    router.post(clear.url()).
-    catch(function (error) {
-        console.log(error)
-    })
+    router.post(clear.url(), {}, { preserveScroll: true });
 }
 </script>
 

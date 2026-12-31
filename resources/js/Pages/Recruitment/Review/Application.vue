@@ -15,7 +15,7 @@
 
 
     <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      <li class="col-span-2">
+      <li class="sm:col-span-2">
         <TabComponent
           :recruit="recruit"
           :watchlist="watchlist"

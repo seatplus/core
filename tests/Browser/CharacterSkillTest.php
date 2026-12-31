@@ -80,3 +80,41 @@ it('shows an empty skill queue state when nothing is training', function (string
 
     snap($page, "character-skills-empty-queue-{$device}");
 })->with(['desktop', 'iphone']);
+
+it('stacks the skill queue and the skills in one column on a phone', function () {
+    seedCharacterSkills(actingAsCharacter());
+
+    $page = deviceVisit('iphone', '/character/skills');
+    $page->waitForText('Spaceship Command');
+
+    snap($page, 'character-skills-columns-iphone');
+    expect(gridColumnCount($page, "[...document.querySelectorAll('h3')].find((heading) => heading.textContent.trim() === 'Skill Queue')"))->toBe(1);
+});
+
+it('stacks the loading skeleton of the skills in one column on a phone', function () {
+    seedCharacterSkills(actingAsCharacter());
+
+    $page = deviceVisit('iphone', '/character/wallets');
+    $page->waitForText('Journal');
+    $page->waitForEvent('networkidle');
+
+    // The skeleton only stays visible while the deferred props are held back.
+    $page->script(<<<'JS'
+        (() => {
+            const { setRequestHeader, send } = XMLHttpRequest.prototype;
+            XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
+                this.isPartialReload ||= name.toLowerCase() === 'x-inertia-partial-data';
+                return setRequestHeader.call(this, name, value);
+            };
+            XMLHttpRequest.prototype.send = function (body) {
+                if (! this.isPartialReload) send.call(this, body);
+            };
+            document.querySelector('a[href$="/character/skills"]').click();
+        })()
+        JS);
+    $page->waitForText('Character Skills');
+
+    $page->assertDontSee('Skill Queue');
+    $page->screenshot(true, 'character-skills-skeleton-columns-iphone');
+    expect(gridColumnCount($page, "document.querySelector('.grid .animate-pulse')"))->toBe(1);
+});

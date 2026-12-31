@@ -35,7 +35,7 @@
                   />
                 </div>
               </div>
-              <div class="col-span-2 space-y-4">
+              <div class="sm:col-span-2 space-y-4">
                 <div
                   v-for="n in 2"
                   :key="n"

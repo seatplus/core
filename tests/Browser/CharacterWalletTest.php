@@ -161,3 +161,27 @@ it('offers to load a failed list again without losing the others', function () {
     $page->assertCount("#transaction-body-{$character->character_id} > li", 1);
     $page->assertDontSee('This could not be loaded.');
 });
+
+it('stacks the wallet cards in one column on a phone', function () {
+    $character = actingAsCharacter();
+
+    $page = deviceVisit('iphone', '/character/wallets');
+    $page->waitForText('Journal');
+    $journal = "document.getElementById('journal-body-{$character->character_id}')";
+    waitUntil($page, "{$journal} !== null");
+
+    snap($page, 'character-wallet-columns-iphone');
+    expect(gridColumnCount($page, $journal))->toBe(1);
+});
+
+it('requests the missing scopes and returns to the page when the user fixes them', function () {
+    $character = actingAsCharacter();
+
+    $page = visit('/character/wallets')->assertSee('Character Wallets');
+
+    $link = $page->script("[...document.querySelectorAll('a')].find((a) => a.innerText.trim() === 'Fix').getAttribute('href')");
+    parse_str((string) parse_url($link, PHP_URL_QUERY), $query);
+
+    expect(parse_url($link, PHP_URL_PATH))->toBe("/auth/eve/sso/{$character->character_id}/step_up")
+        ->and($query)->toBe(['add_scopes' => 'esi-wallet.read_character_wallet.v1', 'redirect' => '/character/wallets']);
+});
