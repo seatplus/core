@@ -42,6 +42,12 @@ it('remembers a failed import until the next one succeeds', function () {
     expect($state->lastFailure())->toBeNull();
 });
 
+it('shortens the reason of a failed import', function () {
+    (new SdeImportJob)->failed(new RuntimeException(str_repeat('a', 10_000)));
+
+    expect((new SdeImportState)->lastFailure()['reason'])->toHaveLength(503);
+});
+
 it('retries a failed import before the next scheduled one', function () {
     $job = new SdeImportJob;
 

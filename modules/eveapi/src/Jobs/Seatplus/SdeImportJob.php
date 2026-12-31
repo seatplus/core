@@ -8,6 +8,7 @@ use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Str;
 use Seatplus\Eveapi\Services\Sde\SdeImportState;
 use Throwable;
 
@@ -32,6 +33,6 @@ class SdeImportJob implements ShouldBeUnique, ShouldQueue
 
     public function failed(Throwable $exception): void
     {
-        resolve(SdeImportState::class)->recordFailure($exception->getMessage());
+        resolve(SdeImportState::class)->recordFailure(Str::limit($exception->getMessage(), 500));
     }
 }
