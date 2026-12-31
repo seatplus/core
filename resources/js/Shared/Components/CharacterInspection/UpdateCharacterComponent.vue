@@ -60,8 +60,14 @@ const props = defineProps({
     character: {
         type: Object,
         required: true
+    },
+    applicationId: {
+        type: [String, Number],
+        required: true
     }
 });
+
+const urlParameters = { application_id: props.applicationId, character_id: props.character.character_id };
 
 const http = useHttp({});
 const finishedAt = ref(props.character.batch_update?.finished_at ?? null);
@@ -82,7 +88,7 @@ function stopUpdating() {
 }
 
 async function poll() {
-    const batchUpdate = await http.get(getBatchUpdate.url(props.character.character_id));
+    const batchUpdate = await http.get(getBatchUpdate.url(urlParameters));
 
     // Until the job starts there is no row, or it still holds the end of the previous update.
     if (batchUpdate?.finished_at && batchUpdate.finished_at !== finishedAt.value) {
@@ -96,7 +102,7 @@ async function updateCharacter() {
     startUpdating();
 
     try {
-        await http.post(dispatchBatchUpdate.url(props.character.character_id));
+        await http.post(dispatchBatchUpdate.url(urlParameters));
     } catch (error) {
         stopUpdating();
         hasFailed.value = true;

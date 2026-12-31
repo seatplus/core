@@ -26,7 +26,7 @@
           {{ trans(openScopeWarning ? 'Hide details' : 'Show details') }}
         </button>
         <Button
-          v-if="affectedCharacters.length === 1"
+          v-if="affectedCharacters.length === 1 && !$page.props.user.data.impersonating"
           external
           :href="stepUpUrl(affectedCharacters[0])"
           :aria-label="trans('Fix permissions of :name', { name: affectedCharacters[0].name })"
@@ -69,7 +69,7 @@
           </ul>
         </div>
         <Button
-          v-if="affectedCharacters.length > 1"
+          v-if="affectedCharacters.length > 1 && !$page.props.user.data.impersonating"
           external
           :href="stepUpUrl(character)"
           :aria-label="trans('Fix permissions of :name', { name: character.name })"

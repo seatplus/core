@@ -27,24 +27,18 @@
 namespace Seatplus\Web\Http\Controllers\Shared;
 
 use Seatplus\Web\Http\Controllers\Controller;
-use Seatplus\Web\Http\Middleware\SetLocale;
+use Seatplus\Web\Services\ImpersonateService;
 
 class StopImpersonateController extends Controller
 {
-    public function __invoke()
+    public function __invoke(ImpersonateService $impersonateService)
     {
         // If there is no user set in the session, abort!
         abort_unless(session()->has('impersonation_origin'), 404);
 
-        // Login
-        auth()->login(session('impersonation_origin'));
-        // The next page and its message speak the language of the original user.
-        resolve(SetLocale::class)->apply(request());
-
         $route = session('route');
 
-        // Clear the session value
-        session()->forget(['impersonation_origin', 'route']);
+        $impersonateService->stop();
 
         return redirect()->to($route)->with('success', __('Impersonation stopped'));
     }

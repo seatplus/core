@@ -8,7 +8,7 @@
       v-for="character in characters"
       :key="character.character_id"
       external
-      :href="character.upgrade_url"
+      :href="$page.props.user.data.impersonating ? undefined : character.upgrade_url"
     >
       <template #leading>
         <EveImage
@@ -27,6 +27,7 @@
       </span>
       <template #trailing>
         <ChevronRightIcon
+          v-if="!$page.props.user.data.impersonating"
           class="h-5 w-5 shrink-0 text-content-subtle"
           aria-hidden="true"
         />

@@ -66,7 +66,10 @@ class EveMailService
     {
         $body = mb_convert_encoding($message, 'HTML-ENTITIES', 'UTF-8');
 
-        return strip_tags($body, '<br>');
+        // An allowed tag would keep its attributes, and these can run scripts or hide further tags.
+        return collect(preg_split('~<br\b[^>]*>~i', $body))
+            ->map(fn (string $line) => str_replace(['<', '>'], ['&lt;', '&gt;'], strip_tags($line)))
+            ->implode('<br>');
     }
 
     private function handleFirstMail(string $mail): array

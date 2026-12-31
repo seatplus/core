@@ -4,7 +4,7 @@
       {{ trans('User Application') }}
       <template #primary>
         <HeaderButton
-          v-if="canImpersonate"
+          v-if="can_impersonate"
           :secondary="true"
           @click="impersonate"
         >
@@ -41,6 +41,7 @@
             v-for="character in recruit.characters"
             :key="character.character_id"
             :character="character"
+            :application-id="application.id"
           />
         </dl>
 
@@ -130,6 +131,11 @@ const props = defineProps({
         required: true,
         type: Object
     },
+    // eslint-disable-next-line vue/prop-name-casing -- controller-provided Inertia prop; mirrors the PHP payload key
+    can_impersonate: {
+        required: true,
+        type: Boolean
+    },
     watchlist: {
         required: true,
         type: Object
@@ -150,8 +156,6 @@ const form = useForm({
 })
 
 const characters = computed(() => _.map(props.recruit.characters, (character) => character.name).join(', '))
-
-const canImpersonate = computed(() => props.recruit.id && props.application.status === 'open')
 
 provide("inspectionUrls", {
     item: (item_id) => item.url({ application_id: props.application.id, item_id }),

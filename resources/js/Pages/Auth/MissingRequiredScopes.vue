@@ -8,6 +8,12 @@
       <p class="mt-2 text-sm leading-5 text-content-secondary">
         {{ trans('web::missing_required_scopes.description') }}
       </p>
+      <p
+        v-if="$page.props.user.data.impersonating"
+        class="mt-2 text-sm leading-5 font-medium text-content"
+      >
+        {{ trans('web::missing_required_scopes.impersonating') }}
+      </p>
     </div>
 
     <CharacterUpgradeList

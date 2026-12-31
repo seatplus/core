@@ -2,6 +2,7 @@
 
 use App\Upgrade\ReleaseVersion;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\Queue;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\ConsoleOutput;
 
@@ -10,6 +11,7 @@ require __DIR__.'/../../../../vendor/autoload.php';
 
 $app = require __DIR__.'/../../../../bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
+Queue::fake();
 $app->instance(ReleaseVersion::class, ReleaseVersion::parse($argv[1]));
 $app->make('migrator')->path(__DIR__."/{$argv[2]}");
 
