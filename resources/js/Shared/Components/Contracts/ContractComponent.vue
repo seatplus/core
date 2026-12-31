@@ -90,7 +90,7 @@ const headerTitles = computed(() => [
 ])
 
 // The names of the parties need more width than the wrapping texts of the contract.
-const gridClass = '@3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1.15fr)_14rem_4.5rem]'
+const gridClass = '@3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1.35fr)_14rem_3.5rem]'
 
 const scrollBodyId = computed(() => `contracts-body-${props.id}`)
 

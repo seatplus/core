@@ -58,5 +58,5 @@ defineProps({
 });
 
 // The block cuts the corporation after one line, which is too short for the alliance.
-const blockClass = '*:first:mr-3 @max-[11rem]:*:first:hidden [&_p]:line-clamp-2 [&_p]:whitespace-normal'
+const blockClass = '*:first:mr-3 @max-[12.5rem]:*:first:hidden [&_p]:line-clamp-2 [&_p]:whitespace-normal'
 </script>
