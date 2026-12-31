@@ -206,7 +206,7 @@ test('the error page has the JSON texts', function () {
 });
 
 test('the impersonation messages speak the language of the page they appear on', function (string $origin, string $target, string $started, string $stopped) {
-    assignPermissionToTestUser(['superuser']);
+    assignPermission($this->test_user, 'superuser');
     $this->test_user->update(['locale' => $origin]);
     $user = Event::fakeFor(fn () => User::factory()->create(['locale' => $target]));
     $name = $user->mainCharacter->name;
@@ -223,7 +223,7 @@ test('the impersonation messages speak the language of the page they appear on',
 ]);
 
 test('the message for an impersonated applicant speaks the language of the applicant', function () {
-    assignPermissionToTestUser(['superuser']);
+    assignPermission($this->test_user, 'superuser');
     $this->test_user->update(['locale' => 'de']);
     $applicant = Event::fakeFor(fn () => User::factory()->create(['locale' => 'en']));
     $application = $applicant->application()->create(['corporation_id' => $this->test_character->corporation_id]);
@@ -234,7 +234,7 @@ test('the message for an impersonated applicant speaks the language of the appli
 });
 
 test('the end of an impersonation after the decision is explained in the language of the recruiter', function (string $recruiterLocale, string $applicantLocale, string $message) {
-    assignPermissionToTestUser(['superuser']);
+    assignPermission($this->test_user, 'superuser');
     $this->test_user->update(['locale' => $recruiterLocale]);
     $applicant = Event::fakeFor(fn () => User::factory()->create(['locale' => $applicantLocale]));
     $application = $applicant->application()->create(['corporation_id' => $this->test_character->corporation_id]);
@@ -252,7 +252,7 @@ test('the end of an impersonation after the decision is explained in the languag
 ]);
 
 test('a refused EVE login during an impersonation is explained in German', function () {
-    assignPermissionToTestUser(['superuser']);
+    assignPermission($this->test_user, 'superuser');
     $user = Event::fakeFor(fn () => User::factory()->create(['locale' => 'de']));
 
     $this->actingAs($this->test_user)->post(route('impersonate.start', $user->id));
@@ -382,7 +382,7 @@ test('a known location is refused in German', function () {
 });
 
 test('a missing or outdated suggestion for a location is refused in German', function (array $data, string $message) {
-    assignPermissionToTestUser(['superuser']);
+    assignPermission($this->test_user, 'superuser');
     $this->test_user->update(['locale' => 'de']);
 
     $this->actingAs($this->test_user)
