@@ -268,7 +268,7 @@ function brokenWords(mixed $page, string $elements): array
         JS);
 }
 
-it('never breaks an amount, a date or a type of the wallet lists', function (int $width, string $locale, string $amount) {
+it('never breaks an amount, a date or a type of the wallet lists', function (int $width, string $locale, float $value, string $amount) {
     $character = actingAsCharacter();
     auth()->user()->update(['locale' => $locale]);
 
@@ -278,15 +278,15 @@ it('never breaks an amount, a date or a type of the wallet lists', function (int
             'wallet_journable_type' => CharacterInfo::class,
             'date' => now()->subSeconds($index),
             'ref_type' => $refType,
-            'amount' => -1_000_000_000_000.25,
-            'balance' => 1_000_000_000_000.25,
+            'amount' => -$value,
+            'balance' => $value,
         ]);
     }
     WalletTransaction::factory()->create([
         'wallet_transactionable_id' => $character->character_id,
         'wallet_transactionable_type' => CharacterInfo::class,
         'date' => now(),
-        'unit_price' => 1_000_000_000_000.25,
+        'unit_price' => $value,
         'quantity' => 1,
         'type_id' => Type::factory()->create(['name' => 'Caldari Navy Antimatter Charge M']),
     ]);
@@ -299,10 +299,11 @@ it('never breaks an amount, a date or a type of the wallet lists', function (int
 
     expect(brokenWords($page, $cells))->toBe([])
         ->and($page->script("{$columns}.every(([header, row]) => header.display === 'none' || header.gridTemplateColumns === row.gridTemplateColumns)"))->toBeTrue();
-    snap($page, "wallet-lists-{$locale}-{$width}");
+    snap($page, "wallet-lists-{$locale}-{$width}-".strlen($amount));
 })->with([360, 375, 768, 1024, 1280, 1366, 1440, 1728])->with([
-    'English' => ['en', '1,000,000,000,000.'],
-    'German' => ['de', '1.000.000.000.000,'],
+    'English' => ['en', 1_000_000_000_000.25, '1,000,000,000,000.'],
+    'German' => ['de', 1_000_000_000_000.25, '1.000.000.000.000,'],
+    'ordinary amount' => ['en', 1_284_650_300.0, '1,284,650,300'],
 ]);
 
 /** Opens the wallets of $character with 15 of 16 donations and the only bounty on a later page. */
