@@ -1,10 +1,12 @@
 <?php
 
+use Illuminate\Bus\UniqueLock;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Seatplus\Eveapi\Jobs\Seatplus\SdeImportJob;
 use Seatplus\Eveapi\Services\Sde\SdeImportState;
 use Seatplus\Eveapi\Services\Sde\SdeRelease;
@@ -63,4 +65,16 @@ it('has extended timeout', function () {
     $job = new SdeImportJob;
 
     expect($job->timeout)->toBe(600);
+});
+
+it('counts as importing from the dispatch until the job has ended', function () {
+    Queue::fake();
+    $state = resolve(SdeImportState::class);
+    expect($state->isImporting())->toBeFalse();
+
+    SdeImportJob::dispatch();
+    expect($state->isImporting())->toBeTrue();
+
+    new UniqueLock(cache()->store())->release(Queue::pushed(SdeImportJob::class)->sole());
+    expect($state->isImporting())->toBeFalse();
 });

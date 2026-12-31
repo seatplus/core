@@ -1,6 +1,10 @@
 <template>
   <Settings>
     <AppHead :app-title="trans('Schedules Settings')" />
+    <StaticData
+      :static-data="static_data"
+      :has-new-static-data="has_new_static_data"
+    />
     <ul class="divide-y divide-line">
       <WideListElement
         v-for="schedule of schedules"
@@ -55,6 +59,7 @@ import Settings from "@/Pages/Configuration/Settings.vue"
 import WideListElement from "@/Shared/WideListElement.vue"
 import AppHead from "@/Shared/AppHead.vue";
 import { useIntervalLabel } from "@/composables/useIntervalLabel";
+import StaticData from "./StaticData.vue";
 import { readableJobName } from "@/Functions/readableJobName";
 import ScheduleDetail from "@/actions/Seatplus/Web/Http/Controllers/Configuration/Schedules/ScheduleDetail";
 import SchedulesCreate from "@/actions/Seatplus/Web/Http/Controllers/Configuration/Schedules/SchedulesCreate";
@@ -68,6 +73,14 @@ const props = defineProps({
     expressions: {
         type: Object,
         required: true
+    },
+    static_data: {
+        type: Object,
+        required: true
+    },
+    has_new_static_data: {
+        type: Boolean,
+        default: undefined
     }
 });
 
