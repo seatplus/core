@@ -98,6 +98,20 @@ it('opens a container’s contents in a modal on click', function (string $devic
     snap($page, "character-assets-contents-modal-{$device}");
 })->with(['desktop', 'iphone']);
 
+it('opens the contents modal close to the bottom edge of a phone', function () {
+    $character = actingAsCharacter();
+    ['capital' => $capital, 'freighter' => $freighter] = makeNestedAssetChain($character);
+
+    $page = deviceVisit('iphone', '/character/assets');
+    $page->waitForText('Character Assets');
+    assetTextVisible($page, $capital->name);
+
+    $page->click("a[href*='/item/{$capital->item_id}']");
+    $page->waitForText($freighter->name);
+
+    $page->assertScript("Math.round(window.innerHeight - document.querySelector('[role=dialog] h3').parentElement.getBoundingClientRect().bottom)", 16);
+});
+
 it('surfaces asset safety as its own location', function (string $device) {
     $character = actingAsCharacter();
 
