@@ -101,13 +101,16 @@
       </Button>
     </div>
 
-    <div class="space-y-4 border-t border-line pt-4">
-      <Button
+    <Disclosure
+      v-slot="{ open }"
+      as="div"
+      class="space-y-4 border-t border-line pt-4"
+    >
+      <DisclosureButton
+        :as="Button"
         variant="link"
-        :aria-expanded="watchlistOpen"
-        @click="watchlistOpen = !watchlistOpen"
       >
-        {{ watchlistOpen ? 'Hide' : 'Manage' }} watchlist
+        {{ open ? 'Hide' : 'Manage' }} watchlist
         <Badge
           v-if="watchlistCount > 0"
           variant="accent"
@@ -115,12 +118,9 @@
         >
           {{ watchlistCount }} set
         </Badge>
-      </Button>
+      </DisclosureButton>
 
-      <div
-        v-if="watchlistOpen"
-        class="space-y-4"
-      >
+      <DisclosurePanel class="space-y-4">
         <p class="max-w-4xl text-xs text-content-muted">
           Items, assets and contracts matching this watchlist are highlighted while reviewing an
           applicant (and, later, while observing an employee). Saved together with the review stages.
@@ -163,16 +163,19 @@
             />
           </div>
         </div>
-      </div>
-    </div>
+      </DisclosurePanel>
+    </Disclosure>
 
-    <div class="space-y-4 border-t border-line pt-4">
-      <Button
+    <Disclosure
+      v-slot="{ open }"
+      as="div"
+      class="space-y-4 border-t border-line pt-4"
+    >
+      <DisclosureButton
+        :as="Button"
         variant="link"
-        :aria-expanded="scopesOpen"
-        @click="scopesOpen = !scopesOpen"
       >
-        {{ scopesOpen ? 'Hide' : 'Manage' }} corporation-wide SSO scopes
+        {{ open ? 'Hide' : 'Manage' }} corporation-wide SSO scopes
         <Badge
           v-if="form.selected_scopes.length > 0"
           variant="accent"
@@ -180,12 +183,9 @@
         >
           {{ form.selected_scopes.length }} required
         </Badge>
-      </Button>
+      </DisclosureButton>
 
-      <div
-        v-if="scopesOpen"
-        class="space-y-4"
-      >
+      <DisclosurePanel class="space-y-4">
         <div class="space-y-1 rounded-md border border-warning-line bg-warning-surface p-3">
           <p class="text-xs font-medium text-warning-content">
             This edits the corporation's SSO requirement, not a posting-only setting.
@@ -212,8 +212,8 @@
           v-model:selected-scopes="form.selected_scopes"
           :scopes="availableScopes.corporation"
         />
-      </div>
-    </div>
+      </DisclosurePanel>
+    </Disclosure>
 
     <div class="flex items-center justify-between gap-4 border-t border-line pt-4">
       <Button
@@ -260,6 +260,7 @@
 <script setup>
 import { computed, ref } from "vue";
 import { useForm } from "@inertiajs/vue3";
+import { Disclosure, DisclosureButton, DisclosurePanel } from "@headlessui/vue";
 import { XMarkIcon } from "@heroicons/vue/24/outline";
 import EveImage from "@/Shared/EveImage.vue";
 import EsiMultiselect from "@/Shared/Components/EsiMultiselect.vue";
@@ -313,8 +314,6 @@ const form = useForm({
 
 const closeForm = useForm({});
 
-const watchlistOpen = ref(false);
-const scopesOpen = ref(false);
 const confirmScopeClearing = ref(false);
 
 // Surfaced on the (collapsed) toggle so a configured watchlist is visible at a glance.

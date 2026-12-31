@@ -1,19 +1,22 @@
 <template>
-  <div class="space-y-3">
+  <Disclosure
+    v-slot="{ open, close }"
+    as="div"
+    class="space-y-3"
+  >
     <PageHeader page-title="Manage Recruitment">
       <template #primary>
-        <HeaderButton
-          :secondary="showOpenForm || postings.length > 0"
-          :aria-expanded="showOpenForm"
-          @click="showOpenForm = !showOpenForm"
+        <DisclosureButton
+          :as="HeaderButton"
+          :secondary="open || postings.length > 0"
         >
           Open posting
-        </HeaderButton>
+        </DisclosureButton>
       </template>
     </PageHeader>
 
-    <Card
-      v-if="showOpenForm"
+    <DisclosurePanel
+      :as="Card"
       class="space-y-6"
     >
       <SectionHeading>
@@ -77,12 +80,12 @@
         <Button
           variant="primary"
           :disabled="openForm.processing || !openForm.corporation"
-          @click="submitOpen"
+          @click="submitOpen(close)"
         >
           Open posting
         </Button>
       </div>
-    </Card>
+    </DisclosurePanel>
 
     <EmptyState
       v-if="postings.length === 0"
@@ -98,12 +101,12 @@
       :control-groups="controlGroups"
       :available-scopes="availableScopes"
     />
-  </div>
+  </Disclosure>
 </template>
 
 <script setup>
-import { ref } from "vue";
 import { useForm } from "@inertiajs/vue3";
+import { Disclosure, DisclosureButton, DisclosurePanel } from "@headlessui/vue";
 import { ClipboardDocumentListIcon } from "@heroicons/vue/24/outline";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
 import Button from "@/Shared/Layout/Button.vue";
@@ -135,14 +138,12 @@ const props = defineProps({
   },
 });
 
-const showOpenForm = ref(false);
-
 const openForm = useForm({
   corporation: null,
   type: "user",
 });
 
-function submitOpen() {
+function submitOpen(closeForm) {
   openForm
     .transform((data) => ({
       // EsiAutosuggest returns the ESI entity as { id, name, category }.
@@ -153,7 +154,7 @@ function submitOpen() {
       preserveScroll: true,
       onSuccess: () => {
         openForm.reset();
-        showOpenForm.value = false;
+        closeForm();
       },
     });
 }
