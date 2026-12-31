@@ -23,6 +23,8 @@ function intlLocale(locale) {
 export function useLocaleFormat() {
     const page = usePage();
     const numberLocale = () => intlLocale(page.props.locale);
+    // EVE writes the day first, which en-US does not.
+    const dateLocale = () => numberLocale() === 'en' ? 'en-GB' : numberLocale();
 
     // dayjs keeps its global locale, English, for a locale that was not imported.
     const localized = (time) => time.locale(page.props.locale);
@@ -36,9 +38,9 @@ export function useLocaleFormat() {
 
             return decimals === undefined ? integer : integer + separator + decimals;
         },
-        // EVE writes the day first, which en-US does not.
-        formatEveTime: (timestamp) => new Date(timestamp)
-            .toLocaleString(numberLocale() === 'en' ? 'en-GB' : numberLocale(), { timeZone: 'UTC' }),
+        formatEveTime: (timestamp) => new Date(timestamp).toLocaleString(dateLocale(), { timeZone: 'UTC' }),
+        formatDate: (timestamp) => new Date(timestamp)
+            .toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' }),
         fromNow: (timestamp, format = null) => localized(format ? dayjs(timestamp, format) : dayjs(timestamp)).fromNow(),
         humanizeSeconds: (seconds) => localized(dayjs.duration(seconds, 's')).humanize(),
     };

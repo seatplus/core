@@ -31,6 +31,7 @@ use Seatplus\Eveapi\Models\Universe\Location;
 use Seatplus\Eveapi\Models\Universe\Station;
 use Seatplus\Eveapi\Models\Universe\Type;
 use Seatplus\Eveapi\Models\Wallet\WalletJournal;
+use Seatplus\Eveapi\Services\Sde\SdeRelease;
 use Seatplus\Web\Models\Onboarding;
 use Seatplus\Web\Models\Recruitment\Enlistment;
 use Seatplus\Web\Models\Recruitment\EnlistmentReviewRound;
@@ -1025,4 +1026,9 @@ function assertInspectableDetailsOpen(string $device, string $url, string $scree
     $page->assertScript("getComputedStyle(document.querySelector('[role=dialog] .shadow-xl')).opacity === '1'");
     snap($page, "{$screenshot}-contract-{$device}");
     $page->assertNoSmoke();
+}
+
+function staticDataRelease(string $version): SdeRelease
+{
+    return new SdeRelease('20261228T110000Z', '2026-12-28T11:00:00Z', ['types' => ['version' => $version, 'url' => 'https://example.com']]);
 }

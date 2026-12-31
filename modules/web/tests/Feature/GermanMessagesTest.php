@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Queue;
 use Seatplus\Eveapi\Models\Application;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
@@ -19,6 +20,12 @@ it('confirms a deleted schedule in German', function () {
     $schedule = Schedules::query()->create(['job' => 'SomeJob', 'expression' => '0 * * * *']);
 
     $this->delete(route('schedules.delete', $schedule->id))->assertSessionHas('success', 'Gelöscht');
+});
+
+it('confirms a queued import of the static data in German', function () {
+    Queue::fake();
+
+    $this->post(route('schedules.sde-import'))->assertSessionHas('success', 'Import der statischen Daten ist in der Warteschlange');
 });
 
 it('names the first stage of a new posting in German', function () {

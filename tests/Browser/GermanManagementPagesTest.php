@@ -1,7 +1,9 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Seatplus\Auth\Models\User;
+use Seatplus\Eveapi\Jobs\Seatplus\SdeImportJob;
 use Seatplus\Eveapi\Jobs\Seatplus\UpdateCharacter;
 use Seatplus\Eveapi\Models\Alliance\AllianceInfo;
 use Seatplus\Eveapi\Models\Application;
@@ -9,6 +11,8 @@ use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 use Seatplus\Eveapi\Models\Recruitment\ApplicationLogs;
 use Seatplus\Eveapi\Models\Schedules;
 use Seatplus\Eveapi\Models\SsoScopes;
+use Seatplus\Eveapi\Services\Sde\SdeClient;
+use Seatplus\Eveapi\Services\Sde\SdeImportState;
 use Seatplus\Web\Models\ManualLocation;
 use Seatplus\Web\Models\Recruitment\ApplicationRoundReview;
 use Seatplus\Web\Models\Recruitment\Enlistment;
@@ -50,6 +54,16 @@ function openDisclosures(mixed $page): void
 function makeUserWithoutMain(): User
 {
     return tap(new User)->save();
+}
+
+/** Imports static data while CCP offers $latestVersion, or is unreachable without one. */
+function importStaticData(?string $latestVersion): void
+{
+    resolve(SdeImportState::class)->recordImport(staticDataRelease('1'));
+    $request = test()->mock(SdeClient::class)->shouldReceive('latestRelease');
+    $latestVersion === null
+        ? $request->andThrow(new RuntimeException('unreachable'))
+        : $request->andReturn(staticDataRelease($latestVersion));
 }
 
 /** Creates what the page $view shows and returns its path. */
@@ -109,6 +123,16 @@ function managementPath(string $view): string
         'application' => '/recruitment/application/'.seedApplicantAtStage($character->corporation_id, 'Jane Applicant')->id,
         'users' => route('server.settings', absolute: false),
         'schedules' => route('schedules.index', absolute: false),
+        'static-data-new' => tap(route('schedules.index', absolute: false), function (): void {
+            importStaticData('2');
+            resolve(SdeImportState::class)->recordFailure('CCP is down');
+        }),
+        'static-data-importing' => tap(route('schedules.index', absolute: false), function (): void {
+            importStaticData('1');
+            Queue::fake();
+            SdeImportJob::dispatch();
+        }),
+        'static-data-unreachable' => tap(route('schedules.index', absolute: false), fn () => importStaticData(null)),
         'schedules-create' => route('schedules.create', absolute: false),
         'schedules-details' => route('schedules.details', $schedule->id, false),
         'sso-overview' => route('settings.scopes', absolute: false),
@@ -171,6 +195,10 @@ it('shows no English text in German', function (string $view, string $english, s
     'application' => ['application', 'Submit review', 'Prüfung abschließen'],
     'users' => ['users', 'User List', 'Nutzerliste'],
     'schedules' => ['schedules', 'Create schedule', 'Zeitplan erstellen'],
+    'static data, never imported' => ['schedules', 'Not imported yet', 'Noch nicht importiert'],
+    'static data, new version' => ['static-data-new', 'New static data available', 'Neue statische Daten verfügbar'],
+    'static data, importing' => ['static-data-importing', 'Importing…', 'Wird importiert…'],
+    'static data, unreachable' => ['static-data-unreachable', 'Could not check for a new version', 'Suche nach neuer Version fehlgeschlagen'],
     'schedules create' => ['schedules-create', 'Create Schedule', 'Zeitplan erstellen'],
     'schedules details' => ['schedules-details', 'Edit Schedule', 'Zeitplan bearbeiten'],
     'sso overview' => ['sso-overview', 'Create SSO setting', 'SSO-Einstellung erstellen'],
@@ -202,6 +230,7 @@ it('fits the German texts on the page', function (string $device, string $view, 
     'reviews' => ['reviews', 'Prüfungen'],
     'application' => ['application', 'Prüfung abschließen'],
     'users' => ['users', 'Servereinstellungen'],
+    'static data' => ['static-data-new', 'Neue statische Daten verfügbar'],
     'schedules details' => ['schedules-details', 'Zeitplan bearbeiten'],
     'sso create' => ['sso-create', 'Scope-Einstellungen erstellen'],
     'manual locations' => ['manual-locations', 'Eingereicht von'],
@@ -210,6 +239,16 @@ it('fits the German texts on the page', function (string $device, string $view, 
     'group wizard' => ['group-wizard', 'Neue Gruppe'],
     'group members' => ['group-members', 'Ausstehende Anträge'],
     'group configure' => ['group-configure', 'Berechtigungen'],
+]);
+
+it('shows the age of the static data in the language of the user', function (string $locale, string $import, string $failure) {
+    $path = managementPath('static-data-new');
+    auth()->user()->update(['locale' => $locale]);
+
+    visit($path)->waitForText($import)->assertSee($failure);
+})->with([
+    'English' => ['en', 'ago, release of 28 Dec 2026', 'ago: CCP is down'],
+    'German' => ['de', 'Version vom 28. Dez. 2026', 'fehlgeschlagen: CCP is down'],
 ]);
 
 it('saves the requirement level that the translated list shows', function () {

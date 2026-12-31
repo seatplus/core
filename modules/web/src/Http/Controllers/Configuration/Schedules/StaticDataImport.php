@@ -12,6 +12,6 @@ class StaticDataImport extends Controller
     {
         SdeImportJob::dispatch();
 
-        return back()->with('success', 'Import of the static data queued');
+        return back()->with('success', __('Import of the static data queued'));
     }
 }
