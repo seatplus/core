@@ -82,15 +82,14 @@ const props = defineProps({
 const page = usePage();
 
 const headerTitles = computed(() => [
-    {title: trans('Contract'), singleRowElement: true},
-    {title: trans('Issuer'), singleRowElement: true},
-    {title: trans('Assignee'), singleRowElement: true},
-    {title: trans('Amounts'), singleRowElement: true},
+    {title: trans('Issuer')},
+    {title: trans('Assignee')},
+    {title: trans('Details'), singleRowElement: true},
     {title: trans('Content'), singleRowElement: true, srOnly: true},
 ])
 
-// The names of the parties need more width than the wrapping texts of the contract.
-const gridClass = '@3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1.35fr)_14rem_3.5rem]'
+// Percentages keep the names on one line without taking the width that the stations need.
+const gridClass = '@3xl:grid-cols-[min(25%,18rem)_min(25%,18rem)_minmax(0,1fr)_3.5rem]'
 
 const scrollBodyId = computed(() => `contracts-body-${props.id}`)
 

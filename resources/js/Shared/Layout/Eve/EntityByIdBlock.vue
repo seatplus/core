@@ -48,6 +48,11 @@ const props = defineProps({
         type: Boolean,
         default: true
     },
+    withAlliance: {
+        required: false,
+        type: Boolean,
+        default: true
+    },
     imageSize: {
         required: false,
         default: 12,
@@ -94,7 +99,7 @@ onUnmounted(() => {
     observer.disconnect()
 })
 
-const subText = computed(() => [_.get(entity.value, 'corporation.name'), _.get(entity.value, 'alliance.name')].filter( Boolean ).join(' | '))
+const subText = computed(() => [_.get(entity.value, 'corporation.name'), props.withAlliance && _.get(entity.value, 'alliance.name')].filter( Boolean ).join(' | '))
 
 const name = computed(() => _.get(entity.value, 'name', trans('missing name')))
 

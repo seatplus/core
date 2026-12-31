@@ -5,33 +5,34 @@
     class="@max-3xl:py-2"
   >
     <StickyHeaderCell
-      :cell="columns[0]"
-      class="@max-3xl:py-2 @3xl:py-3 @3xl:pr-0"
+      :cell="columns[0].label"
+      class="@max-3xl:py-2 @3xl:py-3 pr-2"
+    >
+      <IssuerComponent
+        :contract="contract"
+        :with-alliance="false"
+      />
+    </StickyHeaderCell>
+    <StickyHeaderCell
+      :cell="columns[1].label"
+      class="@max-3xl:py-2 @3xl:py-3 pr-2"
+    >
+      <AssigneeComponent
+        :contract="contract"
+        :with-alliance="false"
+      />
+    </StickyHeaderCell>
+    <!-- The block explains itself and the button names itself, so both cells need no label on phones. -->
+    <StickyHeaderCell
+      :cell="{ ...columns[2], label: '' }"
+      class="space-y-1 @max-3xl:py-2 @3xl:py-3 @3xl:pr-0"
     >
       <ContractTypeComponent :contract="contract" />
-    </StickyHeaderCell>
-    <StickyHeaderCell
-      :cell="columns[1]"
-      class="@max-3xl:py-2 @3xl:py-3 @3xl:pr-0"
-    >
-      <IssuerComponent :contract="contract" />
-    </StickyHeaderCell>
-    <StickyHeaderCell
-      :cell="columns[2]"
-      class="@max-3xl:py-2 @3xl:py-3 @3xl:pr-0"
-    >
-      <AssigneeComponent :contract="contract" />
-    </StickyHeaderCell>
-    <StickyHeaderCell
-      :cell="columns[3]"
-      class="@max-3xl:py-2 @3xl:py-3 @3xl:pr-0"
-    >
       <DetailsComponent :contract="contract" />
     </StickyHeaderCell>
-    <!-- The button names itself, so the cell needs no label on phones. -->
     <StickyHeaderCell
       v-if="contract.items > 0"
-      :cell="{ ...columns[4], label: '' }"
+      :cell="{ ...columns[3], label: '' }"
       class="@max-3xl:py-2 @3xl:py-3 @3xl:pl-0 @3xl:text-right"
     >
       <ExpandContractComponent

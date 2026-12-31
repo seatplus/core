@@ -9,6 +9,7 @@
       :key="id"
       :class="blockClass"
       :image-size="10"
+      :with-alliance="withAlliance"
       name-font-size="sm"
     />
     <p
@@ -27,6 +28,7 @@
         :key="secondaryId"
         :class="blockClass"
         :image-size="6"
+        :with-alliance="withAlliance"
         name-font-size="xs"
       />
     </div>
@@ -54,9 +56,14 @@ defineProps({
         required: false,
         type: String,
         default: ''
+    },
+    withAlliance: {
+        required: false,
+        type: Boolean,
+        default: true
     }
 });
 
-// The block cuts the corporation after one line, which is too short for the alliance.
-const blockClass = '*:first:mr-3 @max-[12.5rem]:*:first:hidden [&_p]:line-clamp-2 [&_p]:whitespace-normal'
+// The block cuts the corporation after one line, but a contract names its parties in full.
+const blockClass = '*:first:mr-3 @max-[12.5rem]:*:first:hidden [&_p]:whitespace-normal'
 </script>

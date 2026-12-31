@@ -164,7 +164,7 @@ it('shows the contracts in German', function (string $device) {
 
     expect(englishTexts($page, [
         ...HEADER_BUTTONS, 'Character Contracts', 'Contract Details', 'Issuer', 'Assignee', 'Accepted by', 'Issued by', 'Amounts',
-        'Content', 'Courier', 'In progress', 'From', 'To', 'Price', 'Reward', 'Volume (m³)', 'Included Items', 'Quantity', 'Open contract',
+        'Content', 'Courier', 'In progress', 'From', 'To', 'Price', 'Reward', 'Volume', 'Volume (m³)', 'Included Items', 'Quantity', 'Open contract',
     ]))->toBe([]);
     $page->assertNoSmoke();
 })->with(['desktop', 'iphone']);
