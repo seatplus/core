@@ -4,27 +4,27 @@
     class="grid grid-cols-2 sm:grid-cols-12 sm:gap-x-0 sm:gap-y-1 grid-flow-row text-sm text-content-secondary focus-within:ring-2 focus-within:ring-inset focus-within:ring-focus"
   >
     <div class="px-6 sm:px-3 py-4 sm:py-1 self-center whitespace-normal sm:col-span-2">
-      <label class="block text-sm text-content-muted sm:hidden">
+      <span class="block text-sm text-content-muted sm:hidden">
         Date
-      </label>
+      </span>
       <Time :timestamp="entry.date" />
     </div>
     <div class="px-6 sm:px-3 py-4 sm:py-1 self-center whitespace-normal sm:col-span-2 truncate">
-      <label class="block text-sm text-content-muted sm:hidden">
+      <span class="block text-sm text-content-muted sm:hidden">
         Type
-      </label>
+      </span>
       {{ getTranslation(entry) }}
     </div>
     <div class="px-3 py-4 sm:py-1 self-center wrap-anywhere sm:col-span-3 text-right font-medium tabular-nums text-content">
-      <label class="block text-sm text-content-muted sm:hidden">
+      <span class="block text-sm text-content-muted sm:hidden">
         Amount
-      </label>
+      </span>
       {{ entry.amount ? formatNumber(entry.amount) : '' }}
     </div>
     <div class="px-3 py-4 sm:py-1 self-center wrap-anywhere sm:col-span-3 text-right font-medium tabular-nums text-content">
-      <label class="block text-sm text-content-muted sm:hidden">
+      <span class="block text-sm text-content-muted sm:hidden">
         Balance
-      </label>
+      </span>
       {{ entry.balance ? formatNumber(entry.balance) : '' }}
     </div>
     <div class="px-6 sm:px-3 py-4 sm:py-1 self-center truncate text-right sm:col-span-2 col-span-2">
@@ -90,7 +90,3 @@ function toggle() {
     expanded.value = !expanded.value
 }
 </script>
-
-<style scoped>
-
-</style>

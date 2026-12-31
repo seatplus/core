@@ -43,7 +43,6 @@
           <Button
             v-if="canUpdate"
             button-size="xs"
-            :is-inertia-button="false"
             @click="updateCharacter"
           >
             Update

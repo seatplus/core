@@ -1,20 +1,13 @@
 <template>
   <div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-    <div class="md:col-span-2 lg:col-span-1">
-      <label
-        for="search"
-        class="block text-sm font-medium leading-5 text-content-secondary"
-      >
-        Search
-      </label>
-      <input
-        id="search"
-        v-model="search"
-        type="search"
-        autocomplete="off"
-        class="mt-1 block w-full rounded-md border-line-strong shadow-xs focus:border-focus focus:ring-focus sm:text-sm"
-      >
-    </div>
+    <TextField
+      id="search"
+      v-model="search"
+      type="search"
+      label="Search"
+      autocomplete="off"
+      class="md:col-span-2 lg:col-span-1"
+    />
 
     <ComboboxMultiselect
       v-model="regions"
@@ -50,6 +43,7 @@
 </template>
 
 <script setup>
+import TextField from "@/Shared/Layout/Forms/TextField.vue";
 import ComboboxMultiselect from "@/Shared/Components/ComboboxMultiselect.vue";
 import SimpleToggle from "@/Shared/SimpleToggle.vue";
 

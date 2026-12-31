@@ -50,14 +50,16 @@
             />
           </div>
           <div class="ml-4">
-            <h3 class="text-lg leading-6 font-medium text-content whitespace-normal">
+            <SectionHeading
+              :level="3"
+              class="whitespace-normal"
+            >
               {{ entry.location.locatable.name }}
-            </h3>
+            </SectionHeading>
           </div>
         </div>
       </div>
     </div>
-
 
     <div class="sm:grid sm:grid-cols-3 sm:gap-4 sm:items-center sm:border-t sm:border-line sm:py-5">
       <div class="block text-sm font-medium text-content-muted">
@@ -71,6 +73,7 @@
 </template>
 
 <script setup>
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
 import EveImage from "@/Shared/EveImage.vue"
 import { useLocaleFormat } from "@/composables/useLocaleFormat";
@@ -84,7 +87,3 @@ defineProps({
     }
 });
 </script>
-
-<style scoped>
-
-</style>

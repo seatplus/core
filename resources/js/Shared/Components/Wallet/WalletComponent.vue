@@ -1,12 +1,11 @@
 <template>
-  <div
+  <SectionHeading
     v-if="division"
+    :level="3"
     class="pb-5 border-b border-line"
   >
-    <h3 class="text-lg leading-6 font-medium text-content">
-      {{ division.name }}
-    </h3>
-  </div>
+    {{ division.name }}
+  </SectionHeading>
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
     <WalletJournalBalanceChart
       :id="id"
@@ -27,6 +26,7 @@
 </template>
 
 <script setup>
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import WalletJournalComponent from "./Journal/WalletJournalComponent.vue";
 import WalletTransactionComponent from "./Transaction/WalletTransactionComponent.vue";
 import WalletJournalBalanceChart from "./Journal/WalletJournalBalanceChart.vue";
@@ -48,7 +48,3 @@ defineProps({
     }
 });
 </script>
-
-<style scoped>
-
-</style>

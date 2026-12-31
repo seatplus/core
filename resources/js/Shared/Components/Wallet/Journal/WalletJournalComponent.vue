@@ -101,7 +101,3 @@ const scrollBodyId = computed(() => props.division
 
 const journalEntries = computed(() => page.props[scrollKey.value]?.data ?? [])
 </script>
-
-<style scoped>
-
-</style>

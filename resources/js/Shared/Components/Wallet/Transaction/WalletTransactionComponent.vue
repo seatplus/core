@@ -93,7 +93,3 @@ const scrollBodyId = computed(() => props.division
 
 const transactionEntries = computed(() => page.props[scrollKey.value]?.data ?? [])
 </script>
-
-<style scoped>
-
-</style>

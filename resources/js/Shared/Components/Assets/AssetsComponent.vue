@@ -58,12 +58,10 @@
         </template>
       </InfiniteScroll>
 
-      <p
+      <EmptyState
         v-if="! locations.length && ! loading"
-        class="py-6 text-center text-sm text-content-muted"
-      >
-        No assets found
-      </p>
+        title="No assets found"
+      />
     </DeferredContent>
 
     <div
@@ -102,6 +100,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import DeferredContent from "@/Shared/Components/DeferredContent.vue";
 import { computed, watch } from "vue";
 import { InfiniteScroll, usePage } from "@inertiajs/vue3";

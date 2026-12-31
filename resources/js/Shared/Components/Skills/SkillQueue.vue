@@ -1,26 +1,18 @@
 <template>
   <CardWithHeader>
     <template #header>
-      <h3 class="text-lg leading-6 font-medium text-content">
+      <SectionHeading :level="3">
         Skill Queue
-      </h3>
+      </SectionHeading>
     </template>
 
-    <div
+    <EmptyState
       v-if="isEmpty"
-      class="text-center px-4 py-12 sm:px-6"
-    >
-      <BookOpenIcon
-        class="mx-auto h-12 w-12 text-content-subtle"
-        aria-hidden="true"
-      />
-      <h3 class="mt-2 text-sm font-semibold text-content">
-        No skills in training.
-      </h3>
-      <p class="mt-1 text-sm text-content-muted">
-        This character's skill queue is empty.
-      </p>
-    </div>
+      :icon="BookOpenIcon"
+      :level="3"
+      title="No skills in training."
+      description="This character's skill queue is empty."
+    />
 
     <div
       v-else
@@ -67,6 +59,8 @@
 </template>
 
 <script setup>
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import { computed } from "vue";
 import { BookOpenIcon } from "@heroicons/vue/20/solid";
 import Time from "@/Shared/Time.vue";
