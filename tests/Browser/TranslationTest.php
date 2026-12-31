@@ -3,6 +3,8 @@
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Lang;
+use Seatplus\Eveapi\Models\Universe\Location;
+use Seatplus\Eveapi\Models\Universe\Station;
 use Seatplus\Eveapi\Models\Wallet\WalletJournal;
 
 require_once __DIR__.'/helpers.php';
@@ -77,6 +79,25 @@ it('formats numbers for the chosen language', function () {
     $page->waitForText('1.234.567,5');
     $page->assertNoSmoke();
 });
+
+it('formats the numbers of an asset for the chosen language', function (bool $isCompact) {
+    $character = actingAsCharacter();
+    $location = Location::factory()->for(Station::factory(), 'locatable')->create();
+    $asset = makeCharacterAsset($character, $location->location_id, $location->location_id, ['name' => 'Mineral Stack', 'quantity' => 1_234_567]);
+    $asset->type->update(['volume' => 0.01]);
+    auth()->user()->update(['locale' => 'de']);
+
+    $page = visit('/character/assets');
+    assetTextVisible($page, 'Mineral Stack');
+    if ($isCompact) {
+        $page->script("document.getElementById('compact-view').click()");
+        waitUntil($page, "document.getElementById('assets-body').innerText.includes('Quantity')", 3000);
+    }
+
+    assetTextVisible($page, '1.234.567');
+    assetTextVisible($page, '12,3 km³');
+    $page->assertNoSmoke();
+})->with(['wide' => false, 'compact' => true]);
 
 it('looks up a text like Laravel', function () {
     $page = visit('/login');

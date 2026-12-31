@@ -29,11 +29,11 @@
     </div>
 
     <div class="whitespace-nowrap text-right tabular-nums text-content">
-      <span class="lg:hidden">×</span>{{ entry.quantity.toLocaleString() }}
+      <span class="lg:hidden">×</span>{{ formatNumber(entry.quantity) }}
     </div>
 
     <div class="whitespace-nowrap text-right tabular-nums">
-      <span v-if="entry.volume">{{ getMetricPrefix(entry.volume) }}</span>
+      <span v-if="entry.volume">{{ formatVolume(entry.volume) }}</span>
     </div>
 
     <div class="row-span-2 lg:row-span-1">
@@ -54,11 +54,13 @@
 </template>
 
 <script setup>
-import {prefix} from "metric-prefix";
 import { ChevronRightIcon } from '@heroicons/vue/20/solid'
 import EveImage from "@/Shared/EveImage.vue"
 import {computed, defineAsyncComponent} from "vue";
 import {usePage} from "@inertiajs/vue3";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
+
+const { formatNumber, formatVolume } = useLocaleFormat()
 
 // Async to break the import cycle between ItemList and AssetContentsLink.
 const AssetContentsLink = defineAsyncComponent(() => import("./AssetContentsLink.vue"));
@@ -95,14 +97,4 @@ const hasContent = computed(() => {
 
 // Show the owner avatar when the user has more than one character.
 const hasOwnerPicture = computed(() => usePage().props.user.data.characters.length > 1)
-
-// Methods
-const getMetricPrefix = function (numeric_value) {
-    // metric-prefix throws on null and NaN, which would crash the whole render.
-    if (numeric_value === null || numeric_value === undefined || isNaN(numeric_value)) {
-        return ''
-    }
-
-    return prefix(numeric_value, {precision: 3, unit: 'm³'})
-}
 </script>
