@@ -47,7 +47,7 @@
         :slots="ship_hangar"
       />
     </div>
-    <div class="space-y-4 col-span-1 md:col-span-2">
+    <div :class="['space-y-4', {'sm:col-span-2': gotSecondColumn}]">
       <LocationSlot
         name="Specialized Hold"
         :items="items"
@@ -104,7 +104,3 @@ const gotSecondColumn = computed(() => {
     return !_.isUndefined(_.find(props.items, (item) => possible_items.includes(item.location_flag)))
 })
 </script>
-
-<style scoped>
-
-</style>

@@ -147,7 +147,7 @@ it('navigating to the stop url does not end impersonation', function () {
     $page->assertScript("document.querySelector('[data-test=impersonating-banner]').textContent.includes('Jane Target')");
 });
 
-it('offers no login with EVE while impersonating', function () {
+it('offers no login with EVE while impersonating', function (string $device) {
     config(['web.config.ONBOARDING' => true]);
     $character = actingAsCharacter();
     userOfCharacter($character->character_id)->givePermissionTo(Permission::findOrCreate('superuser'));
@@ -158,11 +158,11 @@ it('offers no login with EVE while impersonating', function () {
     $assets = route('character.assets', absolute: false);
     $search = route('enable_esi_search', absolute: false);
 
-    $page = visit('/home');
+    $page = deviceVisit($device, '/home');
     $page->waitForText('Add characters');
     $page->assertScript("{$loginLinks} > 0");
     $page->navigate($assets);
-    $page->waitForText('Missing scopes warning');
+    $page->waitForText('1 character is missing permissions');
     $page->assertScript("{$loginLinks} > 0");
     $page->navigate('/onboarding?step=3');
     $page->waitForText('Add another character');
@@ -173,22 +173,35 @@ it('offers no login with EVE while impersonating', function () {
     $page->waitForText('Below you find all characters');
     $page->assertScript("{$loginLinks} === 0");
     $page->assertDontSee('Add characters');
+    snap($page, "impersonation-home-{$device}");
 
     $page->navigate($assets);
-    $page->waitForText('Missing scopes warning');
+    $page->waitForText('1 character is missing permissions');
     $page->assertScript("{$loginLinks} === 0");
+
+    // Several characters get their links only in the details.
+    $targetCharacter = $target->characters()->firstOrFail();
+    attachOwnedCharacter($targetCharacter);
+    $page->navigate($assets);
+    $page->waitForText('2 characters are missing permissions');
+    $page->click('Show details');
+    $page->waitForText('Hide details');
+    $page->assertSeeIn('[data-test="scope-warning"]', 'Jane Target');
+    $page->assertScript("{$loginLinks} === 0");
+    snap($page, "impersonation-scope-warning-{$device}");
 
     $page->navigate('/onboarding?step=3');
     $page->waitForText('Please add all characters');
     $page->assertScript("{$loginLinks} === 0");
+    snap($page, "impersonation-onboarding-{$device}");
 
     $page->navigate($search);
     $page->waitForText('Update characters ESI scopes');
     $page->assertSee('Jane Target');
     $page->assertSee('Only the owner of the account can update the scopes.');
     $page->assertScript("{$loginLinks} === 0");
+    snap($page, "impersonation-enable-esi-search-{$device}");
 
-    $targetCharacter = $target->characters()->firstOrFail();
     updateRefreshTokenWithScopes($targetCharacter->refreshToken, ['publicData']);
     SsoScopes::query()->create([
         'morphable_id' => $targetCharacter->corporation->corporation_id,
@@ -204,5 +217,5 @@ it('offers no login with EVE while impersonating', function () {
     $page->assertSee('Jane Target');
     $page->assertSee('Only the owner of the account can update the scopes.');
     $page->assertScript("{$loginLinks} === 0");
-    snap($page, 'impersonation-missing-scopes');
-});
+    snap($page, "impersonation-missing-scopes-{$device}");
+})->with(['desktop', 'iphone']);

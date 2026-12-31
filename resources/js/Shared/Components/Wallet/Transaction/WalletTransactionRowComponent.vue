@@ -1,10 +1,10 @@
 <template>
   <li
-    :class="even ? 'bg-gray-50' : 'bg-white'"
-    class="grid grid-cols-2 sm:grid-cols-12 sm:gap-x-0 sm:gap-y-1 grid-flow-row text-sm text-gray-500 focus-within:ring-2 focus-within:ring-inset focus-within:ring-indigo-500"
+    :class="even ? 'bg-surface-muted' : 'bg-surface-raised'"
+    class="grid grid-cols-2 sm:grid-cols-12 sm:gap-x-0 sm:gap-y-1 grid-flow-row text-sm text-content-secondary focus-within:ring-2 focus-within:ring-inset focus-within:ring-focus"
   >
     <div class="px-6 sm:px-3 py-4 sm:py-1 self-center whitespace-normal sm:col-span-2">
-      <label class="block text-sm font-medium text-gray-700 sm:hidden">
+      <label class="block text-sm text-content-muted sm:hidden">
         Date
       </label>
       <Time :timestamp="entry.date" />
@@ -13,8 +13,8 @@
       <span class="sr-only">Brought or Sold</span>
       {{ entry.is_buy ? 'Bought' : 'Sold' }}
     </div>
-    <div class="px-6 py-4 sm:py-1 self-center truncate col-span-1 sm:col-span-5">
-      <label class="block text-sm font-medium text-gray-700 sm:hidden">
+    <div class="px-6 sm:px-3 py-4 sm:py-1 self-center truncate col-span-1 sm:col-span-5">
+      <label class="block text-sm text-content-muted sm:hidden">
         Type
       </label>
       <div
@@ -28,21 +28,21 @@
             tailwind_class="h-12 w-12 rounded-full"
           />
         </div>
-        <div class="ml-4">
-          <h3 class="leading-6 font-medium text-gray-900">
+        <div class="ml-4 min-w-0">
+          <h3 class="leading-6 font-medium text-content truncate">
             {{ entry.type.name }}
           </h3>
           <p
             v-if="entry.type.group || entry.type.category"
-            class="text-sm text-gray-500 truncate"
+            class="text-sm text-content-muted truncate"
           >
             {{ getTypeDescription }}
           </p>
         </div>
       </div>
     </div>
-    <div class="px-6 sm:px-3 py-4 sm:py-1 self-center truncate col-span-1 sm:col-span-2 text-right">
-      <label class="block text-sm font-medium text-gray-700 sm:hidden">
+    <div class="px-3 py-4 sm:py-1 self-center wrap-anywhere col-span-1 sm:col-span-2 text-right font-medium tabular-nums text-content">
+      <label class="block text-sm text-content-muted sm:hidden">
         Total
       </label>
       {{ getTotal() }}
@@ -51,7 +51,7 @@
       <span class="sr-only">Expand</span>
       <button
         type="button"
-        :class="[expanded ? 'text-white bg-gray-500 hover:bg-gray-600': 'text-gray-500 hover:text-gray-600','inline-flex items-center p-1 border border-transparent rounded-full shadow-xs focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500', 'transition ease-in-out duration-200']"
+        :class="[expanded ? 'text-content-secondary bg-surface-strong hover:text-content': 'text-content-muted hover:text-content-secondary','inline-flex items-center p-1 border border-transparent rounded-full shadow-xs focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-offset-surface-raised focus:ring-focus', 'transition ease-in-out duration-200']"
         @click="toggle"
       >
         <svg

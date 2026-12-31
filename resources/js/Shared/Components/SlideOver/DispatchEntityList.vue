@@ -1,5 +1,5 @@
 <template>
-  <ul class="divide-y divide-gray-200">
+  <ul class="divide-y divide-line">
     <DispatchableEntry
       v-for="(entity, index) in entities"
       :key="`${label} ${index}`"
@@ -8,14 +8,14 @@
 
     <li
       v-if="http.processing"
-      class="px-6 py-4 text-center text-sm text-gray-400"
+      class="px-6 py-4 text-center text-sm text-content-muted"
     >
-      loading…
+      Loading…
     </li>
 
     <li
       v-else-if="entities.length === 0"
-      class="px-6 py-4 text-center text-sm text-gray-500"
+      class="px-6 py-4 text-center text-sm text-content-muted"
     >
       {{ emptyText }}
     </li>
@@ -26,7 +26,7 @@
     >
       <button
         type="button"
-        class="w-full text-center text-sm font-medium text-indigo-600 hover:text-indigo-500"
+        class="w-full cursor-pointer rounded-md text-center text-sm font-medium text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         @click="load"
       >
         Load more

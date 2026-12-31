@@ -161,3 +161,157 @@ it('offers to load a failed list again without losing the others', function () {
     $page->assertCount("#transaction-body-{$character->character_id} > li", 1);
     $page->assertDontSee('This could not be loaded.');
 });
+
+it('stacks the wallet cards in one column on a phone', function () {
+    $character = actingAsCharacter();
+
+    $page = deviceVisit('iphone', '/character/wallets');
+    $page->waitForText('Journal');
+    $journal = "document.getElementById('journal-body-{$character->character_id}')";
+    waitUntil($page, "{$journal} !== null");
+
+    snap($page, 'character-wallet-columns-iphone');
+    expect(gridColumnCount($page, $journal))->toBe(1);
+});
+
+it('requests the missing scopes and returns to the page when the user fixes them', function () {
+    $character = actingAsCharacter();
+
+    $page = visit('/character/wallets')->assertSee('Character Wallets');
+
+    $link = $page->script("[...document.querySelectorAll('a')].find((a) => a.innerText.trim() === 'Fix').getAttribute('href')");
+    parse_str((string) parse_url($link, PHP_URL_QUERY), $query);
+
+    expect(parse_url($link, PHP_URL_PATH))->toBe("/auth/eve/sso/{$character->character_id}/step_up")
+        ->and($query)->toBe(['add_scopes' => 'esi-wallet.read_character_wallet.v1', 'redirect' => '/character/wallets']);
+});
+
+it('shows which header button has the keyboard focus', function (string $label) {
+    $character = actingAsCharacter();
+
+    $page = visit('/character/wallets');
+    waitUntil($page, "document.getElementById('journal-body-{$character->character_id}') !== null");
+
+    $button = buttonLabelled($label);
+    $indicator = visibleOutlineAndShadow($button);
+    $unfocused = $page->script($indicator);
+
+    tabTo($page, $button);
+
+    // The ring may fade in.
+    waitUntil($page, "{$indicator} !== ".json_encode($unfocused), 2000);
+})->with(['Select Character', 'Update']);
+
+it('aligns the first header button with the page title on a phone', function () {
+    actingAsCharacter();
+
+    $page = deviceVisit('iphone', '/character/wallets');
+    $page->assertSee('Character Wallets');
+
+    $offset = $page->script('('.buttonLabelled('Select Character').").getBoundingClientRect().left - [...document.querySelectorAll('h1')].find((title) => title.textContent.includes('Character Wallets')).getBoundingClientRect().left");
+
+    expect(abs($offset))->toBeLessThanOrEqual(1);
+});
+
+it('never cuts off the digits of a large amount', function (int $width) {
+    $character = actingAsCharacter();
+
+    WalletJournal::factory()->create([
+        'wallet_journable_id' => $character->character_id,
+        'wallet_journable_type' => CharacterInfo::class,
+        'amount' => 123456789012.34,
+        'balance' => 987654321098.76,
+    ]);
+    WalletTransaction::factory()->create([
+        'wallet_transactionable_id' => $character->character_id,
+        'wallet_transactionable_type' => CharacterInfo::class,
+        'unit_price' => 123456789012.34,
+        'quantity' => 1,
+    ]);
+
+    $page = visit('/character/wallets')->resize($width, 900);
+    $cells = "[...document.querySelectorAll('[id$=\"-body-{$character->character_id}\"] > li > .tabular-nums')]";
+    waitUntil($page, "{$cells}.length === 3");
+
+    expect($page->script("{$cells}.filter((cell) => cell.scrollWidth > cell.clientWidth).map((cell) => cell.innerText)"))->toBe([]);
+})->with(['phone' => 375, 'tablet with sidebar' => 768]);
+
+/** Opens the wallets of $character with 15 of 16 donations and the only bounty on a later page. */
+function visitWalletWithBounty(CharacterInfo $character): mixed
+{
+    WalletJournal::factory()
+        ->count(17)
+        ->sequence(fn ($sequence) => [
+            'date' => now()->subHours($sequence->index * 6),
+            'ref_type' => $sequence->index === 16 ? 'bounty' : 'player_donation',
+        ])
+        ->create([
+            'wallet_journable_id' => $character->character_id,
+            'wallet_journable_type' => CharacterInfo::class,
+        ]);
+
+    $page = visit('/character/wallets');
+    waitUntil($page, "document.querySelectorAll('#journal-body-{$character->character_id} > li').length === 15");
+
+    return $page;
+}
+
+const WALLET_FILTER = "document.getElementById('wallet-ref-type-filter')";
+
+const WALLET_FILTER_OPTIONS = "[...document.querySelectorAll('[role=option]')].map((option) => option.innerText.trim()).join()";
+
+it('filters the wallet journal with the keyboard', function () {
+    $character = actingAsCharacter();
+    $page = visitWalletWithBounty($character);
+
+    tabToWithVisibleFocus($page, WALLET_FILTER);
+    $page->assertScript(WALLET_FILTER.".getAttribute('role')", 'combobox');
+    $page->assertScript(WALLET_FILTER.".getAttribute('aria-expanded')", 'false');
+
+    $page->typeSlowly('wallet-ref-type-filter', 'boun', 20);
+    waitUntil($page, WALLET_FILTER_OPTIONS." === 'bounty'");
+    $page->assertScript(WALLET_FILTER.".getAttribute('aria-expanded')", 'true');
+
+    pressOnFocused($page, 'ArrowDown');
+    pressOnFocused($page, 'Enter');
+
+    waitUntil($page, "document.querySelectorAll('#journal-body-{$character->character_id} > li').length === 1");
+    waitUntil($page, WALLET_FILTER.".getAttribute('aria-expanded') === 'false'");
+    $page->assertNoSmoke();
+});
+
+it('closes the wallet filter with Escape without selecting', function () {
+    $character = actingAsCharacter();
+    $page = visitWalletWithBounty($character);
+
+    $page->typeSlowly('wallet-ref-type-filter', 'boun', 20);
+    waitUntil($page, WALLET_FILTER_OPTIONS." === 'bounty'");
+
+    pressOnFocused($page, 'ArrowDown');
+    pressOnFocused($page, 'Escape');
+
+    waitUntil($page, WALLET_FILTER_OPTIONS." === '' && ".WALLET_FILTER.".getAttribute('aria-expanded') === 'false'");
+    // A selection would reload the journal within this time.
+    $page->wait(1);
+    $page->assertCount("#journal-body-{$character->character_id} > li", 15);
+    $page->assertScript("window.location.search.includes('ref_type')", false);
+});
+
+it('keeps the selected entry types after a reload', function (string $device) {
+    $character = actingAsCharacter();
+    makeJournalEntries($character, 'player_donation', 'player_donation', 'bounty');
+
+    $page = deviceVisit($device, '/character/wallets');
+    waitForJournalRows($page, [$character->character_id => 3]);
+    $page->type('wallet-ref-type-filter', 'bounty');
+    $page->click('[role="option"]');
+    waitForJournalRows($page, [$character->character_id => 1]);
+
+    $page->refresh();
+    waitForJournalRows($page, [$character->character_id => 1]);
+    waitUntil($page, '!! '.buttonLabelled('Remove bounty'), 3000);
+
+    $page->script(buttonLabelled('Remove bounty').'.click()');
+    waitForJournalRows($page, [$character->character_id => 3]);
+    $page->assertNoSmoke();
+})->with(['desktop', 'iphone']);

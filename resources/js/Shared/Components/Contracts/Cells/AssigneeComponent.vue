@@ -1,21 +1,13 @@
 <template>
-  <EntityByIdBlock
+  <ContractParty
     :id="contract.assignee_id"
-    :image-size="10"
-    name-font-size="sm"
-  />
-
-  <EntityByIdBlock
-    v-if="contract.acceptor_id !== 0 && contract.acceptor_id !== contract.assignee_id"
-    :id="contract.acceptor_id"
-    class="ml-6"
-    :image-size="6"
-    name-font-size="xs"
+    :secondary-id="contract.acceptor_id !== contract.assignee_id ? contract.acceptor_id : undefined"
+    secondary-label="Accepted by"
   />
 </template>
 
 <script setup>
-import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
+import ContractParty from "./ContractParty.vue";
 
 defineProps({
     contract: {

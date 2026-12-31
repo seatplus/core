@@ -1,24 +1,13 @@
 <template>
-  <EntityByIdBlock
+  <ContractParty
     :id="contract.for_corporation ? contract.issuer_corporation_id : contract.issuer_id"
-    :key="contract.for_corporation ? contract.issuer_corporation_id : contract.issuer_id"
-    :image-size="10"
-    name-font-size="sm"
-  />
-
-  <EntityByIdBlock
-    v-if="contract.for_corporation"
-    :id="contract.issuer_id"
-    :key="contract.issuer_id"
-    :with-sub-text="false"
-    class="ml-6"
-    :image-size="6"
-    name-font-size="xs"
+    :secondary-id="contract.for_corporation ? contract.issuer_id : undefined"
+    secondary-label="Issued by"
   />
 </template>
 
 <script setup>
-import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
+import ContractParty from "./ContractParty.vue";
 
 defineProps({
     contract: {

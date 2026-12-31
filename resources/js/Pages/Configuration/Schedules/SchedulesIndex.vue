@@ -1,95 +1,65 @@
 <template>
   <Settings>
     <AppHead app-title="Schedules Settings" />
-    <ul class="divide-y divide-gray-200">
+    <StaticData
+      :static-data="static_data"
+      :has-new-static-data="has_new_static_data"
+    />
+    <ul class="divide-y divide-line">
       <WideListElement
         v-for="schedule of schedules"
         :key="schedule.id"
         :url="detailsUrl(schedule.id)"
       >
         <template #avatar>
-          <svg
-            class="h-8 w-8 text-gray-400"
-            fill="none"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
+          <ClockIcon
+            class="h-8 w-8 text-content-subtle"
+            aria-hidden="true"
+          />
         </template>
         <template #upper_left>
-          {{ schedule.job }}.
+          <span :title="schedule.job">{{ readableJobName(schedule.job) }}</span>
         </template>
-        <template #upper_right>
-          {{ inversedExpressions[schedule.expression] }}
+        <template #lower_left>
+          {{ descriptions[schedule.expression] ?? schedule.expression }}
         </template>
         <template #navigation>
-          <svg
-            class="text-gray-400 h-5 w-5"
-            fill="currentColor"
-            viewBox="0 0 20 20"
-          >
-            <path
-              fill-rule="evenodd"
-              d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-              clip-rule="evenodd"
-            />
-          </svg>
+          <ChevronRightIcon
+            class="h-5 w-5 text-content-subtle"
+            aria-hidden="true"
+          />
         </template>
       </WideListElement>
-      <li>
-        <Link
-          :href="createUrl"
-          class="block hover:bg-gray-50 focus:outline-hidden focus:bg-gray-50 transition duration-150 ease-in-out"
-        >
-          <div class="flex items-center px-4 py-4 sm:px-6">
-            <div class="min-w-0 flex-1 flex items-center">
-              <div class="flex overflow-x-visible">
-                <svg
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  viewBox="0 0 24 24"
-                  class="w-8 h-8 text-gray-400"
-                >
-                  <path d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-              </div>
-              <div class="px-4 capitalize">
-                create
-              </div>
-            </div>
-            <div>
-              <svg
-                class="text-gray-400 h-5 w-5"
-                fill="currentColor"
-                viewBox="0 0 20 20"
-              >
-                <path
-                  fill-rule="evenodd"
-                  d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-                  clip-rule="evenodd"
-                />
-              </svg>
-            </div>
-          </div>
-        </Link>
-      </li>
+      <WideListElement :url="createUrl">
+        <template #avatar>
+          <DocumentPlusIcon
+            class="h-8 w-8 text-content-subtle"
+            aria-hidden="true"
+          />
+        </template>
+        <template #upper_left>
+          Create schedule
+        </template>
+        <template #navigation>
+          <ChevronRightIcon
+            class="h-5 w-5 text-content-subtle"
+            aria-hidden="true"
+          />
+        </template>
+      </WideListElement>
     </ul>
   </Settings>
 </template>
 
 <script setup>
 import { computed } from "vue";
-import { Link } from '@inertiajs/vue3';
+import { ChevronRightIcon } from "@heroicons/vue/20/solid";
+import { ClockIcon, DocumentPlusIcon } from "@heroicons/vue/24/outline";
 import Settings from "@/Pages/Configuration/Settings.vue"
 import WideListElement from "@/Shared/WideListElement.vue"
 import AppHead from "@/Shared/AppHead.vue";
+import StaticData from "./StaticData.vue";
+import { readableJobName } from "@/Functions/readableJobName";
 import ScheduleDetail from "@/actions/Seatplus/Web/Http/Controllers/Configuration/Schedules/ScheduleDetail";
 import SchedulesCreate from "@/actions/Seatplus/Web/Http/Controllers/Configuration/Schedules/SchedulesCreate";
 
@@ -101,18 +71,22 @@ const props = defineProps({
     expressions: {
         type: Object,
         required: true
+    },
+    static_data: {
+        type: Object,
+        required: true
+    },
+    has_new_static_data: {
+        type: Boolean,
+        default: undefined
     }
 });
 
-const inversedExpressions = computed(() => _.invert(props.expressions))
+const descriptions = computed(() => _.invert(props.expressions))
 
-const createUrl = computed(() => SchedulesCreate.url())
+const createUrl = SchedulesCreate.url()
 
 function detailsUrl(scheduleId) {
     return ScheduleDetail.url(scheduleId)
 }
 </script>
-
-<style scoped>
-
-</style>

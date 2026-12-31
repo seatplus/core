@@ -5,13 +5,13 @@ declare(strict_types=1);
 return [
     // The group itself
     'group' => 'Group',
-    'groups' => 'Groups',
     'members_count' => '{0} No members|{1} :count member|[2,*] :count members',
     'moderate' => [
         'no_applications' => 'No pending applications.',
         'no_members' => 'No members yet.',
         'no_moderators' => 'No moderators yet.',
         'search_users' => 'Search by character name…',
+        'no_results' => 'No results found',
     ],
     'delete_confirm' => 'Permanently delete ":name"? This cannot be undone.',
 

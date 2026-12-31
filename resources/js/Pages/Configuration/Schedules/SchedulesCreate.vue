@@ -1,69 +1,70 @@
 <template>
-  <div>
-    <AppHead app-title="Create Schedule" />
+  <div class="space-y-6">
+    <PageHeader
+      page-title="Create Schedule"
+      :breadcrumbs="breadcrumbs"
+    />
 
-    <div class="bg-white overflow-hidden shadow-sm rounded-lg">
-      <div class="px-4 py-5 sm:p-6">
-        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <InputGroup
-            for="schedule"
-            label="schedule"
+    <div class="overflow-hidden rounded-lg bg-surface-raised shadow-sm dark:ring-1 dark:ring-line">
+      <div class="grid grid-cols-1 gap-5 p-4 sm:grid-cols-2 sm:p-6">
+        <InputGroup
+          for="expression"
+          label="Schedule"
+        >
+          <SeatPlusSelect
+            id="expression"
+            v-model="form.expression"
           >
-            <SeatPlusSelect
-              id="schedule"
-              v-model="expression"
+            <option
+              v-for="(cronExpression, description) in cron"
+              :key="cronExpression"
+              :value="cronExpression"
             >
-              <option
-                v-for="(cronExpression, description, index) in cron"
-                :key="index"
-                :value="cronExpression"
-              >
-                {{ description }}
-              </option>
-            </SeatPlusSelect>
-          </InputGroup>
-          <InputGroup
-            for="job"
-            label="Job"
+              {{ description }}
+            </option>
+          </SeatPlusSelect>
+        </InputGroup>
+        <InputGroup
+          for="job"
+          label="Job"
+        >
+          <SeatPlusSelect
+            id="job"
+            v-model="form.job"
           >
-            <SeatPlusSelect
-              id="job"
-              v-model="job"
+            <option
+              v-for="jobName in jobs"
+              :key="jobName"
+              :value="jobName"
+              :title="jobName"
             >
-              <option
-                v-for="(jobName, index) in jobs"
-                :key="index"
-                :value="jobName"
-              >
-                {{ jobName }}
-              </option>
-            </SeatPlusSelect>
-          </InputGroup>
-        </div>
+              {{ readableJobName(jobName) }}
+            </option>
+          </SeatPlusSelect>
+        </InputGroup>
       </div>
-      <div class="px-4 py-3 bg-gray-50 text-right sm:px-6">
-        <span class="inline-flex rounded-md shadow-xs">
-          <Link
-            method="post"
-            :data="{ expression, job }"
-            preserve-state
-            :href="storeUrl"
-            class="inline-flex justify-center py-2 px-4 border border-transparent text-sm leading-5 font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-500 focus:outline-hidden focus:border-indigo-700 focus:ring-indigo active:bg-indigo-700 transition duration-150 ease-in-out"
-          >
-            Save
-          </Link>
-        </span>
+      <div class="bg-surface-muted px-4 py-3 text-right sm:px-6">
+        <Button
+          variant="primary"
+          :is-inertia-button="false"
+          :disabled="!form.expression || !form.job || form.processing"
+          @click="form.post(SchedulesPost.url())"
+        >
+          Save
+        </Button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
-import { Link } from '@inertiajs/vue3';
+import { useForm } from '@inertiajs/vue3';
 import InputGroup from "@/Shared/InputGroup.vue"
 import SeatPlusSelect from "@/Shared/SeatPlusSelect.vue"
-import AppHead from "@/Shared/AppHead.vue";
+import Button from "@/Shared/Layout/Button.vue";
+import PageHeader from "@/Shared/Layout/PageHeader.vue";
+import { readableJobName } from "@/Functions/readableJobName";
+import SchedulesIndex from "@/actions/Seatplus/Web/Http/Controllers/Configuration/Schedules/SchedulesIndex";
 import SchedulesPost from "@/actions/Seatplus/Web/Http/Controllers/Configuration/Schedules/SchedulesPost";
 
 defineProps({
@@ -81,12 +82,10 @@ defineProps({
     }
 });
 
-const expression = ref('')
-const job = ref('')
+const form = useForm({
+    expression: '',
+    job: '',
+})
 
-const storeUrl = computed(() => SchedulesPost.url())
+const breadcrumbs = [{ name: 'Schedules', route: SchedulesIndex.url() }]
 </script>
-
-<style scoped>
-
-</style>

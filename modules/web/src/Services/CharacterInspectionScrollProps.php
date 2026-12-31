@@ -52,7 +52,7 @@ class CharacterInspectionScrollProps
     {
         return array_merge(
             $this->assetProps($characterIds, $request, $watchlist),
-            $this->walletProps($characterIds),
+            $this->walletProps($characterIds, $request),
             $this->skillProps($characterIds),
             $this->contactProps($characterIds),
             $this->mailProps($characterIds),
@@ -278,13 +278,21 @@ class CharacterInspectionScrollProps
      * @param  array<int, int>  $characterIds
      * @return array<string, mixed>
      */
-    private function walletProps(array $characterIds): array
+    private function walletProps(array $characterIds, Request $request): array
     {
-        $props = [];
+        $refTypes = $this->selectedRefTypes($request);
+
+        $props = [
+            'ref_types' => fn () => WalletJournal::query()
+                ->whereIn('wallet_journable_id', $characterIds)
+                ->distinct()
+                ->orderBy('ref_type')
+                ->pluck('ref_type'),
+        ];
 
         foreach ($characterIds as $characterId) {
             $props["journal_{$characterId}"] = new DeferredScrollProp(
-                fn () => $this->journalQuery($characterId)->paginate(pageName: "journal_{$characterId}"),
+                fn () => $this->journalQuery($characterId, $refTypes)->paginate(pageName: "journal_{$characterId}"),
             );
             $props["transaction_{$characterId}"] = new DeferredScrollProp(
                 fn () => $this->transactionQuery($characterId)->paginate(pageName: "transaction_{$characterId}"),
@@ -295,11 +303,28 @@ class CharacterInspectionScrollProps
         return $props;
     }
 
-    /** @return Builder<WalletJournal> */
-    private function journalQuery(int $characterId): Builder
+    /** @return array<int, string> */
+    private function selectedRefTypes(Request $request): array
+    {
+        $refTypes = $request->input('ref_type');
+
+        if (! is_array($refTypes)) {
+            return [];
+        }
+
+        // PostgreSQL rejects NUL bytes and invalid UTF-8, so only names get through.
+        return array_filter($refTypes, fn (mixed $refType): bool => is_string($refType) && preg_match('/^\w+$/', $refType) === 1);
+    }
+
+    /**
+     * @param  array<int, string>  $refTypes
+     * @return Builder<WalletJournal>
+     */
+    private function journalQuery(int $characterId, array $refTypes): Builder
     {
         return WalletJournal::query()
             ->where('wallet_journable_id', $characterId)
+            ->when($refTypes !== [], fn (Builder $query) => $query->whereIn('ref_type', $refTypes))
             ->with('walletJournable')
             ->orderByDesc('date');
     }

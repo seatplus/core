@@ -19,36 +19,39 @@
             :key="character_id"
             class="space-y-4"
           >
-            <div class="border-b border-gray-200 pb-4">
-              <div class="h-6 w-1/3 rounded bg-gray-200 animate-pulse" />
+            <div class="border-b border-line pb-4">
+              <div class="h-6 w-1/3 rounded bg-surface-strong animate-pulse" />
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div class="bg-white overflow-hidden shadow-sm rounded-lg divide-y divide-gray-200">
+            <div
+              data-test="skills-skeleton"
+              class="grid grid-cols-1 sm:grid-cols-3 gap-4"
+            >
+              <div class="bg-surface-raised overflow-hidden shadow-sm dark:ring-1 dark:ring-line rounded-lg divide-y divide-line">
                 <div class="px-4 py-5 sm:px-6">
-                  <div class="h-4 w-1/2 rounded bg-gray-200 animate-pulse" />
+                  <div class="h-4 w-1/2 rounded bg-surface-strong animate-pulse" />
                 </div>
                 <div class="px-4 py-5 sm:px-6 space-y-3">
                   <div
                     v-for="row in 3"
                     :key="row"
-                    class="h-3 w-2/3 rounded bg-gray-100 animate-pulse"
+                    class="h-3 w-2/3 rounded bg-surface-strong animate-pulse"
                   />
                 </div>
               </div>
-              <div class="col-span-2 space-y-4">
+              <div class="sm:col-span-2 space-y-4">
                 <div
                   v-for="n in 2"
                   :key="n"
-                  class="bg-white overflow-hidden shadow-sm rounded-lg divide-y divide-gray-200"
+                  class="bg-surface-raised overflow-hidden shadow-sm dark:ring-1 dark:ring-line rounded-lg divide-y divide-line"
                 >
                   <div class="px-4 py-5 sm:px-6">
-                    <div class="h-4 w-1/3 rounded bg-gray-200 animate-pulse" />
+                    <div class="h-4 w-1/3 rounded bg-surface-strong animate-pulse" />
                   </div>
                   <div class="px-4 py-5 sm:px-6 space-y-3">
                     <div
                       v-for="row in 3"
                       :key="row"
-                      class="h-3 w-2/3 rounded bg-gray-100 animate-pulse"
+                      class="h-3 w-2/3 rounded bg-surface-strong animate-pulse"
                     />
                   </div>
                 </div>
@@ -58,13 +61,15 @@
         </div>
       </template>
 
-      <SkillsComponent
-        v-for="character_id in character_ids"
-        :key="character_id"
-        :character-id="character_id"
-        :skills="skills[character_id]"
-        :skill-queue="skillQueue[character_id]"
-      />
+      <div class="space-y-8">
+        <SkillsComponent
+          v-for="character_id in character_ids"
+          :key="character_id"
+          :character-id="character_id"
+          :skills="skills[character_id]"
+          :skill-queue="skillQueue[character_id]"
+        />
+      </div>
     </Deferred>
   </div>
 </template>
@@ -99,7 +104,3 @@ defineProps({
 
 const pageTitle = 'Character Skills'
 </script>
-
-<style scoped>
-
-</style>

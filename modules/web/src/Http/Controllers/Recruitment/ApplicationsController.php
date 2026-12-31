@@ -231,13 +231,15 @@ class ApplicationsController extends Controller
         return response()->json();
     }
 
-    public function getBatchUpdate(string $application_id, int $character_id, ApplicationGroupService $groupService): string
+    public function getBatchUpdate(string $application_id, int $character_id, ApplicationGroupService $groupService): JsonResponse
     {
         $this->abortUnlessInspected($application_id, $character_id, $groupService);
 
-        return BatchUpdate::query()
+        $batchUpdate = BatchUpdate::query()
             ->where('batchable_id', $character_id)
-            ->first()
-            ->toJson();
+            ->first();
+
+        // response()->json(null) would send {}.
+        return JsonResponse::fromJsonString($batchUpdate?->toJson() ?? 'null');
     }
 }

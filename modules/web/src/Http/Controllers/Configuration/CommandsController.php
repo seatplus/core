@@ -26,16 +26,16 @@
 
 namespace Seatplus\Web\Http\Controllers\Configuration;
 
-use Illuminate\Http\Response;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Artisan;
 use Seatplus\Web\Http\Controllers\Controller;
 
 class CommandsController extends Controller
 {
-    public function clear(): Response
+    public function clear(): RedirectResponse
     {
         Artisan::call('seatplus:cache:clear --force');
 
-        return response('Success');
+        return back()->with('success', 'Cache cleared');
     }
 }

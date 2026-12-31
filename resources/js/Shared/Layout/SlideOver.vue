@@ -17,8 +17,8 @@
         >
           <div
             v-if="open"
-            class="absolute inset-0 bg-gray-500/75 transition-opacity"
-            @click="flipStatus()"
+            class="absolute inset-0 bg-scrim/75 transition-opacity"
+            @click="close"
           />
         </transition>
 
@@ -35,47 +35,55 @@
               v-if="open"
               class="w-screen max-w-md"
             >
-              <div class="h-full flex flex-col space-y-6 py-6 bg-white shadow-xl overflow-y-scroll">
-                <header class="px-4 sm:px-6">
-                  <div class="flex items-start justify-between space-x-3">
-                    <h2 class="text-lg leading-7 font-medium text-gray-900">
-                      <slot name="title">
-                        Panel title
-                      </slot>
-                    </h2>
-                    <div class="h-7 flex items-center">
-                      <button
-                        aria-label="Close panel"
-                        class="text-gray-400 hover:text-gray-500 transition ease-in-out duration-150"
-                        @click="flipStatus"
+              <FocusTrap
+                class="h-full"
+                :initial-focus="panel"
+                :features="trapFeatures"
+              >
+                <div
+                  ref="panel"
+                  role="dialog"
+                  aria-modal="true"
+                  :aria-labelledby="titleId"
+                  tabindex="-1"
+                  class="h-full flex flex-col space-y-6 py-6 bg-surface-overlay shadow-xl dark:border-l dark:border-line overflow-y-scroll outline-none"
+                >
+                  <header class="px-6">
+                    <div class="flex items-start justify-between space-x-3">
+                      <h2
+                        :id="titleId"
+                        class="text-lg leading-7 font-medium text-content"
                       >
-                        <svg
-                          class="h-6 w-6"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
+                        <slot name="title" />
+                      </h2>
+                      <div class="h-7 flex items-center">
+                        <button
+                          type="button"
+                          aria-label="Close panel"
+                          class="rounded-md text-content-subtle hover:text-content-muted transition ease-in-out duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                          @click="close"
                         >
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M6 18L18 6M6 6l12 12"
-                          />
-                        </svg>
-                      </button>
+                          <svg
+                            class="h-6 w-6"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            aria-hidden="true"
+                          >
+                            <path
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              stroke-width="2"
+                              d="M6 18L18 6M6 6l12 12"
+                            />
+                          </svg>
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                </header>
-                <slot>
-                  <div class="relative flex-1 px-4 sm:px-6">
-                    <!-- Replace with your content -->
-                    <div class="absolute inset-0 px-4 sm:px-6">
-                      <div class="h-full border-2 border-dashed border-gray-200" />
-                    </div>
-                    <!-- /End replace -->
-                  </div>
-                </slot>
-              </div>
+                  </header>
+                  <slot />
+                </div>
+              </FocusTrap>
             </div>
           </transition>
         </section>
@@ -85,17 +93,20 @@
 </template>
 
 <script setup>
+import { ref, useId } from "vue";
+import { FocusTrap } from "@headlessui/vue";
+import { trapFeatures, useDialog } from "@/composables/useDialog";
+
 const props = defineProps({
     open: Boolean
 });
 
 const emit = defineEmits(['update:open']);
 
-function flipStatus() {
-    emit('update:open', !props.open)
-}
+const titleId = useId()
+const panel = ref(null)
+
+const close = () => emit('update:open', false)
+
+useDialog(() => props.open, close)
 </script>
-
-<style scoped>
-
-</style>

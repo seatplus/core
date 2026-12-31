@@ -1,7 +1,7 @@
 <template>
   <div 
     :class="{'sm:grid-cols-2': countColumns === 2, 'sm:grid-cols-3': countColumns === 3,'sm:grid-cols-4': countColumns === 4, 'sm:grid-cols-5': countColumns === 5, 'sm:grid-cols-6': countColumns === 6, 'sm:grid-cols-7': countColumns === 7, 'sm:grid-cols-8': countColumns === 8, 'sm:grid-cols-9': countColumns === 9, 'sm:grid-cols-10': countColumns === 10, 'sm:grid-cols-11': countColumns === 11, 'sm:grid-cols-12': countColumns === 12}"
-    class="hidden z-10 sticky top-0 border-t border-b border-gray-200 bg-gray-50 text-sm font-medium text-gray-500 sm:grid sm:gap-1 grid-flow-row "
+    class="hidden z-10 sticky top-0 border-t border-b border-line bg-surface-muted text-sm font-medium text-content-muted sm:grid sm:gap-1 grid-flow-row"
   >
     <div
       v-for="(title, index) in columns"
@@ -14,7 +14,7 @@
   </div>
   <ul
     :id="bodyId"
-    class="divide-y divide-gray-200"
+    class="divide-y divide-line"
   >
     <slot
       :columns="columns"
@@ -73,4 +73,3 @@ const columns = computed(() => _.map(props.headerTitles, function (title) {
     }
 }))
 </script>
-

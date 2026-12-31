@@ -35,7 +35,3 @@ function getTimeFromNow() {
     return props.format ? dayjs(props.timestamp, props.format).fromNow() : dayjs(props.timestamp).fromNow()
 }
 </script>
-
-<style scoped>
-
-</style>

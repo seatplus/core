@@ -21,7 +21,7 @@ const props = defineProps({
     tailwindClass: {
         type: String,
         required: false,
-        default: 'text-sm whitespace-nowrap text-gray-500'
+        default: 'text-sm whitespace-nowrap text-content-muted'
     }
 });
 
@@ -48,7 +48,7 @@ const fetch = async () => {
 }
 
 const observer = new IntersectionObserver(function(entries) {
-    if(entries[0].isIntersecting === true) {
+    if(entries.some((entry) => entry.isIntersecting)) {
         if(isComplete.value)
             return
 
@@ -64,7 +64,3 @@ onUnmounted(() => {
     observer.disconnect()
 })
 </script>
-
-<style scoped>
-
-</style>

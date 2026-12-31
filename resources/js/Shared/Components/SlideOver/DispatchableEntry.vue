@@ -1,53 +1,58 @@
 <template>
   <li
-    :class="['px-6 py-5 relative', {'cursor-pointer': status === 'ready'}]"
+    class="relative"
     @click="dispatchJob"
   >
-    <div class="group flex justify-between items-center space-x-2">
-      <div class="-m-1 p-1 block">
-        <span class="absolute inset-0 group-hover:bg-gray-50" />
-        <div class="flex-1 flex items-center min-w-0 relative">
-          <EveImage
-            :object="entry"
-            :size="256"
-            tailwind_class="h-10 w-10 rounded-full"
+    <button
+      type="button"
+      class="flex w-full items-center justify-between gap-2 px-6 py-5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+      :class="canDispatch ? 'cursor-pointer hover:bg-surface-muted' : 'cursor-default'"
+      :aria-disabled="! canDispatch"
+    >
+      <span class="flex min-w-0 flex-1 items-center">
+        <EveImage
+          :object="entry"
+          :size="256"
+          class="shrink-0"
+          tailwind_class="h-10 w-10 rounded-full"
+        />
+        <span class="ml-4 min-w-0 text-sm leading-5">
+          <span class="block truncate font-medium text-content">{{ entry.name }}</span>
+          <span
+            class="block truncate text-content-muted"
+            aria-live="polite"
+          >{{ statusText }}</span>
+          <Time
+            v-if="time && status !== 'ready'"
+            class="block truncate text-content-muted"
+            :timestamp="time"
           />
-          <div class="ml-4 truncate">
-            <div class="text-sm leading-5 font-medium text-gray-900 truncate">
-              {{ entry.name }}
-            </div>
-            <div class="text-sm leading-5 text-gray-500 truncate">
-              <span v-if="status === 'ready'">job can be dispatched</span>
-              <span v-if="['pending', 'finished', 'failures'].includes(status)">
-                <Time
-                  v-if="time"
-                  :timestamp="time"
-                />
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
+        </span>
+      </span>
 
-      <div class="relative inline-block text-left">
-        <PlayIcon
-          v-if="status === 'ready'"
-          class="h-8 w-8 text-gray-400"
-        />
-        <ArrowPathIcon
-          v-if="status === 'pending'"
-          class="h-8 w-8 text-amber-400 animate-spin"
-        />
-        <CheckCircleIcon
-          v-if="status === 'finished'"
-          class="h-8 w-8 text-emerald-400"
-        />
-        <XCircleIcon
-          v-if="status === 'failures'"
-          class="h-8 w-8 text-red-400"
-        />
-      </div>
-    </div>
+      <PlayIcon
+        v-if="status === 'ready'"
+        class="h-8 w-8 shrink-0 text-content-subtle"
+        aria-hidden="true"
+      />
+      <ArrowPathIcon
+        v-else-if="status === 'pending'"
+        class="h-8 w-8 shrink-0 text-warning-icon animate-spin"
+        aria-hidden="true"
+      />
+      <span
+        v-else-if="status === 'finished'"
+        class="shrink-0"
+        data-test="job-finished"
+      >
+        <CheckCircleIcon class="h-8 w-8 text-success-icon" />
+      </span>
+      <XCircleIcon
+        v-else-if="status === 'failures'"
+        class="h-8 w-8 shrink-0 text-danger-icon"
+        aria-hidden="true"
+      />
+    </button>
   </li>
 </template>
 
@@ -74,6 +79,13 @@ const batch_id = ref(_.get(props.entry, 'batch.batch_id'))
 const updateStatus = ref()
 const dispatch_transfer_object = computed(() => usePage().props.dispatchTransferObject)
 const time = computed(() => _.get(props.entry, 'batch.time'))
+const canDispatch = computed(() => status.value === 'ready' && ! dispatchRequest.processing)
+const statusText = computed(() => ({
+    ready: 'job can be dispatched',
+    pending: 'update is running',
+    finished: 'update finished',
+    failures: 'update failed',
+})[status.value] ?? 'status unknown')
 
 async function getStatus() {
     const result = await statusRequest.get(getBatchStatus.url(batch_id.value))
@@ -90,7 +102,7 @@ watch(status, (newValue, oldValue) => {
         updateStatus.value = setInterval(getStatus,1000);
     if(oldValue === 'pending')
         clearInterval(updateStatus.value)
-})
+}, { immediate: true })
 
 onUnmounted(() => {
     if (updateStatus.value)
@@ -98,6 +110,10 @@ onUnmounted(() => {
 })
 
 const dispatchJob = async () => {
+    if (! canDispatch.value) {
+        return
+    }
+
     try {
         const batchId = await dispatchRequest.transform(() => ({
             character_id: props.entry.character_id,
@@ -118,7 +134,3 @@ const dispatchJob = async () => {
     }
 }
 </script>
-
-<style scoped>
-
-</style>

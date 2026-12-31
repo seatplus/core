@@ -1,0 +1,280 @@
+<?php
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Seatplus\Auth\Models\Permissions\Permission;
+use Seatplus\EsiClient\EsiClient;
+use Seatplus\Eveapi\Models\Character\CharacterInfo;
+use Seatplus\Eveapi\Models\Contracts\ContractItem;
+use Seatplus\Eveapi\Models\SsoScopes;
+use Seatplus\Eveapi\Models\Universe\Group;
+use Seatplus\Eveapi\Models\Universe\Location;
+use Seatplus\Eveapi\Models\Universe\Type;
+use Seatplus\Eveapi\Models\Wallet\WalletJournal;
+use Seatplus\Eveapi\Services\Esi\AccessTokenProvider;
+
+require_once __DIR__.'/helpers.php';
+
+uses(RefreshDatabase::class);
+
+const SHARED_WALLET_INPUT = "document.getElementById('wallet-ref-type-filter')";
+
+const SHARED_OPTION_COUNT = "document.querySelectorAll('[role=option]').length";
+
+const SHARED_DIALOG = "document.querySelector('#destination [role=dialog]')";
+
+/** Opens a wallet with one bounty and one donation. */
+function visitSharedWallet(): mixed
+{
+    $character = actingAsCharacter();
+    WalletJournal::factory()
+        ->count(2)
+        ->sequence(['ref_type' => 'bounty'], ['ref_type' => 'player_donation'])
+        ->create([
+            'wallet_journable_id' => $character->character_id,
+            'wallet_journable_type' => CharacterInfo::class,
+        ]);
+
+    $page = visit('/character/wallets');
+    waitUntil($page, "document.querySelectorAll('#journal-body-{$character->character_id} > li').length === 2");
+
+    return $page;
+}
+
+function openSharedWalletList(mixed $page): void
+{
+    $page->click('#wallet-ref-type-filter');
+    pressOnFocused($page, 'ArrowDown');
+    waitUntil($page, SHARED_OPTION_COUNT.' > 0', 3000);
+}
+
+/** Lets the ESI search find two corporations and one solar system. */
+function fakeSharedEsiSearch(CharacterInfo $character): void
+{
+    updateRefreshTokenWithScopes($character->refreshToken, ['esi-search.search_structures.v1']);
+    cache()->flush();
+
+    test()->mock(AccessTokenProvider::class)->shouldReceive('get')->andReturn('token');
+    $esi = test()->mock(EsiClient::class);
+    $esi->shouldReceive('withToken')->andReturnSelf();
+    $esi->shouldReceive('invoke')->andReturnUsing(fn (string $method) => makeEsiRawResponse(makeEsiResult($method === 'get'
+        ? (object) ['corporation' => [98000001, 98000002], 'solar_system' => [30000142]]
+        : [
+            (object) ['id' => 98000001, 'name' => 'Karma Fleet', 'category' => 'corporation'],
+            (object) ['id' => 98000002, 'name' => 'Karma Wing', 'category' => 'corporation'],
+            (object) ['id' => 30000142, 'name' => 'Karmaland', 'category' => 'solar_system'],
+        ])));
+}
+
+/** Expects a labelled modal dialog that holds the focus while Tab goes round once in both directions. */
+function assertSharedDialogHoldsFocus(mixed $page, string $title): void
+{
+    waitUntil($page, SHARED_DIALOG.'?.contains(document.activeElement)', 3000);
+    $page->assertScript(SHARED_DIALOG.".getAttribute('aria-modal')", 'true');
+    $page->assertScript('document.getElementById('.SHARED_DIALOG.".getAttribute('aria-labelledby')).innerText.trim()", $title);
+
+    foreach (['Tab', 'Shift+Tab'] as $key) {
+        for ($press = 0; $press < 8; $press++) {
+            pressOnFocused($page, $key);
+            waitUntil($page, SHARED_DIALOG.'.contains(document.activeElement)', 1000);
+        }
+    }
+}
+
+function assertSharedDialogReturnsFocus(mixed $page, string $opener): void
+{
+    waitUntil($page, SHARED_DIALOG.' === null', 3000);
+    waitUntil($page, "document.activeElement === {$opener}", 3000);
+}
+
+it('removes a wallet filter with the first click while the list is open', function () {
+    $page = visitSharedWallet();
+    openSharedWalletList($page);
+    pressOnFocused($page, 'Enter');
+    $pill = "[...document.querySelectorAll('main button')].find((button) => button.textContent.trim().startsWith('Remove '))";
+    waitUntil($page, "!! {$pill}");
+    waitUntil($page, '! '.SHARED_WALLET_INPUT.'.disabled');
+
+    openSharedWalletList($page);
+    $page->script("{$pill}.dataset.test = 'wallet-pill'");
+    $page->click('@wallet-pill');
+
+    waitUntil($page, "! {$pill}", 3000);
+    waitUntil($page, SHARED_OPTION_COUNT.' === 0', 3000);
+    $page->assertNoSmoke();
+});
+
+it('closes the wallet list with Tab', function () {
+    $page = visitSharedWallet();
+    openSharedWalletList($page);
+
+    pressOnFocused($page, 'Tab');
+
+    waitUntil($page, SHARED_OPTION_COUNT.' === 0', 3000);
+    $page->assertScript('document.activeElement !== '.SHARED_WALLET_INPUT);
+});
+
+it('refers to the wallet list only while it exists', function () {
+    $page = visitSharedWallet();
+    $page->assertScript(SHARED_WALLET_INPUT.".hasAttribute('aria-controls')", false);
+
+    openSharedWalletList($page);
+    $page->assertScript('document.getElementById('.SHARED_WALLET_INPUT.".getAttribute('aria-controls')).getAttribute('role')", 'listbox');
+
+    $page->typeSlowly('wallet-ref-type-filter', 'xyz', 20);
+    $page->waitForText('No matching entry types');
+    $page->assertScript(SHARED_WALLET_INPUT.".hasAttribute('aria-controls')", false);
+});
+
+it('selects a result of the ESI search with the keyboard', function () {
+    $character = actingAsCharacter();
+    makeRecruiterOfCorporation($character, 'can open or close corporations for recruitment');
+    fakeSharedEsiSearch($character);
+    $selector = 'input[placeholder="Search any corporation"]';
+    $input = "document.querySelector('{$selector}')";
+
+    $page = visit('/recruitment/manage');
+    $page->click('Open posting');
+    $page->type($selector, 'Karma');
+    waitUntil($page, SHARED_OPTION_COUNT.' === 3');
+    $page->assertScript("{$input}.getAttribute('aria-expanded')", 'true');
+
+    pressOnFocused($page, 'Escape');
+    waitUntil($page, SHARED_OPTION_COUNT.' === 0', 3000);
+    $page->assertScript("{$input}.value", 'Karma');
+
+    pressOnFocused($page, 'ArrowDown');
+    waitUntil($page, SHARED_OPTION_COUNT.' === 3', 3000);
+    pressOnFocused($page, 'ArrowDown');
+    pressOnFocused($page, 'ArrowDown');
+    pressOnFocused($page, 'ArrowUp');
+    pressOnFocused($page, 'Enter');
+
+    waitUntil($page, "{$input}.value === 'Karma Wing'", 3000);
+    waitUntil($page, SHARED_OPTION_COUNT.' === 0', 3000);
+    $page->assertNoSmoke();
+});
+
+it('saves global scopes without a corporation that was chosen before', function () {
+    $character = actingAsCharacter();
+    userOfCharacter($character->character_id)->givePermissionTo(Permission::findOrCreate('superuser'));
+    fakeSharedEsiSearch($character);
+    $selector = 'input[placeholder="corporation or alliance name"]';
+
+    $page = visit(route('view.create.scopes', absolute: false));
+    $page->type($selector, 'Karma');
+    waitUntil($page, SHARED_OPTION_COUNT.' > 0');
+    pressOnFocused($page, 'ArrowDown');
+    pressOnFocused($page, 'Enter');
+    waitUntil($page, SHARED_OPTION_COUNT.' === 0', 3000);
+
+    $page->script("[...document.querySelectorAll('[role=radio]')].find((option) => option.textContent.trim().startsWith('global')).click()");
+    $page->script(scopeSwitch('Character Scopes', 'Skills').'.click()');
+    $page->click('button:has-text("Save")');
+    waitUntil($page, 'location.pathname === '.json_encode(route('settings.scopes', absolute: false)));
+
+    expect(SsoScopes::query()->get(['morphable_id', 'type'])->toArray())->toBe([['morphable_id' => null, 'type' => 'global']]);
+});
+
+it('adds an item to the watchlist with the keyboard and the mouse', function (bool $usesKeyboard) {
+    $character = actingAsCharacter();
+    makeRecruiterOfCorporation($character, 'can open or close corporations for recruitment');
+    openPostingWithStages($character->corporation_id, [['label' => 'Open', 'role' => null]]);
+    foreach (['Tritanium Alpha', 'Tritanium Beta'] as $name) {
+        Type::factory()->create(['group_id' => Group::factory()->state(['name' => 'Mineral']), 'name' => $name]);
+    }
+    cache()->flush();
+
+    $page = visit('/recruitment/manage');
+    $page->waitForText('Review stages');
+    $page->script("[...document.querySelectorAll('button')].find((button) => button.textContent.includes('Manage watchlist')).click()");
+    $page->type('input[placeholder="Search for items"]', 'Tritanium');
+    waitUntil($page, SHARED_OPTION_COUNT.' === 2');
+    $second = $page->script("document.querySelectorAll('[role=option]')[1].innerText.trim()");
+
+    if ($usesKeyboard) {
+        pressOnFocused($page, 'ArrowDown');
+        pressOnFocused($page, 'Enter');
+    } else {
+        $page->click('[role="option"]:nth-child(2)');
+    }
+
+    waitUntil($page, "[...document.querySelectorAll('main button')].some((button) => button.textContent.trim() === ".json_encode("Remove {$second}").')', 3000);
+    waitUntil($page, SHARED_OPTION_COUNT.' === 0', 3000);
+    $page->assertNoSmoke();
+})->with(['keyboard' => true, 'mouse' => false]);
+
+it('keeps the focus in a modal and returns it', function (string $closeWith) {
+    $character = actingAsCharacter();
+    grantAclAdmin($character->character_id);
+    $role = makeManualRole('Directors');
+    $opener = "[...document.querySelectorAll('main button')].find((button) => button.textContent.trim() === 'Delete group')";
+
+    $page = visit("/acl/hub/{$role->id}");
+    waitUntil($page, "!! {$opener}");
+    tabTo($page, $opener);
+    pressOnFocused($page, 'Enter');
+    assertSharedDialogHoldsFocus($page, 'Delete group');
+
+    $closeWith === 'Escape' ? pressOnFocused($page, 'Escape') : $page->click('Cancel');
+
+    assertSharedDialogReturnsFocus($page, $opener);
+    expect($role->fresh())->not->toBeNull();
+    $page->assertNoSmoke();
+})->with(['Escape', 'Cancel']);
+
+it('keeps the focus in a slide-over and returns it', function (string $closeWith) {
+    actingAsCharacter();
+
+    $page = visit('/character/wallets');
+    $page->waitForText('Character Wallets');
+    tabTo($page, buttonLabelled('Update'));
+    pressOnFocused($page, 'Enter');
+    assertSharedDialogHoldsFocus($page, 'Dispatch Update Job');
+
+    $closeWith === 'Escape' ? pressOnFocused($page, 'Escape') : $page->click('#destination button[aria-label="Close panel"]');
+
+    assertSharedDialogReturnsFocus($page, buttonLabelled('Update'));
+    $page->assertNoSmoke();
+})->with(['Escape', 'button']);
+
+it('closes only an open list with the first Escape in a modal', function () {
+    $character = actingAsCharacter();
+    fakeSharedEsiSearch($character);
+    $locationId = 987654321;
+    Location::factory()->create(['location_id' => $locationId]);
+    makeCharacterAsset($character, $locationId, $locationId);
+
+    $page = visit('/character/assets');
+    assetTextVisible($page, 'Add location information');
+    $page->script("[...document.querySelectorAll('button')].find((button) => button.textContent.includes('Add location information')).click()");
+    waitUntil($page, '!! '.SHARED_DIALOG, 3000);
+    $page->type('input[placeholder="Search for a solar system"]', 'Karma');
+    waitUntil($page, SHARED_OPTION_COUNT.' === 3');
+
+    pressOnFocused($page, 'Escape');
+    waitUntil($page, SHARED_OPTION_COUNT.' === 0', 3000);
+    // Closing the modal would take 200 ms.
+    $page->wait(0.5);
+    $page->assertScript('!! '.SHARED_DIALOG);
+
+    pressOnFocused($page, 'Escape');
+    waitUntil($page, SHARED_DIALOG.' === null', 3000);
+});
+
+it('uses the width of a phone for a modal with a close button', function () {
+    $character = actingAsCharacter();
+    $contract = makeCharacterContracts($character, 1)->first();
+    ContractItem::factory()->create([
+        'contract_id' => $contract->contract_id,
+        'type_id' => Type::factory()->state(['group_id' => Group::factory()]),
+    ]);
+    $link = "document.querySelector('#contracts-body-{$character->character_id} a[href*=\"/contract/\"]')";
+
+    $page = deviceVisit('iphone', '/character/contracts');
+    waitUntil($page, "!! {$link}");
+    $page->script("{$link}.click()");
+    $page->waitForText('Contract Details');
+
+    // The container has a padding of 16 px on each side.
+    waitUntil($page, "document.querySelector('[role=dialog] .shadow-xl')?.getBoundingClientRect().width === document.documentElement.clientWidth - 32", 3000);
+});

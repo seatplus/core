@@ -1,16 +1,17 @@
 <template>
   <CardWithHeader>
     <template #header>
-      <div class="flex">
+      <div class="flex flex-col gap-4 sm:flex-row">
         <EntityBlock
           class="grow"
           :entity="character"
         />
         <div>
-          <div class="flex-none text-right text-sm text-gray-500">
+          <div class="text-sm text-content-muted sm:text-right">
             Contacts
           </div>
           <SimpleInlineList
+            v-if="contacts.length > 0"
             :key="character.character_id"
             v-model="selected_filter"
             legend="Filter contacts"
@@ -22,25 +23,37 @@
     <div class="relative max-h-96 overflow-y-auto">
       <p
         v-if="filteredContacts.length === 0"
-        class="py-12 text-center text-sm text-gray-500"
+        class="py-12 text-center text-sm text-content-muted"
       >
         No contacts
       </p>
 
-      <StickyHeaderTable
-        v-else
-        :header-titles="headerTitles"
-      >
-        <template #default="{ countColumns, columns }">
+      <template v-else>
+        <div class="sticky top-0 z-10 hidden grid-cols-12 items-end border-b border-line bg-surface-muted px-3 text-sm font-medium text-content-muted sm:grid">
+          <div class="col-span-4 px-3 py-1">
+            Contact
+          </div>
+          <div class="col-span-2 px-3 py-1">
+            Labels
+          </div>
+          <div class="col-span-2 px-3 py-1 text-right">
+            Standing
+          </div>
+          <div class="col-span-2 px-3 py-1 text-right">
+            Corporation standing
+          </div>
+          <div class="col-span-2 px-3 py-1 text-right">
+            Alliance standing
+          </div>
+        </div>
+        <ul class="divide-y divide-line">
           <CharacterContactsRowComponent
             v-for="entry in filteredContacts"
             :key="entry.contact_id"
             :entry="entry"
-            :columns="columns"
-            :number-columns="countColumns"
           />
-        </template>
-      </StickyHeaderTable>
+        </ul>
+      </template>
     </div>
   </CardWithHeader>
 </template>
@@ -49,7 +62,6 @@
 import EntityBlock from "@/Shared/Layout/Eve/EntityBlock.vue";
 import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
 import CharacterContactsRowComponent from "./CharacterContactsRowComponent.vue";
-import StickyHeaderTable from "@/Shared/Layout/Table/StickyHeaderTable.vue";
 import SimpleInlineList from "../../Layout/SimpleInlineList.vue";
 import { computed, ref } from "vue";
 
@@ -64,18 +76,10 @@ const props = defineProps({
     },
 });
 
-const selected_filter = ref('')
+const selected_filter = ref('all')
 const options = [
     {id: 'all', title: 'All contacts'},
     {id: 'standing', title: 'Only With Standing Offset'},
-]
-
-const headerTitles = [
-    {title: 'Contact', columnSpan: 2},
-    {title: 'Labels', columnSpan: 1},
-    {title: 'Standing', columnSpan: 1},
-    {title: 'Corporation standing', columnSpan: 1},
-    {title: 'Alliance standing', columnSpan: 1},
 ]
 
 const diff = (a,b) => a > b ? a - b : b - a
@@ -83,10 +87,6 @@ const diff = (a,b) => a > b ? a - b : b - a
 const filteredContacts = computed(() => {
 
     let unsortedContacts = props.contacts
-
-    if(selected_filter.value === 'wofaction') {
-        unsortedContacts = _.filter(props.contacts, {contact_type: 'faction'})
-    }
 
     if(selected_filter.value === 'standing') {
         unsortedContacts =  _.filter(props.contacts, (contact) => {
@@ -114,7 +114,3 @@ const filteredContacts = computed(() => {
         .value()
 })
 </script>
-
-<style scoped>
-
-</style>

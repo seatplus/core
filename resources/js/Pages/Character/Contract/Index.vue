@@ -42,7 +42,3 @@ defineProps({
 
 const pageTitle = 'Character Contracts'
 </script>
-
-<style scoped>
-
-</style>

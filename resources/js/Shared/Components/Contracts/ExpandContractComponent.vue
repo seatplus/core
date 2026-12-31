@@ -4,12 +4,14 @@
     v-if="contract.items > 0"
     :type="inspectionUrls ? 'button' : undefined"
     :href="inspectionUrls ? undefined : url"
+    class="inline-flex items-center gap-1.5 rounded-sm text-sm font-medium cursor-pointer text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
     @click.stop.prevent="open()"
   >
     <ArrowsPointingOutIcon
-      class="shrink-0 h-5 w-5 text-gray-500 cursor-pointer hover:text-gray-400"
+      class="shrink-0 h-5 w-5"
+      aria-hidden="true"
     />
-    <span class="sr-only">Open contract</span>
+    <span class="sm:sr-only">Open contract</span>
   </component>
   <teleport to="#destination">
     <WithDismissButtonModal
@@ -18,7 +20,7 @@
     >
       <DialogTitle
         as="h3"
-        class="text-lg leading-6 font-medium text-gray-900"
+        class="text-lg leading-6 font-medium text-content"
       >
         Contract Details
       </DialogTitle>
@@ -70,7 +72,3 @@ const open = () => {
     openModal.value = true
 }
 </script>
-
-<style scoped>
-
-</style>

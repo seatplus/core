@@ -1,14 +1,15 @@
 <template>
   <span
-    class="inline-flex items-center gap-x-1 rounded-md py-0.5 pl-0.5 pr-1.5 text-xs font-medium"
-    :class="chipClass"
+    class="inline-flex max-w-full items-center gap-x-1 rounded-md py-0.5 pl-0.5 pr-1.5 text-xs font-medium"
+    :class="variantClasses[variant]"
   >
     <EveImage
+      class="shrink-0"
       :object="imageObject"
       :size="32"
       tailwind_class="h-4 w-4 rounded-full"
     />
-    {{ label }}
+    <span class="min-w-0 wrap-break-word">{{ label }}</span>
   </span>
 </template>
 
@@ -20,8 +21,18 @@ import { useResolveEntity } from "@/Functions/useResolveEntity";
 const props = defineProps({
     // { id, name, category | entity_type }
     entity: { type: Object, required: true },
-    chipClass: { type: String, default: "bg-indigo-50 text-indigo-700" },
+    variant: {
+        type: String,
+        default: "accent",
+        validator: (variant) => ["accent", "warning", "danger"].includes(variant),
+    },
 });
+
+const variantClasses = {
+    accent: "bg-accent-soft text-accent-soft-content",
+    warning: "bg-warning-surface text-warning-content",
+    danger: "bg-danger-surface text-danger-content",
+};
 
 // EveImage keys off `<category>_id`. Form selections carry `category`; resource entities carry
 // `entity_type` — support both so the portrait/logo renders in every flow.

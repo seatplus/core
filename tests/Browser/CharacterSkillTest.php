@@ -80,3 +80,61 @@ it('shows an empty skill queue state when nothing is training', function (string
 
     snap($page, "character-skills-empty-queue-{$device}");
 })->with(['desktop', 'iphone']);
+
+it('stacks the skill queue and the skills in one column on a phone', function () {
+    seedCharacterSkills(actingAsCharacter());
+
+    $page = deviceVisit('iphone', '/character/skills');
+    $page->waitForText('Spaceship Command');
+
+    snap($page, 'character-skills-columns-iphone');
+    expect(gridColumnCount($page, "[...document.querySelectorAll('h3')].find((heading) => heading.textContent.trim() === 'Skill Queue')"))->toBe(1);
+});
+
+it('stacks the loading skeleton of the skills in one column on a phone', function () {
+    seedCharacterSkills(actingAsCharacter());
+
+    $page = deviceVisit('iphone', '/character/wallets');
+    $page->waitForText('Journal');
+    $page->waitForEvent('networkidle');
+
+    // The skeleton only stays visible while the deferred props are held back.
+    $page->script(<<<'JS'
+        (() => {
+            const { setRequestHeader, send } = XMLHttpRequest.prototype;
+            XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
+                this.isPartialReload ||= name.toLowerCase() === 'x-inertia-partial-data';
+                return setRequestHeader.call(this, name, value);
+            };
+            XMLHttpRequest.prototype.send = function (body) {
+                if (! this.isPartialReload) send.call(this, body);
+            };
+            document.querySelector('a[href$="/character/skills"]').click();
+        })()
+        JS);
+    $page->waitForText('Character Skills');
+
+    $page->assertDontSee('Skill Queue');
+    snap($page, 'character-skills-skeleton-columns-iphone');
+    expect(gridColumnCount($page, "document.querySelector('[data-test=skills-skeleton]')"))->toBe(1);
+});
+
+it('tells the active level of a skill from its trained level', function () {
+    $character = actingAsCharacter();
+    Skill::factory()->create([
+        'character_id' => $character->character_id,
+        'skill_id' => makeSkillType(['type' => 3300, 'type_name' => 'Gunnery', 'group' => 255, 'group_name' => 'Gunnery'])->type_id,
+        'active_skill_level' => 3,
+        'trained_skill_level' => 5,
+        'skillpoints_in_skill' => 256_000,
+    ]);
+    $levels = "document.querySelector('main li [role=img]')";
+
+    $page = visit('/character/skills');
+    waitUntil($page, "!! {$levels}");
+
+    $page->assertScript("{$levels}.getAttribute('aria-label')", 'Level 5 of 5, 3 active');
+    // The outline icon has no fill.
+    expect($page->script("[...{$levels}.querySelectorAll('svg')].map((star) => star.getAttribute('fill') !== 'none')"))
+        ->toBe([true, true, true, false, false]);
+});

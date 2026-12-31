@@ -98,6 +98,20 @@ it('opens a container’s contents in a modal on click', function (string $devic
     snap($page, "character-assets-contents-modal-{$device}");
 })->with(['desktop', 'iphone']);
 
+it('opens the contents modal close to the bottom edge of a phone', function () {
+    $character = actingAsCharacter();
+    ['capital' => $capital, 'freighter' => $freighter] = makeNestedAssetChain($character);
+
+    $page = deviceVisit('iphone', '/character/assets');
+    $page->waitForText('Character Assets');
+    assetTextVisible($page, $capital->name);
+
+    $page->click("a[href*='/item/{$capital->item_id}']");
+    $page->waitForText($freighter->name);
+
+    $page->assertScript("Math.round(window.innerHeight - document.querySelector('[role=dialog] h3').parentElement.getBoundingClientRect().bottom)", 16);
+});
+
 it('surfaces asset safety as its own location', function (string $device) {
     $character = actingAsCharacter();
 
@@ -206,3 +220,151 @@ it('filters the location list by region', function (string $device) {
 
     snap($page, "character-assets-region-filter-{$device}");
 })->with(['desktop', 'iphone']);
+
+it('counts the items of a location in the singular and the plural', function (string $device) {
+    $character = actingAsCharacter();
+    foreach ([1, 2] as $count) {
+        $location = Location::factory()->for(Station::factory(), 'locatable')->create();
+        collect(range(1, $count))->each(fn () => makeCharacterAsset($character, $location->location_id, $location->location_id));
+    }
+
+    $page = deviceVisit($device, '/character/assets');
+    $page->waitForText('Character Assets');
+
+    assertAssetsScript($page, "/\\b2 items\\b/.test(document.getElementById('assets-body').innerText)");
+    assertAssetsScript($page, "/\\b1 item\\b/.test(document.getElementById('assets-body').innerText)");
+    $page->assertDontSee('1 items');
+})->with(['desktop', 'iphone']);
+
+it('names no selected entities without a selection', function (string $device) {
+    $character = actingAsCharacter();
+    $location = Location::factory()->for(Station::factory(), 'locatable')->create();
+    foreach (['Praetor Bay', 'Quafe Crate'] as $name) {
+        $asset = makeCharacterAsset($character, $location->location_id, $location->location_id, ['name' => $name]);
+        $asset->update(['root_item_id' => $asset->item_id]);
+    }
+
+    $page = deviceVisit($device, '/character/assets');
+    assetTextVisible($page, 'Quafe Crate');
+    $page->assertDontSee('Selected Entities');
+
+    // The search sends the character ids, which are not a selection.
+    $page->type('search', 'praetor');
+    assertAssetsScript($page, "document.body.innerText.includes('Praetor Bay') && ! document.body.innerText.includes('Quafe Crate')");
+    $page->assertDontSee('Selected Entities');
+})->with(['desktop', 'iphone']);
+
+it('names the selected entities', function (string $device) {
+    $character = actingAsCharacter();
+
+    $page = deviceVisit($device, "/character/assets?character_ids[]={$character->character_id}");
+    $page->waitForText('Character Assets');
+
+    waitUntil($page, "document.querySelector('main').innerText.includes('Selected Entities')", 3000);
+    waitUntil($page, "document.querySelector('main').innerText.includes(".json_encode($character->name).')', 3000);
+})->with(['desktop', 'iphone']);
+
+it('has a search field for the assets', function () {
+    actingAsCharacter();
+
+    $page = visit('/character/assets');
+    $page->waitForText('Character Assets');
+
+    $page->assertAttribute('#search', 'type', 'search');
+});
+
+it('switches to the compact view with the keyboard', function () {
+    $character = actingAsCharacter();
+    $location = Location::factory()->for(Station::factory(), 'locatable')->create();
+    $asset = makeCharacterAsset($character, $location->location_id, $location->location_id);
+    $switch = "document.querySelector('main [role=switch]')";
+    $isCompact = "document.getElementById('assets-body').innerText.includes('Quantity')";
+
+    $page = visit('/character/assets');
+    assetTextVisible($page, $asset->name);
+    $page->assertScript($isCompact, false);
+
+    tabToWithVisibleFocus($page, $switch);
+    pressOnFocused($page, 'Space');
+    waitUntil($page, "{$switch}.getAttribute('aria-checked') === 'true' && {$isCompact}", 3000);
+
+    pressOnFocused($page, 'Space');
+    waitUntil($page, "{$switch}.getAttribute('aria-checked') === 'false' && ! {$isCompact}", 3000);
+});
+
+it('shows the focus on an asset with contents and opens it with the keyboard', function (bool $isCompact) {
+    $character = actingAsCharacter();
+    ['capital' => $capital, 'freighter' => $freighter] = makeNestedAssetChain($character);
+    $link = "document.querySelector('#assets-body a[href*=\"/item/{$capital->item_id}\"]')";
+    // The row may show the focus instead of the link that covers it.
+    $indicator = '['.visibleOutlineAndShadow($link).', '.visibleOutlineAndShadow("{$link}.closest('li')").'].join()';
+
+    $page = visit('/character/assets');
+    assetTextVisible($page, $capital->name);
+    if ($isCompact) {
+        $page->script("document.querySelector('main [role=switch]').click()");
+        waitUntil($page, "document.getElementById('assets-body').innerText.includes('Quantity')", 3000);
+    }
+    waitUntil($page, "!! {$link}", 3000);
+    $unfocused = $page->script($indicator);
+
+    tabTo($page, $link);
+    waitUntil($page, "{$indicator} !== ".json_encode($unfocused), 2000);
+
+    pressOnFocused($page, 'Enter');
+    $page->waitForText($freighter->name);
+})->with(['wide' => false, 'compact' => true]);
+
+it('shows the quantity of an asset in full with thousands separators', function (string $device, bool $isCompact) {
+    $character = actingAsCharacter();
+    $location = Location::factory()->for(Station::factory(), 'locatable')->create();
+    makeCharacterAsset($character, $location->location_id, $location->location_id, ['name' => 'Mineral Stack', 'quantity' => 1_234_567_890]);
+    $row = "[...document.querySelectorAll('#assets-body li')].findLast((row) => row.innerText.includes('Mineral Stack'))";
+
+    $page = deviceVisit($device, '/character/assets');
+    assetTextVisible($page, 'Mineral Stack');
+    if ($isCompact) {
+        $page->script("document.querySelector('main [role=switch]').click()");
+        waitUntil($page, "document.querySelector('main [role=switch]').getAttribute('aria-checked') === 'true' && !! {$row}?.matches('.grid')", 3000);
+    }
+
+    expect(cutTexts($page, $row, ['1,234,567,890']))->toBe([]);
+    // A number that is wider than its column covers the text beside it.
+    expect($page->script(<<<JS
+        (() => {
+            const walker = document.createTreeWalker({$row}, NodeFilter.SHOW_TEXT);
+            const boxes = [];
+            while (walker.nextNode()) {
+                const range = document.createRange();
+                range.selectNodeContents(walker.currentNode);
+                if (walker.currentNode.textContent.trim() !== '') boxes.push([walker.currentNode.textContent.trim(), range.getBoundingClientRect()]);
+            }
+            const [, quantity] = boxes.find(([text]) => text === '1,234,567,890');
+
+            return boxes
+                .filter(([text, box]) => ! ['1,234,567,890', '×'].includes(text) && box.width > 0
+                    && box.left < quantity.right && box.right > quantity.left && box.top < quantity.bottom && box.bottom > quantity.top)
+                .map(([text]) => text);
+        })()
+        JS))->toBe([]);
+})->with(['desktop', 'iphone'])->with(['wide' => false, 'compact' => true]);
+
+it('titles an item without a name with its type', function () {
+    $character = actingAsCharacter();
+    $location = Location::factory()->for(Station::factory(), 'locatable')->create();
+    $ship = makeCharacterAsset($character, $location->location_id, $location->location_id);
+    $attributes = ['location_flag' => 'Cargo', 'type_id' => $ship->type_id, 'quantity' => 1_234_567];
+    makeCharacterAsset($character, $ship->item_id, $location->location_id, ['name' => null, ...$attributes]);
+    makeCharacterAsset($character, $ship->item_id, $location->location_id, ['name' => 'Praetor Bay', ...$attributes]);
+    $typeName = $ship->type->name;
+    $rows = "[...document.querySelectorAll('main li')].filter((row) => row.innerText.includes('1,234,567'))";
+
+    $page = visit(route('character.item', ['character_id' => $character->character_id, 'item_id' => $ship->item_id], false));
+    $page->waitForText('Praetor Bay');
+    waitUntil($page, "{$rows}.length === 2", 3000);
+
+    // The title and, only below a name of its own, the type.
+    $titles = $page->script("{$rows}.map((row) => [...row.querySelectorAll('.truncate')].map((line) => line.textContent.trim()))");
+    expect($titles)->toEqualCanonicalizing([[$typeName], ['Praetor Bay', $typeName]]);
+    $page->assertNoSmoke();
+});

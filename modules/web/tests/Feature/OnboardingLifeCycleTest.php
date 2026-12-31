@@ -1,8 +1,10 @@
 <?php
 
 use Inertia\Testing\AssertableInertia;
+use Seatplus\Eveapi\Models\Application;
 use Seatplus\Web\Http\Middleware\OnboardingMiddleware;
 use Seatplus\Web\Models\Onboarding;
+use Seatplus\Web\Models\Recruitment\Enlistment;
 
 use function Pest\Laravel\actingAs;
 
@@ -77,4 +79,47 @@ it('completes onboarding', function () {
         ->assertRedirect(route('home'));
 
     expect(Onboarding::firstWhere('user_id', $this->test_user->getAuthIdentifier()))->toBeInstanceOf(Onboarding::class);
+});
+
+it('leads a new user through the onboarding without a redirect loop', function () {
+    config()->set('web.config.ONBOARDING', true);
+    actingAs($this->test_user);
+
+    $this->get(route('onboarding'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('Onboarding/Index'));
+    $this->post(route('onboarding.complete'))->assertRedirect(route('home'));
+    $this->get(route('home'))->assertOk();
+});
+
+it('returns to the last step after the user has left the onboarding', function () {
+    config()->set('web.config.ONBOARDING', true);
+    actingAs($this->test_user);
+
+    $this->get(route('onboarding', ['step' => 3]))->assertOk();
+
+    $this->get(route('home'))->assertRedirect(route('onboarding', ['step' => 3]));
+});
+
+it('lets a new user apply during the onboarding', function () {
+    config()->set('web.config.ONBOARDING', true);
+    $corporation_id = $this->test_character->corporation->corporation_id;
+    Enlistment::query()->create(['corporation_id' => $corporation_id, 'type' => 'user']);
+
+    actingAs($this->test_user)
+        ->from(route('onboarding'))
+        ->post(route('post.application'), ['corporation_id' => $corporation_id])
+        ->assertRedirect(route('onboarding'));
+
+    expect(Application::query()->where('corporation_id', $corporation_id)->exists())->toBeTrue();
+});
+
+it('answers the background requests of the onboarding', function () {
+    config()->set('web.config.ONBOARDING', true);
+
+    $status = actingAs($this->test_user)
+        ->getJson(route('resolve.id', $this->test_character->character_id))
+        ->status();
+
+    expect($status)->not->toBe(302);
 });

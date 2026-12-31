@@ -394,6 +394,21 @@ test('junior hr can dispatch update batch and get status', function () {
         ->assertJsonFragment(['batchable_id' => $this->secondary_character->character_id]);
 });
 
+test('junior hr gets null as long as the update job has not started', function () {
+    createEnlistment($this, $this->superuser);
+    $this->test_user = $this->test_user->refresh();
+    applySecondary($this, false);
+
+    $response = $this->actingAs($this->test_user)
+        ->get(route('get.batch_update', [
+            'application_id' => Application::query()->where('applicationable_id', $this->secondary_character->character_id)->value('id'),
+            'character_id' => $this->secondary_character->character_id,
+        ]))
+        ->assertOk();
+
+    expect($response->getContent())->toBe('null');
+});
+
 // Helpers
 function applySecondary(TestCase $case, bool $user = true)
 {

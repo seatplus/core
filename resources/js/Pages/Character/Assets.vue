@@ -12,71 +12,54 @@
     </PageHeader>
 
     <div>
-      <div class="bg-white shadow-lg rounded-lg mb-6">
-        <div class="px-4 py-5 sm:p-6">
-          <div class="grid grid-cols-6 gap-5">
-            <div class="col-span-6 lg:col-span-2">
-              <label
-                for="search"
-                class="block text-sm font-medium leading-5 text-gray-700"
-              >
-                Search
-              </label>
-              <input
-                id="search"
-                v-model="search"
-                class="mt-1 form-input block w-full py-2 px-3 border border-gray-300 rounded-md shadow-xs focus:outline-hidden focus:ring-blue focus:border-blue-300 transition duration-150 ease-in-out sm:text-sm sm:leading-5"
-              >
-            </div>
-
-            <div class="col-span-6 md:col-span-3 lg:col-span-2">
-              <ComboboxMultiselect
-                v-model="regions"
-                :options="filterOptions.regions"
-                label="Region"
-                placeholder="All regions"
-                input-id="region-filter"
-              />
-            </div>
-
-            <div class="col-span-6 md:col-span-3 lg:col-span-2">
-              <ComboboxMultiselect
-                v-model="systems"
-                :options="filterOptions.systems"
-                label="Solar System"
-                placeholder="All systems"
-                input-id="system-filter"
-              />
-            </div>
-
-            <div class="col-span-6 md:col-span-3 lg:col-span-2">
-              <div class="w-full max-w-xs">
-                <SwitchGroup
-                  as="div"
-                  class="flex items-center space-x-4"
-                >
-                  <SwitchLabel>Compact view</SwitchLabel>
-
-                  <Switch
-                    v-slot="{ checked }"
-                    v-model="switchValue"
-                    as="button"
-                    class="relative inline-flex shrink-0 h-6 transition-colors duration-200 ease-in-out border-2 border-transparent rounded-full cursor-pointer w-11 focus:outline-hidden focus:shadow-outline"
-                    :class="switchValue ? 'bg-indigo-600' : 'bg-gray-200'"
-                  >
-                    <span
-                      class="inline-block w-5 h-5 transition duration-200 ease-in-out transform bg-white rounded-full"
-                      :class="{ 'translate-x-5': checked, 'translate-x-0': !checked }"
-                    />
-                  </Switch>
-                </SwitchGroup>
-              </div>
-            </div>
-
-            <div class="col-span-6 md:col-span-3 lg:col-span-4">
-              <SelectedEntity />
-            </div>
+      <div class="mb-6 rounded-lg bg-surface-raised px-4 py-5 shadow-sm dark:ring-1 dark:ring-line sm:p-6">
+        <div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <div class="md:col-span-2 lg:col-span-1">
+            <label
+              for="search"
+              class="block text-sm font-medium leading-5 text-content-secondary"
+            >
+              Search
+            </label>
+            <input
+              id="search"
+              v-model="search"
+              type="search"
+              autocomplete="off"
+              class="mt-1 block w-full rounded-md border-line-strong shadow-xs focus:border-focus focus:ring-focus sm:text-sm"
+            >
           </div>
+
+          <ComboboxMultiselect
+            v-model="regions"
+            :options="filterOptions.regions"
+            label="Region"
+            placeholder="All regions"
+            input-id="region-filter"
+          />
+
+          <ComboboxMultiselect
+            v-model="systems"
+            :options="filterOptions.systems"
+            label="Solar System"
+            placeholder="All systems"
+            input-id="system-filter"
+          />
+
+          <div class="flex items-center gap-3 self-start">
+            <label
+              for="compact-view"
+              class="cursor-pointer text-sm font-medium leading-5 text-content-secondary"
+            >
+              Compact view
+            </label>
+            <SimpleToggle
+              id="compact-view"
+              v-model="switchValue"
+            />
+          </div>
+
+          <SelectedEntity class="lg:col-span-2" />
         </div>
       </div>
 
@@ -92,12 +75,12 @@
 <script setup>
 import {computed, ref, watch} from 'vue'
 import { router } from "@inertiajs/vue3";
-import { SwitchGroup, Switch, SwitchLabel } from '@headlessui/vue'
 import PageHeader from "@/Shared/Layout/PageHeader.vue"
 import EntitySelectionButton from "@/Shared/Components/SlideOver/EntitySelectionButton.vue";
 import AssetsComponent from "@/Shared/Components/Assets/AssetsComponent.vue";
 import DispatchUpdateButton from "@/Shared/Components/SlideOver/DispatchUpdateButton.vue";
 import RequiredScopesWarning from "@/Shared/SidebarLayout/RequiredScopesWarning.vue";
+import SimpleToggle from "@/Shared/SimpleToggle.vue";
 import SelectedEntity from "@/Shared/Components/SelectedEntity.vue";
 import ComboboxMultiselect from "@/Shared/Components/ComboboxMultiselect.vue";
 import { ls } from "@/Functions/useLocalStorage";
@@ -178,7 +161,3 @@ watch(switchValue, (value) => ls.set(COMPACT_VIEW_KEY, value, COMPACT_VIEW_TTL))
 
 const pageTitle = 'Character Assets'
 </script>
-
-<style scoped>
-
-</style>

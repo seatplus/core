@@ -4,18 +4,18 @@
       <EntityBlock :entity="character" />
     </template>
     <div
-      class="px-4 py-5 sm:px-6"
+      class="sm:px-6 sm:py-5"
       role="status"
     >
-      <p class="text-sm text-gray-500">
+      <p class="text-sm text-content-muted">
         Loading character data
       </p>
       <div
         class="mt-4 space-y-3 animate-pulse"
         aria-hidden="true"
       >
-        <div class="h-4 w-3/4 rounded-sm bg-gray-200" />
-        <div class="h-4 w-1/2 rounded-sm bg-gray-200" />
+        <div class="h-4 w-3/4 rounded-sm bg-surface-strong" />
+        <div class="h-4 w-1/2 rounded-sm bg-surface-strong" />
       </div>
     </div>
   </LeftAligned>

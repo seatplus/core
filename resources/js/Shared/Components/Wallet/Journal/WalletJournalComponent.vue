@@ -1,12 +1,12 @@
 <template>
   <CardWithHeader>
     <template #header>
-      <div class="flex">
+      <div class="flex gap-4">
         <EntityByIdBlock
           :id="id"
-          class="grow"
+          class="min-w-0 grow"
         />
-        <div class="flex-none text-right text-sm text-gray-500">
+        <div class="shrink-0 text-right text-sm text-content-muted">
           Journal
         </div>
       </div>
@@ -17,17 +17,17 @@
       class="relative max-h-96 overflow-y-auto"
       scroll-region=""
     >
-      <div class="hidden sm:grid sm:grid-cols-12 sm:gap-x-0 sm:gap-y-0.5 grid-flow-row z-10 sticky top-0 border-t border-b border-gray-200 bg-gray-50 text-sm font-medium text-gray-500">
+      <div class="hidden sm:grid sm:grid-cols-12 sm:gap-x-0 sm:gap-y-0.5 grid-flow-row z-10 sticky top-0 border-t border-b border-line bg-surface-muted text-sm font-medium text-content-muted">
         <div class="px-6 sm:px-3 py-1 col-span-2">
           Date
         </div>
         <div class="px-6 sm:px-3 py-1 col-span-2">
           Type
         </div>
-        <div class="px-6 sm:px-3 py-1 col-span-3">
+        <div class="px-6 sm:px-3 py-1 col-span-3 text-right">
           Amount
         </div>
-        <div class="px-6 sm:px-3 py-1 col-span-3">
+        <div class="px-6 sm:px-3 py-1 col-span-3 text-right">
           Balance
         </div>
         <div class="px-6 sm:px-3 py-1 col-span-2">
@@ -45,7 +45,7 @@
         >
           <ul
             :id="scrollBodyId"
-            class="relative z-0 divide-y divide-gray-200"
+            class="relative z-0"
           >
             <WalletJournalRowComponent
               v-for="(entry, index) in journalEntries"

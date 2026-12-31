@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Seatplus\Auth\Models\Permissions\Affiliation;
@@ -11,6 +12,7 @@ use Seatplus\Eveapi\Models\Assets\Asset;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Character\CharacterRole;
 use Seatplus\Eveapi\Models\Wallet\WalletJournal;
+use Seatplus\Web\Http\Controllers\Queue\DispatchJobController;
 
 require_once __DIR__.'/helpers.php';
 
@@ -64,7 +66,7 @@ it('dispatches an update and follows its batch until it is finished', function (
 
     DB::table('job_batches')->update(['pending_jobs' => 0, 'finished_at' => now()->timestamp]);
 
-    $page->assertPresent('#destination .text-emerald-400');
+    $page->assertPresent('#destination [data-test="job-finished"]');
     $page->assertNoSmoke();
 });
 
@@ -195,11 +197,130 @@ it('picks a character in the entity slide-over and filters the page by the selec
     $page->script('document.querySelector(\'#destination button[aria-label="Close panel"]\')?.click()');
 
     // The page reloads filtered to the picked character: its id is in the query string, the
-    // non-selected one is not, and the "has selection" amber dot is now rendered.
+    // non-selected one is not, and the "has selection" dot is now rendered.
     $page->assertScript('window.location.search.includes("character_ids")');
     $page->assertScript('window.location.search.includes('.json_encode((string) $owned->character_id).')');
     $page->assertScript('! window.location.search.includes('.json_encode((string) $affiliated->character_id).')');
-    $page->assertScript('!! document.querySelector(".bg-amber-400")');
+    $page->assertScript('!! document.querySelector("[data-test=has-selection]")');
 
     snap($page, "entity-picker-selection-applied-{$device}");
 })->with(['desktop', 'iphone']);
+
+/*
+ * --- Keyboard and state ----------------------------------------------------------------------
+ */
+
+/** A JS expression for the button in the slide-over entry of $name. */
+function slideOverEntryButton(string $name): string
+{
+    return "[...document.querySelectorAll('#destination li button')].find((button) => button.closest('li').innerText.includes(".json_encode($name).'))';
+}
+
+/** Counts the dispatch requests, because the server answers a second one without another batch. */
+function countDispatchRequests(int &$count): void
+{
+    Event::listen(RouteMatched::class, function (RouteMatched $event) use (&$count) {
+        if ($event->route->getActionName() === DispatchJobController::class.'@dispatch') {
+            $count++;
+        }
+    });
+}
+
+/** Opens the character picker of the assets page with $character in it. */
+function openCharacterPicker(CharacterInfo $character): mixed
+{
+    Asset::factory()->create([
+        'assetable_id' => $character->character_id,
+        'assetable_type' => CharacterInfo::class,
+    ]);
+
+    $page = visit('/character/assets');
+    $page->click('Select Character');
+    waitUntil($page, slideOverSees($character->name));
+
+    return $page;
+}
+
+it('dispatches a ready entry once with the keyboard', function (string $key) {
+    $character = actingAsCharacter();
+    updateRefreshTokenWithScopes($character->refreshToken, config('eveapi.scopes.character.wallet'));
+    $dispatchCount = 0;
+    countDispatchRequests($dispatchCount);
+
+    $page = visit('/character/wallets');
+    $page->click('Update');
+    waitUntil($page, slideOverSees('job can be dispatched'));
+
+    tabToWithVisibleFocus($page, slideOverEntryButton($character->name));
+    pressOnFocused($page, $key);
+
+    waitUntil($page, "document.querySelector('#destination .animate-spin') !== null");
+    // A second request would follow within the same moment.
+    $page->wait(1);
+    expect($dispatchCount)->toBe(1);
+    $page->assertNoSmoke();
+})->with(['Enter', 'Space']);
+
+it('dispatches a ready entry once with the mouse', function (string $target) {
+    $character = actingAsCharacter();
+    updateRefreshTokenWithScopes($character->refreshToken, config('eveapi.scopes.character.wallet'));
+    $dispatchCount = 0;
+    countDispatchRequests($dispatchCount);
+
+    $page = visit('/character/wallets');
+    $page->click('Update');
+    waitUntil($page, slideOverSees('job can be dispatched'));
+    $page->click($target);
+
+    waitUntil($page, "document.querySelector('#destination .animate-spin') !== null");
+    // A second request would follow within the same moment.
+    $page->wait(1);
+    expect($dispatchCount)->toBe(1);
+})->with(['row' => '#destination li', 'button' => '#destination li button']);
+
+it('selects and deselects a character with the keyboard', function (string $key) {
+    $character = actingAsCharacter();
+    $page = openCharacterPicker($character);
+    $button = slideOverEntryButton($character->name);
+
+    tabToWithVisibleFocus($page, $button);
+    $page->assertScript("({$button}).getAttribute('aria-pressed') !== 'true'");
+
+    pressOnFocused($page, $key);
+    waitUntil($page, "({$button}).getAttribute('aria-pressed') === 'true'");
+
+    pressOnFocused($page, $key);
+    waitUntil($page, "({$button}).getAttribute('aria-pressed') !== 'true'");
+
+    pressOnFocused($page, $key);
+    waitUntil($page, "({$button}).getAttribute('aria-pressed') === 'true'");
+
+    $page->click('#destination button[aria-label="Close panel"]');
+    waitUntil($page, 'window.location.search.includes('.json_encode((string) $character->character_id).')');
+    $page->assertNoSmoke();
+})->with(['Enter', 'Space']);
+
+it('toggles a character once per mouse click', function (string $target) {
+    $character = actingAsCharacter();
+    $page = openCharacterPicker($character);
+
+    $page->click($target);
+    $page->click('#destination button[aria-label="Close panel"]');
+
+    // Two toggles would leave the selection empty and the URL without the id.
+    waitUntil($page, 'window.location.search.includes('.json_encode((string) $character->character_id).')');
+})->with(['row' => '#destination li', 'button' => '#destination li button']);
+
+it('shows a stored selection as pressed', function () {
+    $character = actingAsCharacter();
+    Asset::factory()->create([
+        'assetable_id' => $character->character_id,
+        'assetable_type' => CharacterInfo::class,
+    ]);
+
+    $page = visit("/character/assets?character_ids[]={$character->character_id}");
+    $page->click('Select Character');
+    waitUntil($page, slideOverSees($character->name));
+
+    waitUntil($page, '('.slideOverEntryButton($character->name).")?.getAttribute('aria-pressed') === 'true'", 3000);
+});

@@ -1,144 +1,123 @@
 <template>
-  <div v-if="missing_characters_scopes.length >0 ">
-    <Disclosure
-      v-slot="{ open }"
-      :default-open="state"
-      class="bg-amber-100 shadow-sm sm:rounded-lg"
-    >
-      <div class="px-4 py-5 sm:p-6">
-        <DisclosureButton
-          class="flex w-full justify-between"
-          @click="flipState"
-        >
-          <span>
-            <h3 class="text-lg leading-6 font-medium text-amber-900 text-left">
-              Missing scopes warning
-            </h3>
-            <p class="text-base leading-6 font-medium text-amber-900">
-              Some characters are missing some scopes on their refresh_token for seatplus to fetch information from esi.
-            </p>
-          </span>
-
-          <ChevronRightIcon
-            :class="open && 'rotate-90 transform'"
-            class="h-5 w-5 text-amber-900"
-          />
-        </DisclosureButton>
-
-        <DisclosurePanel class="mt-8 bg-white shadow-sm overflow-hidden rounded-md">
-          <ul class="divide-y divide-amber-400">
-            <li
-              v-for="character in missing_characters_scopes"
-              :key="character.name"
-              class=" px-6 py-4 sm:flex sm:items-start sm:justify-between bg-amber-200"
-            >
-              <div class="sm:flex sm:items-start">
-                <eve-image
-                  :object="character"
-                  :size="128"
-                />
-                <div class="mt-3 sm:mt-0 sm:ml-4">
-                  <div class="text-sm leading-5 font-medium text-amber-900">
-                    {{ character.name }}
-                  </div>
-                  <div class="mt-1 text-sm leading-5 text-amber-600 sm:flex sm:items-center">
-                    {{ getMissingText(character.missing_scopes) }}
-                  </div>
-                </div>
-              </div>
-              <div
-                v-if="!$page.props.user.data.impersonating"
-                class="mt-4 sm:mt-0 sm:ml-6 sm:shrink-0"
-              >
-                <span class="inline-flex rounded-md shadow-xs">
-                  <a
-                    :href="stepUpUrl(character)"
-                    class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm leading-5 font-medium rounded-md text-gray-700 bg-white hover:text-gray-500 focus:outline-hidden focus:border-blue-300 focus:ring-blue active:text-gray-800 active:bg-gray-50 transition ease-in-out duration-150"
-                  >
-                    Fix
-                  </a>
-                </span>
-              </div>
-            </li>
-
-            <!-- More items... -->
-          </ul>
-        </DisclosurePanel>
-        <ul class="mt-5 rounded-md bg-amber-200 divide-y divide-black" />
+  <div
+    v-if="affectedCharacters.length"
+    data-test="scope-warning"
+    class="bg-warning-surface text-warning-content text-sm text-left shadow-sm dark:ring-1 dark:ring-line sm:rounded-lg"
+  >
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
+      <div class="flex min-w-0 flex-1 basis-60 items-start gap-3">
+        <ExclamationTriangleIcon
+          class="size-5 shrink-0 text-warning-icon"
+          aria-hidden="true"
+        />
+        <p class="min-w-0 font-medium">
+          {{ summary }}
+        </p>
       </div>
-    </Disclosure>
+      <div class="ml-auto flex shrink-0 items-center gap-3">
+        <button
+          type="button"
+          class="cursor-pointer rounded-md px-2 py-1 font-medium underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          :aria-expanded="openScopeWarning"
+          :aria-controls="openScopeWarning ? detailsId : undefined"
+          @click="flipScopeWarning"
+        >
+          {{ openScopeWarning ? 'Hide details' : 'Show details' }}
+        </button>
+        <a
+          v-if="affectedCharacters.length === 1 && !$page.props.user.data.impersonating"
+          :href="stepUpUrl(affectedCharacters[0])"
+          :aria-label="`Fix permissions of ${affectedCharacters[0].name}`"
+          :class="fixLinkClass"
+        >
+          Fix
+        </a>
+      </div>
+    </div>
+
+    <ul
+      v-if="openScopeWarning"
+      :id="detailsId"
+      class="divide-y divide-warning-line/40 border-t border-warning-line/40 px-4 sm:px-6"
+    >
+      <li
+        v-for="character in affectedCharacters"
+        :key="character.character_id"
+        class="flex items-start gap-3 py-3"
+      >
+        <EveImage
+          :object="character"
+          :size="64"
+          class="shrink-0"
+          tailwind_class="size-8 rounded-full"
+        />
+        <div class="min-w-0 flex-1">
+          <p class="font-medium wrap-break-word">
+            {{ character.name }}
+          </p>
+          <ul class="mt-1 text-xs text-warning-content-muted">
+            <li
+              v-for="scope in character.missing_scopes"
+              :key="scope"
+              class="break-all"
+            >
+              {{ scope }}
+            </li>
+          </ul>
+        </div>
+        <a
+          v-if="affectedCharacters.length > 1 && !$page.props.user.data.impersonating"
+          :href="stepUpUrl(character)"
+          :aria-label="`Fix permissions of ${character.name}`"
+          :class="fixLinkClass"
+        >
+          Fix
+        </a>
+      </li>
+    </ul>
   </div>
 </template>
 
 <script setup>
-import EveImage from "@/Shared/EveImage.vue"
-import {usePage} from "@inertiajs/vue3";
-import {computed} from "vue";
+import { computed, useId } from "vue";
+import { usePage } from "@inertiajs/vue3";
+import { ExclamationTriangleIcon } from "@heroicons/vue/20/solid";
+import EveImage from "@/Shared/EveImage.vue";
 import StepUpController from "@/actions/Seatplus/Auth/Http/Controllers/Auth/StepUpController";
-
-import {
-    Disclosure,
-    DisclosureButton,
-    DisclosurePanel,
-} from '@headlessui/vue'
-import { ChevronRightIcon } from '@heroicons/vue/20/solid'
-import {useGlobalState} from "@/Functions/useGlobalState";
-
+import { useGlobalState } from "@/Functions/useGlobalState";
 
 const props = defineProps({
-  dispatchTransferObject: {
-    type: Object,
-    required: true
-  }
+    dispatchTransferObject: {
+        type: Object,
+        required: true
+    }
 })
 
-const requiredScopes = _.get(props.dispatchTransferObject, 'required_scopes', [])
-const characters = usePage().props.user.data.characters
+const fixLinkClass = 'shrink-0 rounded-md border border-line-strong bg-surface-raised px-3 py-1 font-medium text-content-secondary shadow-xs hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
 
-// Explicit origin for the step-up return url (the callback stores this, validated, as `rurl`).
-const currentUrl = computed(() => usePage().url)
+const page = usePage()
+const detailsId = useId()
+const { openScopeWarning, flipScopeWarning } = useGlobalState()
 
-const globalState = useGlobalState()
-const state = globalState.openScopeWarning
+const affectedCharacters = computed(() => {
+    const requiredScopes = props.dispatchTransferObject.required_scopes ?? []
 
-const flipState = function () {
-    globalState.flipScopeWarning()
-}
-
-const missing_characters_scopes = computed( function () {
-    let returnValue = []
-
-    _.forEach(characters, function (character) {
-
-        let missing_scopes = _.difference(requiredScopes, character.scopes)
-
-        if(_.isEmpty(missing_scopes))
-            return
-
-        returnValue.push({
-            character_id: character.character_id,
-            name: character.name,
-            missing_scopes: missing_scopes
-        })
-    })
-
-    return returnValue;
+    return _.map(page.props.user.data.characters, (character) => ({
+        character_id: character.character_id,
+        name: character.name,
+        missing_scopes: _.difference(requiredScopes, character.scopes),
+    })).filter((character) => character.missing_scopes.length > 0)
 })
-const getMissingText = function(missing_scopes) {
 
-    return 'Missing the following scopes: ' + _.join(missing_scopes, ', ')
-}
+const summary = computed(() => affectedCharacters.value.length === 1
+    ? '1 character is missing permissions'
+    : `${affectedCharacters.value.length} characters are missing permissions`)
 
-const getMissingScopeString = function (missing_scopes) {
-    return _.toString(missing_scopes)
-}
-
-const stepUpUrl = (character) => StepUpController.url({
-    character_id: character.character_id,
+// The callback validates `redirect` and returns the user to it.
+const stepUpUrl = (character) => StepUpController.url(character.character_id, {
     query: {
-        add_scopes: getMissingScopeString(character.missing_scopes),
-        redirect: currentUrl.value,
+        add_scopes: character.missing_scopes.join(','),
+        redirect: page.url,
     },
 })
-
 </script>

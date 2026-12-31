@@ -1,18 +1,16 @@
 <template>
   <div class="space-y-6">
-    <!-- Name -->
-    <div class="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5">
+    <div class="rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:p-6">
       <NameField
         v-model="form.name"
         :error="form.errors.name"
       />
     </div>
 
-    <!-- Membership: join method + eligibility -->
-    <div class="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5">
-      <h3 class="text-sm font-semibold text-gray-900">
+    <div class="rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:p-6">
+      <h2 class="text-base font-semibold text-content">
         {{ trans('web::access_control.sections.membership') }}
-      </h3>
+      </h2>
       <div class="mt-4">
         <JoinMethodField
           v-model="form.method"
@@ -21,7 +19,7 @@
       </div>
       <div
         v-if="selectedMethod?.uses_eligibility"
-        class="mt-6 border-t border-gray-100 pt-6"
+        class="mt-6 border-t border-line pt-6"
       >
         <EligibilityField
           v-model="form.eligibility"
@@ -30,11 +28,10 @@
       </div>
     </div>
 
-    <!-- Authorization: applies-to -->
-    <div class="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5">
-      <h3 class="text-sm font-semibold text-gray-900">
+    <div class="rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:p-6">
+      <h2 class="text-base font-semibold text-content">
         {{ trans('web::access_control.sections.authorization') }}
-      </h3>
+      </h2>
       <div class="mt-4">
         <AppliesToField
           v-model:allowed="form.allowed"
@@ -45,11 +42,10 @@
       </div>
     </div>
 
-    <!-- Permissions granted -->
-    <div class="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5">
-      <h3 class="text-sm font-semibold text-gray-900">
+    <div class="rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:p-6">
+      <h2 class="text-base font-semibold text-content">
         {{ trans('web::access_control.sections.permissions') }}
-      </h3>
+      </h2>
       <div class="mt-4">
         <PermissionsField
           v-model="form.permissions"
@@ -58,15 +54,16 @@
       </div>
     </div>
 
-    <div class="flex justify-end">
-      <button
-        type="button"
+    <div class="flex flex-col items-end gap-3">
+      <OtherFormErrors :errors="form.errors" />
+      <Button
+        variant="primary"
+        :is-inertia-button="false"
         :disabled="form.processing"
-        class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
         @click="save"
       >
         {{ trans('web::access_control.actions.save') }}
-      </button>
+      </Button>
     </div>
   </div>
 </template>
@@ -74,6 +71,8 @@
 <script setup>
 import { computed } from "vue";
 import { useForm } from "@inertiajs/vue3";
+import Button from "@/Shared/Layout/Button.vue";
+import OtherFormErrors from "./OtherFormErrors.vue";
 import NameField from "./fields/NameField.vue";
 import JoinMethodField from "./fields/JoinMethodField.vue";
 import EligibilityField from "./fields/EligibilityField.vue";
@@ -110,6 +109,12 @@ const updateActions = { automatic, manual, "on-request": onRequest, "opt-in": op
 const save = () => {
     form
         .transform((data) => buildRolePayload(data, selectedMethod.value))
-        .post(updateActions[form.method].url({ role_id: props.role.id }), { preserveScroll: true });
+        .post(updateActions[form.method].url({ role_id: props.role.id }), { preserveScroll: true, onError: focusNameError });
+};
+
+const focusNameError = (errors) => {
+    if (errors.name) {
+        document.getElementById("role-name")?.focus();
+    }
 };
 </script>

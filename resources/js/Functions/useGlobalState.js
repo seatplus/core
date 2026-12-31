@@ -3,7 +3,7 @@ import { createGlobalState } from '@vueuse/core'
 
 export const useGlobalState = createGlobalState(
     () => {
-        const openScopeWarning = ref(true)
+        const openScopeWarning = ref(false)
 
         function flipScopeWarning() {
             openScopeWarning.value = !openScopeWarning.value

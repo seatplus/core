@@ -1,12 +1,12 @@
 <template>
-  <section class="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5">
-    <h3 class="text-sm font-semibold text-gray-900">
+  <section class="rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:p-6">
+    <h2 class="text-base font-semibold text-content">
       {{ trans('web::access_control.sections.applications') }}
-    </h3>
+    </h2>
 
     <ul
       v-if="applicants.length"
-      class="mt-2 divide-y divide-gray-100"
+      class="mt-3 divide-y divide-line"
     >
       <MemberRow
         v-for="applicant in applicants"
@@ -14,25 +14,26 @@
         :member="applicant"
         :badge="trans('web::access_control.status.pending')"
       >
-        <button
-          type="button"
-          class="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"
+        <Button
+          variant="primary"
+          button-size="small"
+          :is-inertia-button="false"
           @click="actions.approve(roleId, applicant.user_id)"
         >
           {{ trans('web::access_control.actions.approve') }}
-        </button>
-        <button
-          type="button"
-          class="rounded-md px-3 py-1.5 text-sm font-medium text-gray-700 ring-1 ring-gray-300 hover:bg-gray-50"
+        </Button>
+        <Button
+          button-size="small"
+          :is-inertia-button="false"
           @click="actions.deny(roleId, applicant.user_id)"
         >
           {{ trans('web::access_control.actions.deny') }}
-        </button>
+        </Button>
       </MemberRow>
     </ul>
     <p
       v-else
-      class="mt-3 text-sm text-gray-400"
+      class="mt-3 text-sm text-content-muted"
     >
       {{ trans('web::access_control.moderate.no_applications') }}
     </p>
@@ -40,6 +41,7 @@
 </template>
 
 <script setup>
+import Button from "@/Shared/Layout/Button.vue";
 import MemberRow from "./MemberRow.vue";
 import { useRoleActions } from "@/composables/useRoleActions";
 import { useTranslations } from "@/composables/useTranslations";

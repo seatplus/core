@@ -90,6 +90,7 @@ it('inspects a member with the shared review tabs', function () {
             ->has('recruit')
             ->has('watchlist')
             ->has('targetCorporation')
+            ->has('pageTranslations.web::.wallet_journal.bounty')
         );
 });
 
