@@ -180,6 +180,23 @@ files below `resources/js`. A plugin can only use the npm packages that Seatplus
 
 Pages are compiled into the frontend build. Run `npm run build` after you install or update a plugin.
 
+### Colours and dark mode
+
+Every user chooses between light, dark and system in the user settings, so a page must be readable in both modes. Use the
+colour tokens of Seatplus instead of fixed colours such as `bg-white` or `text-gray-900`. They change with the mode:
+
+| Class | Use |
+|-------|-----|
+| `bg-surface`, `bg-surface-raised`, `bg-surface-overlay` | page, cards, dialogs and menus |
+| `text-content`, `text-content-secondary`, `text-content-muted` | text, from strong to quiet |
+| `border-line`, `border-line-strong` | separators, borders of form fields |
+| `text-accent`, `bg-accent-solid` with `text-solid-content` | links, primary buttons |
+| `bg-warning-surface` with `text-warning-content` | notices, also with `danger` and `success` |
+
+`resources/css/app.css` of Seatplus lists all tokens. Tailwind's `dark:` variant works too. A page with fixed light
+backgrounds needs fixed text colours as well, because the inherited text colour is light in dark mode. The same holds for
+its form fields: Seatplus gives them a dark background in dark mode, so set both colours on the field itself.
+
 ## Migrations and permissions
 
 `database/migrations/2026_01_01_000000_create_example_plugin_permission.php`:

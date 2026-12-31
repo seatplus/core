@@ -55,6 +55,17 @@
               </select>
             </dd>
           </div>
+          <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+            <dt class="text-sm font-medium text-content-muted">
+              Appearance
+            </dt>
+            <dd class="mt-1 text-sm text-content sm:mt-0 sm:col-span-2">
+              <ThemeSwitcher class="max-w-xs" />
+              <p class="mt-2 text-content-muted">
+                Applies to this browser only.
+              </p>
+            </dd>
+          </div>
         </dl>
       </div>
     </div>
@@ -74,6 +85,7 @@ import { useForm, usePage } from "@inertiajs/vue3";
 import Button from "@/Shared/Layout/Button.vue";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
 import SelectComponent from "@/Shared/Components/SelectComponent.vue";
+import ThemeSwitcher from "@/Shared/Components/ThemeSwitcher.vue";
 import EntityBlock from "@/Shared/Layout/Eve/EntityBlock.vue";
 import { localeName } from "@/i18n/localeName";
 import LogoutController from "@/actions/Seatplus/Web/Http/Controllers/Auth/LogoutController";

@@ -6,7 +6,7 @@ require_once __DIR__.'/helpers.php';
 
 uses(RefreshDatabase::class);
 
-/** Stores the choice the way the switch does, because the user settings do not offer it yet. */
+/** Stores the choice the way the switch does, for pages without the switch. */
 function storeTheme(mixed $page, string $theme, string $visibleText): void
 {
     $page->script("localStorage.setItem('seatplus-theme', '{$theme}')");
@@ -15,15 +15,50 @@ function storeTheme(mixed $page, string $theme, string $visibleText): void
 
 const IS_DARK = "document.documentElement.classList.contains('dark')";
 
-it('stays light until the user chooses a theme', function (string $device) {
+function chooseTheme(mixed $page, string $theme): void
+{
+    $page->click("[data-test=\"theme-{$theme}\"]");
+}
+
+it('follows the operating system until the user chooses a theme', function (string $device, bool $systemIsDark) {
     actingAsCharacter();
 
-    deviceVisit($device, '/character/wallets')
-        ->inDarkMode()
-        ->assertSee('Character Wallets')
-        ->assertScript(IS_DARK, false)
+    $pending = deviceVisit($device, '/character/wallets');
+    $page = $systemIsDark ? $pending->inDarkMode() : $pending;
+
+    $page->assertSee('Character Wallets')
+        ->assertScript(IS_DARK, $systemIsDark)
         ->assertNoSmoke();
-})->with(['desktop', 'iphone']);
+})->with(['desktop', 'iphone'])->with(['dark system' => true, 'light system' => false]);
+
+it('keeps a chosen theme on a system with the opposite one', function (string $theme, bool $systemIsDark) {
+    actingAsCharacter();
+
+    $pending = visit(route('user.settings', absolute: false));
+    $page = $systemIsDark ? $pending->inDarkMode() : $pending;
+    chooseTheme($page, $theme);
+
+    $page->navigate('/character/wallets')
+        ->assertSee('Character Wallets')
+        ->assertScript(IS_DARK, ! $systemIsDark);
+})->with(['light on a dark system' => ['light', true], 'dark on a light system' => ['dark', false]]);
+
+it('is dark before the app starts', function () {
+    actingAsCharacter();
+
+    $page = visit('/character/wallets')->inDarkMode();
+    $page->assertSee('Character Wallets');
+
+    // Only the script in the head, without the app, decides about the first paint.
+    $page->assertScript(<<<'JS'
+        async () => {
+            const page = new DOMParser().parseFromString(await (await fetch('/character/wallets')).text(), 'text/html');
+            document.documentElement.classList.remove('dark');
+            (0, eval)(page.querySelector('head script:not([src])').textContent);
+            return document.documentElement.classList.contains('dark');
+        }
+        JS);
+});
 
 it('stores no theme until the user chooses one', function () {
     actingAsCharacter();
@@ -33,14 +68,56 @@ it('stores no theme until the user chooses one', function () {
         ->assertScript("localStorage.getItem('seatplus-theme') === null", true);
 });
 
-it('does not offer the theme in the user settings yet', function () {
+it('offers the theme in the user settings', function (string $device) {
     actingAsCharacter();
 
-    visit(route('user.settings', absolute: false))
-        ->assertSee('Main Character')
-        ->assertNotPresent('[data-test^="theme-"]')
-        ->assertDontSee('Appearance');
+    $page = deviceVisit($device, route('user.settings', absolute: false));
+    $page->assertSee('Appearance')
+        ->assertSee('Applies to this browser only.')
+        ->assertScript("document.querySelector('[data-test=theme-auto]').getAttribute('aria-checked') === 'true'")
+        ->assertScript("localStorage.getItem('seatplus-theme') === null");
+    snap($page, "user-settings-theme-{$device}");
+
+    chooseTheme($page, 'dark');
+    $page->assertScript(IS_DARK, true)
+        ->assertScript("localStorage.getItem('seatplus-theme') === 'dark'");
+
+    chooseTheme($page, 'light');
+    $page->assertScript(IS_DARK, false);
+
+    chooseTheme($page, 'auto');
+    $page->assertScript("document.querySelector('[data-test=theme-auto]').getAttribute('aria-checked') === 'true'")
+        ->assertNoSmoke();
+})->with(['desktop', 'iphone']);
+
+it('chooses the theme with the keyboard', function () {
+    actingAsCharacter();
+
+    $page = visit(route('user.settings', absolute: false));
+    $page->assertSee('Appearance');
+    $page->keys('[data-test="theme-auto"]', 'ArrowLeft');
+
+    $page->assertScript(IS_DARK, true)
+        ->assertScript("document.activeElement.dataset.test === 'theme-dark'");
 });
+
+it('shows the progress bar in the accent colour of the theme', function (string $theme) {
+    actingAsCharacter();
+
+    $page = visit(route('user.settings', absolute: false));
+    storeTheme($page, $theme, 'Main Character');
+
+    $page->assertScript(<<<'JS'
+        () => {
+            const bar = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'nprogress' }))
+                .appendChild(Object.assign(document.createElement('div'), { className: 'bar' }));
+            const accent = document.body.appendChild(document.createElement('div'));
+            accent.style.background = 'var(--accent)';
+
+            return getComputedStyle(bar).backgroundColor === getComputedStyle(accent).backgroundColor;
+        }
+        JS);
+})->with(['light', 'dark']);
 
 it('stays dark after a reload and on other pages', function (string $device) {
     actingAsCharacter();

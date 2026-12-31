@@ -8,7 +8,7 @@
     {{-- Runs before the first paint, otherwise a dark page flashes white. The key matches useTheme.js. --}}
     <script>
         (() => {
-            const theme = localStorage.getItem('seatplus-theme');
+            const theme = localStorage.getItem('seatplus-theme') ?? 'auto';
             const isDark = theme === 'dark' || (theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
 
             document.documentElement.classList.toggle('dark', isDark);
