@@ -294,6 +294,58 @@ it('closes only an open list with the first Escape in a modal', function () {
     waitUntil($page, SHARED_DIALOG.' === null', 3000);
 });
 
+it('closes a modal with the first Escape while a search shows no list', function () {
+    $character = actingAsCharacter();
+    fakeSharedEsiSearch($character);
+    $locationId = 987654321;
+    Location::factory()->create(['location_id' => $locationId]);
+    makeCharacterAsset($character, $locationId, $locationId);
+    $input = "document.querySelector('input[placeholder=\"Search for a solar system\"]')";
+
+    $page = visit('/character/assets');
+    assetTextVisible($page, 'Add location information');
+    $page->script("[...document.querySelectorAll('button')].find((button) => button.textContent.includes('Add location information')).click()");
+    waitUntil($page, '!! '.SHARED_DIALOG, 3000);
+    $page->type('input[placeholder="Search for a solar system"]', 'Ka');
+    $page->assertScript("{$input}.getAttribute('aria-expanded')", 'false');
+
+    pressOnFocused($page, 'Escape');
+    waitUntil($page, SHARED_DIALOG.' === null', 3000);
+});
+
+it('moves the text cursor of a search with Home and End', function () {
+    $page = visitSharedWallet();
+    $page->typeSlowly('wallet-ref-type-filter', 'boun', 20);
+
+    pressOnFocused($page, 'Home');
+    $page->assertScript(SHARED_WALLET_INPUT.'.selectionStart', 0);
+
+    pressOnFocused($page, 'End');
+    $page->assertScript(SHARED_WALLET_INPUT.'.selectionStart', 4);
+});
+
+it('keeps the page still until a tap beside an open list has ended', function () {
+    $character = actingAsCharacter();
+    makeJournalEntries($character, 'bounty', 'player_donation');
+
+    $page = deviceVisit('iphone', '/character/wallets?ref_type[]=bounty');
+    waitForJournalRows($page, [$character->character_id => 1]);
+    openSharedWalletList($page);
+
+    // The browser looks for the target of the click after touchend, so nothing may move in between.
+    $moved = $page->script(<<<'JS'
+        new Promise((resolve) => {
+            const pill = [...document.querySelectorAll('main button')].find((button) => button.textContent.trim().startsWith('Remove '));
+            const { top } = pill.getBoundingClientRect();
+            pill.dispatchEvent(new Event('touchend', { bubbles: true }));
+            setTimeout(() => resolve(pill.getBoundingClientRect().top - top), 40);
+        })
+        JS);
+
+    expect($moved)->toBe(0);
+    waitUntil($page, SHARED_OPTION_COUNT.' === 0', 3000);
+});
+
 it('uses the width of a phone for a modal with a close button', function () {
     $character = actingAsCharacter();
     $contract = makeCharacterContracts($character, 1)->first();

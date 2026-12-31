@@ -25,10 +25,11 @@
         class="relative"
         @blur.capture.stop
         @keydown.capture="onKeydownBefore($event, open)"
-        @keydown="isLeaving = false"
+        @keydown="onKeydownAfter"
       >
         <ComboboxInput
           ref="input"
+          v-expanded="open && hasContent"
           v-bind="omit(fieldAttributes($attrs), ['aria-label'])"
           :type="type"
           autocomplete="off"
@@ -63,7 +64,7 @@
 
       <!-- A list in the page goes at once, because it moves what is below it. -->
       <Transition
-        :css="floating"
+        v-bind="floating ? {} : { css: false, onLeave: leaveAfterTap }"
         leave-active-class="pointer-events-none transition ease-in duration-100"
         leave-from-class="opacity-100"
         leave-to-class="opacity-0"
@@ -167,8 +168,8 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
-import { groupBy, omit } from 'lodash';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { groupBy, omit, once } from 'lodash';
 import { Combobox, ComboboxButton, ComboboxInput, ComboboxLabel, ComboboxOption, ComboboxOptions } from '@headlessui/vue';
 import { CheckIcon, ChevronUpDownIcon, ExclamationCircleIcon } from '@heroicons/vue/20/solid';
 import FormField from '@/Shared/Layout/Forms/FormField.vue';
@@ -245,6 +246,8 @@ const button = ref(null);
 const isLeaving = ref(false);
 const heldKeys = [];
 let isMoving = false;
+let isEscapingUnseen = false;
+let tapEndedAt = -Infinity;
 
 const { state, wrapperProps, fieldAttributes, fieldClass } = useFormField(props);
 
@@ -253,6 +256,9 @@ const hasContent = computed(() => hasOptions.value || Boolean(props.loadingText 
 
 const groups = computed(() => Object.entries(groupBy(props.options, option => props.groupLabel(option)))
     .map(([label, options]) => ({ label, options })));
+
+// Headless UI also calls a list open that has nothing to show yet.
+const vExpanded = (field, { value }) => field.setAttribute('aria-expanded', String(value));
 
 function isSameOption(option, other) {
     return Boolean(option && other) && props.optionKey(option) === props.optionKey(other);
@@ -290,8 +296,53 @@ function onKeydownBefore(event, isOpen) {
         event.preventDefault();
     }
 
+    // Headless UI would move the active option and keep the text cursor where it is.
+    if (['Home', 'End'].includes(event.key)) {
+        event.stopPropagation();
+    }
+
     isLeaving.value = event.key === 'Tab';
+    isEscapingUnseen = event.key === 'Escape' && isOpen && ! hasContent.value;
 }
+
+function onKeydownAfter(event) {
+    isLeaving.value = false;
+
+    if (event.key !== 'Escape' || ! event.defaultPrevented) {
+        return;
+    }
+
+    event.stopPropagation();
+
+    // Without a visible list the key is meant for the surrounding dialog.
+    if (isEscapingUnseen) {
+        event.currentTarget.parentElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    }
+}
+
+function rememberTap(event) {
+    tapEndedAt = event.timeStamp;
+}
+
+// A tap closes the list before the browser looks for the target of its click.
+function leaveAfterTap(panel, done) {
+    if (performance.now() - tapEndedAt > 50) {
+        done();
+
+        return;
+    }
+
+    const finish = once(() => {
+        window.removeEventListener('click', finish, true);
+        done();
+    });
+
+    window.addEventListener('click', finish, true);
+    setTimeout(finish, 300);
+}
+
+onMounted(() => document.addEventListener('touchend', rememberTap, true));
+onUnmounted(() => document.removeEventListener('touchend', rememberTap, true));
 
 function select(value) {
     // Headless UI also selects the active option with Tab, which nobody asked for.

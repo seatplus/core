@@ -1,7 +1,7 @@
 <template>
   <ComboboxField
     :id="fieldId"
-    :class="$attrs.class"
+    :class="[$attrs.class, { 'mt-1': ! showLabel }]"
     :style="$attrs.style"
     :model-value="selected"
     :query="term"

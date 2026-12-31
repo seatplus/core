@@ -1,7 +1,7 @@
 <template>
   <ComboboxField
     :model-value="selected"
-    :class="$attrs.class"
+    :class="[$attrs.class, { 'mt-1': ! label }]"
     :style="$attrs.style"
     :query="query"
     open-on-click
