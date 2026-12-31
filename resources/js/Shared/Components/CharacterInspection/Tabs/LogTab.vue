@@ -61,7 +61,7 @@
                   </div>
                 </template>
                 <template v-else>
-                  <div class="relative px-1">
+                  <div class="relative shrink-0 px-1">
                     <EveImage
                       :object="item.character"
                       :size="32"
@@ -109,7 +109,7 @@
             id="comment"
             v-model="form.comment"
             name="comment"
-            :label="trans('Comment')"
+            :label="trans('web::recruitment.comment')"
             hide-label
             :placeholder="trans('Leave a comment')"
             :error="form.errors.comment"

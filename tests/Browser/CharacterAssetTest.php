@@ -407,6 +407,44 @@ it('shows the quantity of an asset in full with thousands separators', function 
         JS))->toBe([]);
 })->with(['desktop', 'iphone'])->with(['wide' => false, 'compact' => true]);
 
+it('aligns the images and names of the assets whatever their quantity', function (string $device) {
+    $character = actingAsCharacter();
+    $location = Location::factory()->for(Station::factory(), 'locatable')->create();
+    $quantities = [1, 25, 42_600, 920_000, 1_845_000, 1_234_567_890];
+    foreach ($quantities as $quantity) {
+        makeCharacterAsset($character, $location->location_id, $location->location_id, ['name' => null, 'quantity' => $quantity, 'is_singleton' => false]);
+    }
+
+    $page = deviceVisit($device, '/character/assets');
+    assetTextVisible($page, '1,234,567,890');
+    waitUntil($page, "document.querySelectorAll('#assets-body li').length === 6", 3000);
+
+    $layout = $page->script(<<<'JS'
+        (() => {
+            const rows = [...document.querySelectorAll('#assets-body li')];
+            const boxOf = (node) => { const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect(); };
+            const parts = rows.map((row) => ({
+                row: row.getBoundingClientRect(),
+                image: row.querySelector('img, svg').getBoundingClientRect(),
+                name: boxOf(row.querySelector('.truncate > span')),
+                quantity: [...row.querySelectorAll('span')].filter((span) => /^[\d,]+$/.test(span.textContent.trim())).map((span) => span.getBoundingClientRect())[0],
+            }));
+            const overlaps = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+            return {
+                images: new Set(parts.map(({ image }) => Math.round(image.left))).size,
+                names: new Set(parts.map(({ name }) => Math.round(name.left))).size,
+                quantities: parts.filter(({ quantity }) => quantity).length,
+                covered: parts.filter(({ name, quantity }) => quantity && overlaps(name, quantity)).length,
+                outside: parts.filter(({ row, quantity }) => quantity && (quantity.left < row.left || quantity.right > row.right)).length,
+            };
+        })()
+        JS);
+    snap($page, "character-assets-quantities-{$device}");
+
+    expect($layout)->toBe(['images' => 1, 'names' => 1, 'quantities' => 5, 'covered' => 0, 'outside' => 0]);
+})->with(['desktop', 'iphone']);
+
 it('titles an item without a name with its type', function () {
     $character = actingAsCharacter();
     $location = Location::factory()->for(Station::factory(), 'locatable')->create();

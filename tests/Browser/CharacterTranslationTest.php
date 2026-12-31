@@ -245,6 +245,7 @@ it('keeps the time of a comment up to date', function () {
     cache()->flush();
 
     $page = visit("/recruitment/application/{$application->id}");
+    waitUntil($page, "document.getElementById('comment')?.getAttribute('aria-label') === 'Kommentar'");
     $page->type('#comment', 'Klingt gut');
     $page->click('Kommentieren');
     $page->waitForText('Kommentiert vor ein paar Sekunden');

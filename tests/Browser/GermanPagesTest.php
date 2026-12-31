@@ -182,6 +182,27 @@ it('shows the observation and the member tracking in German', function (string $
     $page->assertNoSmoke();
 })->with(['desktop', 'iphone']);
 
+it('names the button to impersonate a user in German', function (string $device) {
+    $recruiter = actingAsSuperuser();
+    makeOnboardedUser('Jane Target');
+    openPostingWithStages($recruiter->corporation_id, [['label' => 'Open', 'role' => null]]);
+    $application = seedApplicantAtStage($recruiter->corporation_id, 'Jane Applicant');
+    auth()->user()->update(['locale' => 'de']);
+    cache()->flush();
+
+    foreach (['users' => route('server.settings', absolute: false), 'application' => "/recruitment/application/{$application->id}"] as $view => $path) {
+        $page = deviceVisit($device, $path);
+        $page->waitForText('Anmelden als');
+        $button = "[...document.querySelectorAll('main button, main a')].find((element) => element.innerText.trim() === 'Anmelden als')";
+        $page->script("{$button}.scrollIntoView({ block: 'center' })");
+
+        expect(cutTexts($page, $button, ['Anmelden als']))->toBe([])
+            ->and($page->script("(({ left, right, height }) => left >= 0 && right <= window.innerWidth && height < 45)({$button}.getBoundingClientRect())"))->toBeTrue()
+            ->and(sidewaysOverflow($page))->toBe([0, 0]);
+        snap($page, "de-d-impersonate-{$view}-{$device}");
+    }
+})->with(['desktop', 'iphone']);
+
 it('names the impersonated user in German', function (string $device) {
     actingAsSuperuser();
     makeOnboardedUser('Jane Target')->update(['locale' => 'de']);

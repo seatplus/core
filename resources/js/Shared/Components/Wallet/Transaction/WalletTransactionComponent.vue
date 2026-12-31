@@ -15,23 +15,21 @@
     <!-- scroll-region: lets Inertia track/restore this custom scroll container so
          <InfiniteScroll> merges the next page without jumping to top. -->
     <div
-      class="relative max-h-96 overflow-y-auto"
+      class="@container relative max-h-96 overflow-y-auto"
       scroll-region=""
     >
-      <div class="hidden sm:grid sm:grid-cols-12 sm:gap-x-0 sm:gap-y-0.5 grid-flow-row z-10 sticky top-0 border-t border-b border-line bg-surface-muted text-sm font-medium text-content-muted">
-        <div class="px-6 sm:px-3 py-1 col-span-2">
+      <div class="hidden @min-[34rem]:grid @min-[34rem]:grid-cols-[6.5rem_minmax(0,1fr)_11rem_2.75rem] z-10 sticky top-0 border-t border-b border-line bg-surface-muted text-sm font-medium text-content-muted">
+        <div class="px-3 py-1">
           {{ trans('Date') }}
-        </div>
-        <div class="px-6 sm:px-3 py-1 col-span-2">
           <span class="sr-only">{{ trans('Bought or Sold') }}</span>
         </div>
-        <div class="px-6 sm:px-3 py-1 col-span-5">
+        <div class="px-3 py-1">
           {{ trans('Type') }}
         </div>
-        <div class="px-6 sm:px-3 py-1 col-span-2 text-right">
+        <div class="px-3 py-1 text-right">
           {{ trans('Total') }}
         </div>
-        <div class="px-6 sm:px-3 py-1 col-span-1">
+        <div class="px-3 py-1">
           <span class="sr-only">{{ trans('Expand') }}</span>
         </div>
       </div>

@@ -41,7 +41,7 @@ class MailFactory extends Factory
     public function definition(): array
     {
         return [
-            'id' => fake()->unique()->randomNumber(),
+            'id' => fake()->unique()->numberBetween(1, 2_147_483_647),
             'subject' => fake()->sentence,
             'from' => CharacterInfo::factory(),
             'timestamp' => fake()->dateTime('now', null)->format('Y-m-d H:i:s'),

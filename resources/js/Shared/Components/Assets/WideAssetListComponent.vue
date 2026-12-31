@@ -4,7 +4,7 @@
     :key="asset.item_id"
   >
     <template #avatar>
-      <span class="inline-flex flex-col items-end">
+      <span class="inline-flex w-12 shrink-0 flex-col items-end">
         <EveImage
           v-if="asset.type"
           tailwind_class="h-12 w-12 rounded-full bg-surface-muted"
@@ -17,7 +17,7 @@
         >N/A</span>
 
         <span
-          v-if="asset.quantity > 1"
+          v-if="asset.quantity > 1 && fitsOnImage(asset.quantity)"
           class="relative -mt-4 -mb-1 -mr-1 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium leading-4 tabular-nums text-accent-soft-content"
         >{{ formatNumber(asset.quantity) }}</span>
       </span>
@@ -41,6 +41,14 @@
         />
         <span class="truncate">{{ getType(asset).name }}</span>
       </template>
+      <Badge
+        v-if="! fitsOnImage(asset.quantity)"
+        variant="accent"
+        class="shrink-0 tabular-nums"
+        :class="{ 'ml-2': asset.name }"
+      >
+        {{ formatNumber(asset.quantity) }}
+      </Badge>
     </template>
 
     <template #upper_right>
@@ -79,6 +87,7 @@
 
 import WideListElement from "@/Shared/WideListElement.vue";
 import EveImage from "@/Shared/EveImage.vue";
+import Badge from "@/Shared/Layout/Badge.vue";
 import { usePage } from '@inertiajs/vue3';
 import {computed, defineAsyncComponent} from "vue";
 
@@ -105,6 +114,9 @@ const hasOwnerPicture = computed(() => usePage().props.user.data.characters.leng
 const hasContent = function (asset) {
     return (asset.content_count ?? _.size(asset.content)) > 0
 }
+
+// A wider badge would reach beyond the row or cover the name.
+const fitsOnImage = (quantity) => quantity < 1_000_000
 
 const getType = function (asset) {
 

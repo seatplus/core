@@ -10,7 +10,7 @@
       class="shrink-0 h-5 w-5"
       aria-hidden="true"
     />
-    <span class="sm:sr-only">{{ trans('Open contract') }}</span>
+    <span class="@3xl:sr-only">{{ trans('Open contract') }}</span>
   </Button>
   <WithDismissButtonModal
     v-model="openModal"

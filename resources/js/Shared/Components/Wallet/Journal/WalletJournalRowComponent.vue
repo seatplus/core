@@ -2,33 +2,33 @@
   <Disclosure
     as="li"
     :class="even ? 'bg-surface-muted' : 'bg-surface-raised'"
-    class="grid grid-cols-2 sm:grid-cols-12 sm:gap-x-0 sm:gap-y-1 grid-flow-row text-sm text-content-secondary focus-within:ring-2 focus-within:ring-inset focus-within:ring-focus"
+    class="grid grid-cols-1 @xs:grid-cols-2 @min-[34rem]:grid-cols-[6.5rem_minmax(0,1fr)_11rem_2.75rem] text-sm text-content-secondary focus-within:ring-2 focus-within:ring-inset focus-within:ring-focus"
   >
-    <div class="px-6 sm:px-3 py-4 sm:py-1 self-center whitespace-normal sm:col-span-2">
-      <span class="block text-sm text-content-muted sm:hidden">
+    <div class="px-6 @min-[34rem]:px-3 py-4 @min-[34rem]:py-1 self-center @min-[34rem]:row-span-2">
+      <span class="block text-sm text-content-muted @min-[34rem]:hidden">
         {{ trans('Date') }}
       </span>
       <Time :timestamp="entry.date" />
     </div>
-    <div class="px-6 sm:px-3 py-4 sm:py-1 self-center whitespace-normal sm:col-span-2 truncate">
-      <span class="block text-sm text-content-muted sm:hidden">
+    <div class="px-6 @xs:pl-0 @xs:pr-3 @min-[34rem]:px-3 py-4 @min-[34rem]:py-1 self-center wrap-break-word @min-[34rem]:row-span-2">
+      <span class="block text-sm text-content-muted @min-[34rem]:hidden">
         {{ trans('Type') }}
       </span>
       {{ typeName(entry.ref_type) }}
     </div>
-    <div class="px-3 py-4 sm:py-1 self-center wrap-anywhere sm:col-span-3 text-right font-medium tabular-nums text-content">
-      <span class="block text-sm text-content-muted sm:hidden">
+    <div class="pr-3 py-4 @min-[34rem]:pt-1 @min-[34rem]:pb-0 @min-[34rem]:col-start-3 whitespace-nowrap text-right font-medium tabular-nums text-content">
+      <span class="block text-sm text-content-muted @min-[34rem]:hidden">
         {{ trans('Amount') }}
       </span>
       {{ entry.amount ? formatNumber(entry.amount) : '' }}
     </div>
-    <div class="px-3 py-4 sm:py-1 self-center wrap-anywhere sm:col-span-3 text-right font-medium tabular-nums text-content">
-      <span class="block text-sm text-content-muted sm:hidden">
+    <div class="pr-3 py-4 @min-[34rem]:pt-0 @min-[34rem]:pb-1 @min-[34rem]:col-start-3 @min-[34rem]:row-start-2 whitespace-nowrap text-right font-medium @min-[34rem]:font-normal tabular-nums text-content @min-[34rem]:text-content-muted">
+      <span class="block text-sm text-content-muted @min-[34rem]:hidden">
         {{ trans('Balance') }}
       </span>
       {{ entry.balance ? formatNumber(entry.balance) : '' }}
     </div>
-    <div class="px-6 sm:px-3 py-4 sm:py-1 self-center text-right sm:col-span-2 col-span-2">
+    <div class="px-6 @min-[34rem]:px-2 py-4 @min-[34rem]:py-1 self-center text-right col-span-full @min-[34rem]:col-span-1 @min-[34rem]:col-start-4 @min-[34rem]:row-start-1 @min-[34rem]:row-span-2">
       <DisclosureButton
         :as="IconButton"
         :icon="ChevronDownIcon"
@@ -36,7 +36,7 @@
         class="[&>svg]:transition-transform aria-expanded:[&>svg]:rotate-180"
       />
     </div>
-    <DisclosurePanel class="col-span-2 sm:col-span-12 px-6 sm:px-3 py-4 sm:py-1">
+    <DisclosurePanel class="col-span-full px-6 @min-[34rem]:px-3 py-4 @min-[34rem]:py-1">
       <ExtendedWalletJournalRowComponent :entry="entry" />
     </DisclosurePanel>
   </Disclosure>

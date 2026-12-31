@@ -9,7 +9,7 @@ return [
         'no_applications' => 'Keine ausstehenden Anträge.',
         'no_members' => 'Noch keine Mitglieder.',
         'no_moderators' => 'Noch keine Moderatoren.',
-        'search_users' => 'Nach Charaktername suchen…',
+        'search_users' => 'Nach dem Namen des Charakters suchen…',
         'no_results' => 'Keine Ergebnisse gefunden',
     ],
     'delete_confirm' => 'Gruppe „:name“ endgültig löschen? Dies kann nicht rückgängig gemacht werden.',

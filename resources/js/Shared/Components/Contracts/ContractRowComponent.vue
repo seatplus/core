@@ -1,30 +1,30 @@
 <template>
   <StickyHeaderTableRow
-    :number-columns="countColumns"
+    :grid-class="gridClass"
     data-test="contract-row"
-    class="max-sm:py-2"
+    class="@max-3xl:py-2"
   >
     <StickyHeaderCell
       :cell="columns[0]"
-      class="max-sm:py-2 sm:py-3 sm:pr-0"
+      class="@max-3xl:py-2 @3xl:py-3 @3xl:pr-0"
     >
       <ContractTypeComponent :contract="contract" />
     </StickyHeaderCell>
     <StickyHeaderCell
       :cell="columns[1]"
-      class="max-sm:py-2 sm:py-3 sm:pr-0"
+      class="@max-3xl:py-2 @3xl:py-3 @3xl:pr-0"
     >
       <IssuerComponent :contract="contract" />
     </StickyHeaderCell>
     <StickyHeaderCell
       :cell="columns[2]"
-      class="max-sm:py-2 sm:py-3 sm:pr-0"
+      class="@max-3xl:py-2 @3xl:py-3 @3xl:pr-0"
     >
       <AssigneeComponent :contract="contract" />
     </StickyHeaderCell>
     <StickyHeaderCell
       :cell="columns[3]"
-      class="max-sm:py-2 sm:py-3 sm:pr-0"
+      class="@max-3xl:py-2 @3xl:py-3 @3xl:pr-0"
     >
       <DetailsComponent :contract="contract" />
     </StickyHeaderCell>
@@ -32,7 +32,7 @@
     <StickyHeaderCell
       v-if="contract.items > 0"
       :cell="{ ...columns[4], label: '' }"
-      class="max-sm:py-2 sm:py-3 sm:pl-0 sm:text-right"
+      class="@max-3xl:py-2 @3xl:py-3 @3xl:pl-0 @3xl:text-right"
     >
       <ExpandContractComponent
         :character-id="characterId"
@@ -56,15 +56,13 @@ defineProps({
         required: true,
         type: Object,
     },
-    // The StickyHeaderTable slot's column definitions + count, threaded through so
-    // the cells lay out identically whether fed by InfiniteScroll or the helper.
     columns: {
         required: true,
         type: Array,
     },
-    countColumns: {
+    gridClass: {
         required: true,
-        type: Number,
+        type: String,
     },
     characterId: {
         required: true,

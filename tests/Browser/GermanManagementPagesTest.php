@@ -132,17 +132,7 @@ const SAME_IN_GERMAN = [
     '[KF] Karma Fleet', 'Karma Fleet', 'Karma Fleet | Goonswarm', 'Goonswarm', 'Main Pilot', 'Jane Applicant', 'John Applicant', 'Keepstar',
     'Junior HR', 'Ops Team', 'Fleet Operations', 'Logistics', '1. Screening', '2. Final',
     'Update Character', 'Update Corporation', 'Maintenance Job', 'Role Member Sync',
-    'Assets', 'Contracts', 'Corporation', 'Deutsch', 'English', 'Job', 'Mails', 'Name', 'Scope', 'Skills', 'Status', 'Tabs', 'Wallet',
-];
-
-/** Texts of shared components whose translation is not part of these pages. */
-const SHARED_COMPONENT_TEXTS = [
-    'application' => [
-        'Log', 'Wallets', 'Contacts', 'Corporation History', 'Activity Log', 'has applied', 'Comment', 'Leave a comment', 'Inspection', 'Select a tab',
-        'Jane Applicant last updated', 'Never', 'Update',
-    ],
-    'users' => ['Pagination', 'Showing', 'to', 'of', 'result', 'Previous', 'Next', 'First page', 'Previous page', 'Page 1', 'Next page', 'Last page'],
-    'user-settings' => ['Appearance', 'Light', 'Dark', 'System'],
+    'Assets', 'Contracts', 'Corporation', 'Deutsch', 'English', 'Job', 'Mails', 'Name', 'Scope', 'Skills', 'Status', 'System', 'Tabs', 'Wallet', 'Wallets',
 ];
 
 /** Whether $text is a class name, the name of a permission or the installed version. */
@@ -166,7 +156,7 @@ it('shows no English text in German', function (string $view, string $english, s
     $page->waitForEvent('networkidle');
     openDisclosures($page);
 
-    $untranslated = array_diff(array_intersect(fixedTexts($page), $englishTexts), SAME_IN_GERMAN, SHARED_COMPONENT_TEXTS[$view] ?? []);
+    $untranslated = array_diff(array_intersect(fixedTexts($page), $englishTexts), SAME_IN_GERMAN);
     expect(array_values(array_filter($untranslated, fn (string $text): bool => ! isTechnicalName($text))))->toBe([]);
     $page->assertNoSmoke();
 })->with([

@@ -118,7 +118,7 @@ class ApplicationsController extends Controller
             'application' => $application,
             'watchlist' => $watchlist,
             'activeSidebarElement' => 'recruitment.reviews',
-            'pageTranslations' => Translations::gather(['web::wallet_journal']),
+            'pageTranslations' => Translations::gather(['web::recruitment', 'web::wallet_journal']),
         ], $inspectionProps->build($this->characterIds($characters), request(), $watchlist)));
     }
 
