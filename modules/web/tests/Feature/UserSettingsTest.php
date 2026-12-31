@@ -31,3 +31,15 @@ test('one can update main character', function () {
 
     expect($secondary_character->character)->toEqual($user->mainCharacter);
 });
+
+it('shows the settings of a user with several characters', function () {
+    $secondary_character = Event::fakeFor(fn () => CharacterUser::factory()->make());
+    $this->test_user->characterUsers()->save($secondary_character);
+
+    $this->actingAs($this->test_user->fresh())
+        ->get(route('user.settings'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Configuration/UserSettings')
+            ->has('user.data.characters', 2)
+        );
+});
