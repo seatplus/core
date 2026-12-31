@@ -9,7 +9,7 @@
       <ComboboxLabel class="block text-sm font-medium leading-5 text-content-secondary">
         {{ label }}
       </ComboboxLabel>
-      <div class="mt-1 relative z-20">
+      <div class="mt-1 relative">
         <ComboboxInput
           :id="inputId"
           class="block w-full rounded-md border-line-strong pr-10 shadow-xs focus:border-focus focus:ring-focus sm:text-sm"
