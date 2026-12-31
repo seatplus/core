@@ -43,7 +43,7 @@ class StepUpController extends Controller
     public function __invoke(Socialite $socialite, int $character_id): RedirectResponse
     {
         if (! $this->isCharacterAssociatedToCurrentUser($character_id)) {
-            return back()->with('error', 'character must belong to your account');
+            return back()->with('error', __('auth::auth.foreign_character'));
         }
 
         $add_scopes = explode(',', request()->query('add_scopes'));
