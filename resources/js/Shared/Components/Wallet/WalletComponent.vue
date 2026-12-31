@@ -7,11 +7,11 @@
     {{ division.name }}
   </SectionHeading>
   <div class="@container">
-    <div class="grid grid-cols-1 @5xl:grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 @6xl:grid-cols-2 gap-4">
       <WalletJournalBalanceChart
         :id="id"
         :division="division"
-        class="@5xl:col-span-2"
+        class="@6xl:col-span-2"
       />
       <WalletJournalComponent
         :id="id"

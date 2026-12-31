@@ -288,16 +288,19 @@ it('never breaks an amount, a date or a type of the wallet lists', function (int
         'date' => now(),
         'unit_price' => 1_000_000_000_000.25,
         'quantity' => 1,
-        'type_id' => Type::factory()->create(['name' => 'Republic Fleet Firetail']),
+        'type_id' => Type::factory()->create(['name' => 'Caldari Navy Antimatter Charge M']),
     ]);
 
     $page = visit('/character/wallets')->resize($width, 900);
     $cells = "[...document.querySelectorAll('[id$=\"-body-{$character->character_id}\"] > li > *')]";
     waitUntil($page, "{$cells}.filter((cell) => cell.innerText.includes('{$amount}')).length === 7", 4000);
 
-    expect(brokenWords($page, $cells))->toBe([]);
+    $columns = "['journal', 'transaction'].map((list) => document.getElementById(`\${list}-body-{$character->character_id}`)).map((list) => [list.closest('[scroll-region]').firstElementChild, list.firstElementChild].map((row) => getComputedStyle(row)))";
+
+    expect(brokenWords($page, $cells))->toBe([])
+        ->and($page->script("{$columns}.every(([header, row]) => header.display === 'none' || header.gridTemplateColumns === row.gridTemplateColumns)"))->toBeTrue();
     snap($page, "wallet-lists-{$locale}-{$width}");
-})->with(['phone' => 375, 'small desktop' => 1024, 'laptop' => 1280, 'desktop' => 1728])->with([
+})->with([360, 375, 768, 1024, 1280, 1366, 1440, 1728])->with([
     'English' => ['en', '1,000,000,000,000.'],
     'German' => ['de', '1.000.000.000.000,'],
 ]);
