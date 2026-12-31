@@ -2,11 +2,11 @@
 
 ## Before you install 5.3.1
 
-- **5.3.1 is the first published version of 5.3.** 5.3.0 got no image. Its changes are part of 5.3.1, see the
+- **5.3.1 is the first version of 5.3 with an image.** It contains all changes of 5.3.0, see the
   [changelog](https://github.com/seatplus/core/blob/main/CHANGELOG.md).
-- **Log all users out once if recruiters use the impersonation.** One that already runs during the update does not end with
-  the decision on the application. "Clear Cache" in the server settings logs everybody out. It also removes waiting jobs,
-  so click "Import now" on the tab "Schedules" afterwards if the static data was not imported yet.
+- **Log all users out once after the update if recruiters use the impersonation.** One that already runs during the update
+  does not end with the decision on the application. "Clear Cache" in the server settings logs everybody out. It also
+  removes waiting jobs, so click "Import now" on the tab "Schedules" afterwards if the static data was not imported yet.
 - **Check your plugins in dark mode.** The pages now follow the operating system unless a user chooses a theme. Plugins with
   fixed light colours can be unreadable until they use the colour tokens, see `docs/plugins.md`.
 
