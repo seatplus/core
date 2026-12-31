@@ -314,7 +314,9 @@ Schedules::cursor()->each(function (Schedules $entry) use ($schedule) {
 });
 ```
 
-Migrations seed the initial schedule entries (e.g. `SdeImportJob` weekly). They deliberately do **not** trigger the work itself — `seed_default_schedules` registers the weekly cadence but does not import: a migration must not download tens of thousands of rows as a side effect, and dispatching the queued job at migrate time would make a fresh install (and CI's `migrate:fresh`) depend on Horizon running. Initial population is an explicit step — `php artisan seatplus:sde-import` (`--source=<sde.zip>` to skip the download) — and the scheduled `SdeImportJob` (a thin wrapper that just `Artisan::call`s that command) keeps it current thereafter.
+Migrations seed the initial schedule entries (e.g. `SdeImportJob` weekly). They deliberately do **not** trigger the work itself, because a migration must not depend on Redis or Horizon. The first import is queued by the post-upgrade task `App\Upgrade\Tasks\ImportStaticData`, once per installation. `php artisan seatplus:sde-import` runs it by hand.
+
+`SdeImportCommand` reads the static data from `sde.evetech.net`. It compares the version of each table with the last import and downloads only what changed; `--force` downloads everything. `SdeImportState` keeps the last import and the last failure in `global_settings`, because `seatplus:cache:clear` empties the cache.
 
 A small number of schedules that must never be disabled are still hardcoded (e.g. `RefreshCharacterAffiliationsService` every 5 minutes, `horizon:snapshot` every 5 minutes, `horizon:terminate` hourly).
 

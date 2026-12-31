@@ -34,7 +34,7 @@ use Seatplus\Web\Services\ImpersonateService;
 
 class ImpersonateRecruit extends Controller
 {
-    public function __invoke(string $application_id)
+    public function __invoke(string $application_id, ImpersonateService $impersonateService)
     {
         // Corporation scoping and the open-only rule are enforced by CheckAffiliationForApplication on
         // the route. The status filter is kept here as defence in depth: impersonation is the one action
@@ -48,7 +48,9 @@ class ImpersonateRecruit extends Controller
         /** @var User $applicant */
         $applicant = $application->applicationable;
 
-        (new ImpersonateService)->impersonateUser($applicant);
+        abort_unless($impersonateService->mayBeImpersonatedByRecruiters($applicant), 403, 'This action is not allowed');
+
+        $impersonateService->impersonateUser($applicant, $application);
 
         /** @var CharacterInfo $mainCharacter */
         $mainCharacter = $applicant->mainCharacter;

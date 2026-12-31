@@ -1,6 +1,8 @@
 <?php
 
-use Illuminate\Support\Facades\File;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Seatplus\Eveapi\Jobs\Seatplus\MaintenanceJob;
@@ -14,59 +16,63 @@ use Seatplus\Eveapi\Models\Universe\Group;
 use Seatplus\Eveapi\Models\Universe\Region;
 use Seatplus\Eveapi\Models\Universe\System;
 use Seatplus\Eveapi\Models\Universe\Type;
+use Seatplus\Eveapi\Services\Sde\SdeClient;
+use Seatplus\Eveapi\Services\Sde\SdeImportState;
 
-function buildTestSdeZip(): string
+/** @return array<string, list<array<string, mixed>>> */
+function sdeRows(): array
 {
-    $zipPath = tempnam(sys_get_temp_dir(), 'sde_test_').'.zip';
-
-    $zip = new ZipArchive;
-    $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
-
-    $categories = [
-        json_encode(['_key' => 6, 'name' => ['en' => 'Ship'], 'published' => true]),
-        json_encode(['_key' => 7, 'name' => ['en' => 'Module'], 'published' => false]),
+    return [
+        'categories' => [
+            ['categoryID' => 6, 'name' => ['de' => 'Schiff', 'en' => 'Ship'], 'published' => true],
+            ['categoryID' => 7, 'name' => ['de' => 'Modul', 'en' => 'Module'], 'published' => false],
+        ],
+        'groups' => [['groupID' => 25, 'categoryID' => 6, 'name' => ['en' => 'Frigate'], 'published' => true]],
+        'types' => [['typeID' => 587, 'groupID' => 25, 'name' => ['en' => 'Rifter'], 'description' => ['en' => 'Fast Minmatar frigate.'], 'published' => true]],
+        'mapRegions' => [['regionID' => 10000002, 'name' => ['en' => 'The Forge'], 'description' => ['en' => 'Jita region.']]],
+        'mapConstellations' => [['constellationID' => 20000020, 'regionID' => 10000002, 'name' => ['en' => 'Kimotoro']]],
+        'mapSolarSystems' => [['solarSystemID' => 30000142, 'constellationID' => 20000020, 'name' => ['en' => 'Jita'], 'securityClass' => 'B', 'securityStatus' => 0.9459]],
     ];
-    $zip->addFromString('categories.jsonl', implode("\n", $categories));
-
-    $groups = [
-        json_encode(['_key' => 25, 'categoryID' => 6, 'name' => ['en' => 'Frigate'], 'published' => true]),
-    ];
-    $zip->addFromString('groups.jsonl', implode("\n", $groups));
-
-    $types = [
-        json_encode(['_key' => 587, 'groupID' => 25, 'name' => ['en' => 'Rifter'], 'description' => ['en' => 'Fast Minmatar frigate.'], 'published' => true]),
-    ];
-    $zip->addFromString('types.jsonl', implode("\n", $types));
-
-    $regions = [
-        json_encode(['_key' => 10000002, 'name' => ['en' => 'The Forge'], 'description' => ['en' => 'Jita region.']]),
-    ];
-    $zip->addFromString('mapRegions.jsonl', implode("\n", $regions));
-
-    $constellations = [
-        json_encode(['_key' => 20000020, 'regionID' => 10000002, 'name' => ['en' => 'Kimotoro']]),
-    ];
-    $zip->addFromString('mapConstellations.jsonl', implode("\n", $constellations));
-
-    $systems = [
-        json_encode(['_key' => 30000142, 'constellationID' => 20000020, 'name' => ['en' => 'Jita'], 'securityClass' => 'B', 'securityStatus' => 0.9459]),
-    ];
-    $zip->addFromString('mapSolarSystems.jsonl', implode("\n", $systems));
-
-    $zip->close();
-
-    return $zipPath;
 }
 
-it('imports all SDE entities from a local zip', function () {
-    $zipPath = buildTestSdeZip();
+/**
+ * @param  array<string, string>  $files  replaces the content of these tables
+ * @param  array<string, string|null>  $versions  replaces the version of these tables, null removes the table
+ */
+function fakeSde(array $files = [], array $versions = []): void
+{
+    $base = 'https://sde.evetech.net/tranquility';
+    $tables = [];
+    $responses = [];
 
-    try {
-        $this->artisan('seatplus:sde-import', ['--source' => $zipPath])
-            ->assertExitCode(0);
-    } finally {
-        File::delete($zipPath);
+    foreach (sdeRows() as $table => $rows) {
+        $url = "{$base}/20261217T111834Z/{$table}.jsonl";
+        $tables[$table] = ['version' => array_key_exists($table, $versions) ? $versions[$table] : 'v1', 'jsonl' => ['url' => $url]];
+        $responses[$url] = Http::response($files[$table] ?? gzencode(implode("\n", array_map(json_encode(...), $rows))));
     }
+
+    Http::swap(new Factory);
+    Http::preventStrayRequests();
+    Http::fake([
+        "{$base}/latest/" => Http::response(['release' => '20261217T111834Z', 'releaseDate' => '2026-12-17T11:18:34Z', 'tables' => array_filter($tables, fn (array $table): bool => $table['version'] !== null)]),
+        ...$responses,
+    ]);
+}
+
+/** @return list<string> */
+function downloadedSdeTables(): array
+{
+    return Http::recorded(fn (Request $request): bool => str_ends_with($request->url(), '.jsonl'))
+        ->map(fn (array $exchange): string => basename($exchange[0]->url(), '.jsonl'))
+        ->values()
+        ->all();
+}
+
+it('imports all SDE entities and remembers the release', function () {
+    $this->freezeSecond();
+    fakeSde();
+
+    $this->artisan('seatplus:sde-import')->assertExitCode(0);
 
     expect(Category::find(6))->not->toBeNull()
         ->and(Category::find(6)->name)->toBe('Ship')
@@ -92,152 +98,76 @@ it('imports all SDE entities from a local zip', function () {
         ->and(System::find(30000142)->security_class)->toBe('B')
         ->and(System::find(30000142)->security_status)->toBe(0.9459)
         ->and(System::find(30000142)->constellation_id)->toBe(20000020);
+
+    expect((new SdeImportState)->lastImport())->toBe([
+        'release' => '20261217T111834Z',
+        'released_at' => '2026-12-17T11:18:34Z',
+        'imported_at' => now()->toIso8601String(),
+    ]);
 });
 
 it('upserts existing records on re-import', function () {
-    $zipPath = buildTestSdeZip();
+    fakeSde();
+    $this->artisan('seatplus:sde-import')->assertExitCode(0);
 
-    try {
-        $this->artisan('seatplus:sde-import', ['--source' => $zipPath]);
-        $this->artisan('seatplus:sde-import', ['--source' => $zipPath])
-            ->assertExitCode(0);
-    } finally {
-        File::delete($zipPath);
-    }
+    fakeSde(['categories' => json_encode(['categoryID' => 6, 'name' => ['en' => 'Starship'], 'published' => true])], ['categories' => 'v2']);
+    $this->artisan('seatplus:sde-import')->assertExitCode(0);
 
     expect(Category::count())->toBe(2)
+        ->and(Category::find(6)->name)->toBe('Starship')
         ->and(Region::count())->toBe(1);
 });
 
-it('skips missing jsonl files with a warning', function () {
-    $zipPath = tempnam(sys_get_temp_dir(), 'sde_empty_').'.zip';
+it('downloads only the tables that changed', function (array $versions, array $options, array $downloaded) {
+    fakeSde();
+    $this->artisan('seatplus:sde-import')->assertExitCode(0);
 
-    $zip = new ZipArchive;
-    $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
-    $zip->addFromString('categories.jsonl', '');
-    $zip->close();
+    fakeSde(versions: $versions);
+    $this->artisan('seatplus:sde-import', $options)->assertExitCode(0);
 
-    try {
-        $this->artisan('seatplus:sde-import', ['--source' => $zipPath])
-            ->assertExitCode(0);
-    } finally {
-        File::delete($zipPath);
-    }
+    expect(downloadedSdeTables())->toBe($downloaded);
+})->with([
+    'nothing' => [[], [], []],
+    'one table' => [['types' => 'v2'], [], ['types']],
+    'nothing, but forced' => [[], ['--force' => true], SdeClient::TABLES],
+]);
 
-    expect(Category::count())->toBe(0)
-        ->and(Group::count())->toBe(0);
-});
+it('fails without remembering the release', function (Closure $fake, string $message) {
+    $fake();
+    $files = fn (): array => glob(sys_get_temp_dir().'/sde_*') ?: [];
+    $before = $files();
 
-it('downloads and imports SDE from CCP URL when no source given', function () {
-    $zipPath = buildTestSdeZip();
-    $zipBody = file_get_contents($zipPath);
-    File::delete($zipPath);
+    expect(fn () => Artisan::call('seatplus:sde-import'))->toThrow($message);
 
-    Http::fake([
-        '*' => Http::response($zipBody, 200),
-    ]);
-
-    $this->artisan('seatplus:sde-import')
-        ->assertExitCode(0);
-
-    expect(Category::find(6))->not->toBeNull();
-    expect(Region::find(10000002))->not->toBeNull();
-});
-
-it('fails when download returns an HTTP error', function () {
-    Http::fake([
-        '*' => Http::response('', 503),
-    ]);
-
-    $this->artisan('seatplus:sde-import')
-        ->assertExitCode(1);
-});
-
-it('fails when source is not a valid zip file', function () {
-    $tmpFile = tempnam(sys_get_temp_dir(), 'notazip_').'.zip';
-    file_put_contents($tmpFile, 'this is not a zip file');
-
-    try {
-        $this->artisan('seatplus:sde-import', ['--source' => $tmpFile])
-            ->assertExitCode(1);
-    } finally {
-        File::delete($tmpFile);
-    }
-});
+    expect((new SdeImportState)->lastImport())->toBeNull()
+        ->and($files())->toBe($before);
+})->with([
+    'the service is down' => [fn () => Http::fake(['*' => Http::response('', 503)]), '503'],
+    'a table is missing' => [fn () => fakeSde(versions: ['groups' => null]), 'does not contain the table groups'],
+    'a table is empty' => [fn () => fakeSde(['groups' => '']), 'The table groups is empty.'],
+    'a table is not JSON' => [fn () => fakeSde(['groups' => 'this is not json']), 'The table groups is empty.'],
+]);
 
 it('skips empty and non-json lines in jsonl without error', function () {
-    $zipPath = tempnam(sys_get_temp_dir(), 'sde_dirty_').'.zip';
-
-    $zip = new ZipArchive;
-    $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
-
     // empty line + invalid JSON line + valid record
-    $content = "\n"
+    fakeSde(['categories' => "\n"
         ."not valid json at all\n"
-        .json_encode(['_key' => 6, 'name' => ['en' => 'Ship'], 'published' => true])."\n";
-    $zip->addFromString('categories.jsonl', $content);
+        .json_encode(['categoryID' => 6, 'name' => ['en' => 'Ship'], 'published' => true])."\n"]);
 
-    $zip->close();
+    $this->artisan('seatplus:sde-import')->assertExitCode(0);
 
-    try {
-        $this->artisan('seatplus:sde-import', ['--source' => $zipPath])
-            ->assertExitCode(0);
-    } finally {
-        File::delete($zipPath);
-    }
-
-    expect(Category::find(6))->not->toBeNull()
-        ->and(Category::find(6)->name)->toBe('Ship');
+    expect(Category::sole())->category_id->toBe(6)->name->toBe('Ship');
 });
 
-it('flushes in chunks when more than 500 records are imported', function () {
-    $zipPath = tempnam(sys_get_temp_dir(), 'sde_big_').'.zip';
+it('flushes in chunks when more than 500 records are imported', function (int $count) {
+    fakeSde(['categories' => collect(range(1, $count))
+        ->map(fn (int $id): string => json_encode(['categoryID' => $id, 'name' => ['en' => "Category {$id}"], 'published' => true]))
+        ->implode("\n")]);
 
-    $zip = new ZipArchive;
-    $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $this->artisan('seatplus:sde-import')->assertExitCode(0);
 
-    // 501 records — crosses the CHUNK_SIZE=500 flush boundary
-    $lines = [];
-    for ($i = 1; $i <= 501; $i++) {
-        $lines[] = json_encode(['_key' => $i, 'name' => ['en' => "Category {$i}"], 'published' => true]);
-    }
-    $zip->addFromString('categories.jsonl', implode("\n", $lines));
-
-    $zip->close();
-
-    try {
-        $this->artisan('seatplus:sde-import', ['--source' => $zipPath])
-            ->assertExitCode(0);
-    } finally {
-        File::delete($zipPath);
-    }
-
-    expect(Category::count())->toBe(501);
-});
-
-it('removes nested subdirectories during cleanup', function () {
-    $zipPath = tempnam(sys_get_temp_dir(), 'sde_subdir_').'.zip';
-
-    $zip = new ZipArchive;
-    $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
-
-    $zip->addFromString('categories.jsonl',
-        json_encode(['_key' => 6, 'name' => ['en' => 'Ship'], 'published' => true])
-    );
-    // Add a file inside a subdirectory — forces removeDirectory() recursion
-    $zip->addFromString('subdir/extra.txt', 'ignored');
-
-    $zip->close();
-
-    try {
-        $this->artisan('seatplus:sde-import', ['--source' => $zipPath])
-            ->assertExitCode(0);
-    } finally {
-        File::delete($zipPath);
-    }
-
-    expect(Category::find(6))->not->toBeNull();
-});
+    expect(Category::count())->toBe($count);
+})->with(['exactly one chunk' => 500, 'one more' => 501]);
 
 it('seeds the SDE import schedule without importing on migration', function () {
     Queue::fake();

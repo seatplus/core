@@ -28,7 +28,6 @@ namespace Seatplus\Web\Services;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
-use Illuminate\Support\Facades\Cache;
 use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\Models\Application;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
@@ -38,8 +37,6 @@ class GetRecruitIdsService
     private const string PERMISSION = 'can accept or deny applications';
 
     private const string CORPORATION_ROLE = 'Director';
-
-    private const int CACHE_DURATION_MINUTES = 15;
 
     private static ?self $instance = null;
 
@@ -54,32 +51,10 @@ class GetRecruitIdsService
         return self::$instance->fetchRecruits();
     }
 
-    /**
-     * The recruit scope is keyed and queried straight from its inputs — the affiliated corporation set
-     * is never resolved into PHP:
-     *  - the cache key is a fingerprint of what the scope is built from (roles, corporation roles,
-     *    their affiliation rows, superuser), instead of a hash of the resolved id array;
-     *  - the query constrains `corporation_id` with an AffiliationResolver subquery instead of a
-     *    whereIn over that array.
-     *
-     * Both take the user explicitly: the service is a process-lived singleton, so the GetAffiliatedIds
-     * it holds may have captured a *different* user (or none) when it was constructed.
-     */
+    // The service outlives a request, so the user is read each time and nothing is cached: a decision ends the access at once.
     private function fetchRecruits(): array
     {
-        $user = auth()->user();
-
-        $cacheKey = 'recruit_character_ids_'.$this->affiliatedIdsService->affiliatedCorporationScopeFingerprint(
-            self::PERMISSION,
-            self::CORPORATION_ROLE,
-            $user,
-        );
-
-        return Cache::remember(
-            $cacheKey,
-            now()->addMinutes(self::CACHE_DURATION_MINUTES),
-            fn () => $this->queryRecruits($user)
-        );
+        return $this->queryRecruits(auth()->user());
     }
 
     private function queryRecruits(?User $user): array

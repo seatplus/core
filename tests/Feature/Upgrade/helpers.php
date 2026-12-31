@@ -3,6 +3,7 @@
 use App\Upgrade\ReleaseVersion;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 
 function upgradeDatabase(): string
@@ -38,6 +39,7 @@ function useImage(string $version, ?string $migrations = null): void
     useDatabase($database);
     config()->set('app.debug', false);
     app()->instance(ReleaseVersion::class, ReleaseVersion::parse($version));
+    Queue::fake();
 
     if ($migrations) {
         app('migrator')->path(__DIR__."/fixtures/{$migrations}");
