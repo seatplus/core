@@ -6,6 +6,7 @@
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <a
+        v-if="!$page.props.user.data.impersonating"
         :href="ssoUrl"
         class="flex items-center gap-4 rounded-lg border-2 border-dashed border-line-strong p-4 text-lg leading-6 font-medium text-content transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:col-span-2"
       >

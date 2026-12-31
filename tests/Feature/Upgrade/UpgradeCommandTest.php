@@ -5,8 +5,10 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Sleep;
+use Seatplus\Eveapi\Jobs\Seatplus\SdeImportJob;
 use Spatie\Permission\PermissionRegistrar;
 
 require_once __DIR__.'/helpers.php';
@@ -77,6 +79,23 @@ it('upgrades and remembers the previous version', function (string $installed, s
     'untagged builds' => ['dev-aaaaaaa', 'dev-bbbbbbb'],
     'a developer switching to a release' => ['dev-main', '5.2.0'],
     'a developer leaving a release' => ['5.2.0', 'dev-main'],
+]);
+
+it('queues the first import of the static data exactly once', function (?string $installed) {
+    if ($installed !== null) {
+        recordInstallation($installed);
+    }
+    useImage('5.2.4');
+
+    $this->artisan('seatplus:upgrade', ['--force' => true])->assertExitCode(0);
+    Queue::assertPushedTimes(SdeImportJob::class, 1);
+
+    useImage('5.2.5');
+    $this->artisan('seatplus:upgrade', ['--force' => true])->assertExitCode(0);
+    Queue::assertNotPushed(SdeImportJob::class);
+})->with([
+    'new installation' => [null],
+    'existing installation' => ['5.2.3'],
 ]);
 
 it('schedules the role sync exactly once', function (?string $expression, string $expected) {

@@ -4,9 +4,11 @@
       v-for="character in characters"
       :key="character.character_id"
     >
-      <a
-        :href="character.upgrade_url"
-        class="flex items-center gap-4 px-4 py-4 transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus sm:px-6"
+      <component
+        :is="$page.props.user.data.impersonating ? 'div' : 'a'"
+        :href="$page.props.user.data.impersonating ? undefined : character.upgrade_url"
+        class="flex items-center gap-4 px-4 py-4 sm:px-6"
+        :class="{ 'transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus': !$page.props.user.data.impersonating }"
       >
         <EveImage
           class="shrink-0"
@@ -26,10 +28,11 @@
           </p>
         </div>
         <ChevronRightIcon
+          v-if="!$page.props.user.data.impersonating"
           class="h-5 w-5 shrink-0 text-content-subtle"
           aria-hidden="true"
         />
-      </a>
+      </component>
     </li>
   </ul>
 </template>
