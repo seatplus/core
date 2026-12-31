@@ -109,7 +109,7 @@
             id="comment"
             v-model="form.comment"
             name="comment"
-            :label="trans('Comment')"
+            :label="trans('web::recruitment.comment')"
             hide-label
             :placeholder="trans('Leave a comment')"
             :error="form.errors.comment"
