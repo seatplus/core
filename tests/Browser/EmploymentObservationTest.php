@@ -182,6 +182,10 @@ it('observation — the list counts characters and is readable on every device',
         // The members have no fixed order, and the director misses a scope too.
         $page->assertScript("[...{$name}.closest('li').querySelectorAll('span')].find((badge) => badge.textContent.trim() === '1 character missing scopes').getBoundingClientRect().top >= {$name}.getBoundingClientRect().bottom");
         expect(sidewaysOverflow($page))->toBe([0, 0]);
+
+        // The portrait and the link stay beside the name of a tall row.
+        $row = "{$name}.closest('li')";
+        $page->assertScript("[{$row}.querySelector('img'), {$row}.querySelector('[aria-label^=Inspect]')].every((element) => Math.abs(element.getBoundingClientRect().top - {$name}.getBoundingClientRect().top) < 8)");
     }
 
     $page->assertNoSmoke();

@@ -5,12 +5,12 @@
         v-if="member.character.character_id"
         :object="member.character"
         :size="64"
-        class="shrink-0"
+        class="shrink-0 self-start sm:self-center"
         tailwind_class="h-8 w-8 rounded-full"
       />
       <span
         v-else
-        class="h-8 w-8 shrink-0 rounded-full bg-surface-strong"
+        class="h-8 w-8 shrink-0 self-start rounded-full bg-surface-strong sm:self-center"
       />
     </template>
     <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

@@ -44,7 +44,7 @@
             <EveImage
               :object="{ character_id: member.main_character?.character_id, name: '' }"
               :size="64"
-              class="shrink-0"
+              class="shrink-0 self-start sm:self-center"
               tailwind_class="h-10 w-10 rounded-full"
             />
           </template>
@@ -87,7 +87,7 @@
               variant="link"
               :href="member.inspect_url"
               :aria-label="`Inspect ${member.main_character?.name ?? 'Unknown'}`"
-              class="shrink-0"
+              class="shrink-0 self-start sm:self-center"
             >
               Inspect
             </Button>
