@@ -18,7 +18,7 @@
       class="@container relative max-h-96 overflow-y-auto"
       scroll-region=""
     >
-      <div class="hidden @lg:grid @lg:grid-cols-[6.5rem_minmax(0,1fr)_11rem_2.75rem] z-10 sticky top-0 border-t border-b border-line bg-surface-muted text-sm font-medium text-content-muted">
+      <div class="hidden @min-[34rem]:grid @min-[34rem]:grid-cols-[6.5rem_minmax(0,1fr)_11rem_2.75rem] z-10 sticky top-0 border-t border-b border-line bg-surface-muted text-sm font-medium text-content-muted">
         <div class="px-3 py-1">
           {{ trans('Date') }}
           <span class="sr-only">{{ trans('Bought or Sold') }}</span>
