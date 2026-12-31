@@ -18,24 +18,16 @@
       @click="$emit('remove', entity.id)"
     >
       <span class="sr-only">{{ trans('Remove :name', { name: label }) }}</span>
-      <svg
-        class="h-2 w-2"
-        stroke="currentColor"
-        fill="none"
-        viewBox="0 0 8 8"
+      <XMarkIcon
+        class="h-3 w-3"
         aria-hidden="true"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-width="1.5"
-          d="M1 1l6 6m0-6L1 7"
-        />
-      </svg>
+      />
     </button>
   </span>
 </template>
 
 <script setup>
+import { XMarkIcon } from "@heroicons/vue/20/solid";
 import EveImage from "@/Shared/EveImage.vue";
 import { computed, ref, watch } from "vue";
 import { useTranslations } from "@/composables/useTranslations";

@@ -76,7 +76,7 @@ it('walks a missing location from unknown → add → accepted → shown in asse
     assetTextVisible($page, "Unknown Structure ({$unknownId})");
     snap($page, "manual-locations-lifecycle-1-unknown-{$device}");
 
-    // 2) Clicking "Add location information" opens the submission modal (teleported to #destination).
+    // 2) Clicking "Add location information" opens the submission modal.
     openLocationModal($page, $unknownId);
     snap($page, "manual-locations-lifecycle-2-add-{$device}");
 

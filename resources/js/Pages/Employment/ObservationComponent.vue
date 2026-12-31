@@ -9,46 +9,46 @@
             class="shrink-0"
             tailwind_class="h-10 w-10 rounded-full"
           />
-          <h2 class="min-w-0 text-lg leading-6 font-medium text-content wrap-break-word">
+          <SectionHeading class="min-w-0">
             [{{ corporation.ticker }}] {{ corporation.name }}
-          </h2>
+          </SectionHeading>
         </div>
-        <input
+        <TextField
           v-if="!hasNoMembers"
           v-model="search"
           type="search"
-          :aria-label="`Search members of ${corporation.name}`"
+          :label="`Search members of ${corporation.name}`"
+          hide-label
           placeholder="Search member…"
-          class="block w-full rounded-md border-line-strong text-sm shadow-xs focus:border-focus focus:ring-focus sm:w-56 sm:shrink-0"
-        >
+          class="w-full sm:w-56 sm:shrink-0"
+        />
       </div>
     </template>
 
     <DeferredContent data="members">
-      <p
+      <EmptyState
         v-if="members.length === 0"
-        class="p-6 text-center text-sm text-content-muted"
-      >
-        {{ hasNoMembers ? 'This corporation has no registered members.' : 'No members found.' }}
-      </p>
+        :title="hasNoMembers ? 'This corporation has no registered members.' : 'No members found.'"
+      />
 
       <ul
         v-else
         role="list"
         class="divide-y divide-line"
       >
-        <li
+        <ListRow
           v-for="member in members"
           :key="member.id"
-          class="flex items-start gap-4 px-4 py-4 sm:items-center sm:px-6"
         >
-          <EveImage
-            :object="{ character_id: member.main_character?.character_id, name: '' }"
-            :size="64"
-            class="shrink-0"
-            tailwind_class="h-10 w-10 rounded-full"
-          />
-          <div class="flex min-w-0 grow flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+          <template #leading>
+            <EveImage
+              :object="{ character_id: member.main_character?.character_id, name: '' }"
+              :size="64"
+              class="shrink-0"
+              tailwind_class="h-10 w-10 rounded-full"
+            />
+          </template>
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
             <div class="min-w-0 grow">
               <p class="text-sm font-semibold text-content wrap-break-word">
                 {{ member.main_character?.name ?? 'Unknown' }}
@@ -81,14 +81,18 @@
               </Badge>
             </div>
           </div>
-          <Link
-            :href="member.inspect_url"
-            :aria-label="`Inspect ${member.main_character?.name ?? 'Unknown'}`"
-            class="shrink-0 rounded-sm text-sm font-medium text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          >
-            Inspect
-          </Link>
-        </li>
+          <template #trailing>
+            <Button
+              as="a"
+              variant="link"
+              :href="member.inspect_url"
+              :aria-label="`Inspect ${member.main_character?.name ?? 'Unknown'}`"
+              class="shrink-0"
+            >
+              Inspect
+            </Button>
+          </template>
+        </ListRow>
       </ul>
     </DeferredContent>
   </CardWithHeader>
@@ -96,12 +100,17 @@
 
 <script setup>
 import { computed, ref } from "vue";
-import { Link, usePage } from "@inertiajs/vue3";
+import { usePage } from "@inertiajs/vue3";
 import { readableEnum } from "@/Functions/readableEnum";
 import DeferredContent from "@/Shared/Components/DeferredContent.vue";
 import EveImage from "@/Shared/EveImage.vue";
 import Badge from "@/Shared/Layout/Badge.vue";
+import Button from "@/Shared/Layout/Button.vue";
 import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
+import TextField from "@/Shared/Layout/Forms/TextField.vue";
+import ListRow from "@/Shared/Layout/ListRow.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 
 const props = defineProps({
   corporation: {

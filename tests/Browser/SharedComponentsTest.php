@@ -8,6 +8,7 @@ use Seatplus\Eveapi\Models\Contracts\ContractItem;
 use Seatplus\Eveapi\Models\SsoScopes;
 use Seatplus\Eveapi\Models\Universe\Group;
 use Seatplus\Eveapi\Models\Universe\Location;
+use Seatplus\Eveapi\Models\Universe\Station;
 use Seatplus\Eveapi\Models\Universe\Type;
 use Seatplus\Eveapi\Models\Wallet\WalletJournal;
 use Seatplus\Eveapi\Services\Esi\AccessTokenProvider;
@@ -20,7 +21,7 @@ const SHARED_WALLET_INPUT = "document.getElementById('wallet-ref-type-filter')";
 
 const SHARED_OPTION_COUNT = "document.querySelectorAll('[role=option]').length";
 
-const SHARED_DIALOG = "document.querySelector('#destination [role=dialog]')";
+const SHARED_DIALOG = "document.querySelector('[role=dialog]')";
 
 /** Opens a wallet with one bounty and one donation. */
 function visitSharedWallet(): mixed
@@ -231,11 +232,50 @@ it('keeps the focus in a slide-over and returns it', function (string $closeWith
     pressOnFocused($page, 'Enter');
     assertSharedDialogHoldsFocus($page, 'Dispatch Update Job');
 
-    $closeWith === 'Escape' ? pressOnFocused($page, 'Escape') : $page->click('#destination button[aria-label="Close panel"]');
+    $closeWith === 'Escape' ? pressOnFocused($page, 'Escape') : $page->click('[data-test=slide-over] button[aria-label="Close panel"]');
 
     assertSharedDialogReturnsFocus($page, buttonLabelled('Update'));
     $page->assertNoSmoke();
 })->with(['Escape', 'button']);
+
+it('keeps the scroll position of the page around a slide-over', function () {
+    actingAsCharacter();
+    $page = deviceVisit('iphone', '/character/wallets');
+    $page->waitForText('Journal');
+    $page->resize(393, 250);
+    waitUntil($page, "document.querySelector('main').scrollHeight > document.querySelector('main').clientHeight + 300", 3000);
+    $page->script("document.querySelector('main').scrollTop = 300");
+    $page->script('((button) => { button.focus({ preventScroll: true }); button.click(); })('.buttonLabelled('Update').')');
+    assertSharedDialogHoldsFocus($page, 'Dispatch Update Job');
+
+    pressOnFocused($page, 'Escape');
+
+    assertSharedDialogReturnsFocus($page, buttonLabelled('Update'));
+    $page->assertScript("document.querySelector('main').scrollTop", 300);
+});
+
+it('dismisses a toast without closing the dialog below it', function () {
+    userOfCharacter(actingAsCharacter()->character_id)->givePermissionTo(Permission::findOrCreate('superuser'));
+    makeOnboardedUser('Jane Target');
+    cache()->flush();
+    $toast = "document.querySelector('[data-test=toast]')";
+
+    $page = visit(route('server.settings', absolute: false));
+    $page->click('li:has-text("Jane Target") button:has-text("Impersonate")');
+    waitUntil($page, "!! {$toast}", 4000);
+    $page->script("[...document.querySelectorAll('nav button')].find((button) => button.textContent.trim() === 'Character').click()");
+    $page->click('nav a[href$="/character/wallets"]');
+    $page->click('Update');
+    waitUntil($page, '!! '.SHARED_DIALOG, 3000);
+    $page->assertScript("!! {$toast}");
+
+    $page->click('[data-test=toast] button');
+
+    waitUntil($page, "! {$toast}", 3000);
+    // Closing the dialog would take 300 ms.
+    $page->wait(0.5);
+    $page->assertScript('!! '.SHARED_DIALOG)->assertSee('Dispatch Update Job');
+});
 
 it('closes only an open list with the first Escape in a modal', function () {
     $character = actingAsCharacter();
@@ -277,6 +317,42 @@ it('uses the width of a phone for a modal with a close button', function () {
 
     // The container has a padding of 16 px on each side.
     waitUntil($page, "document.querySelector('[role=dialog] .shadow-xl')?.getBoundingClientRect().width === document.documentElement.clientWidth - 32", 3000);
+});
+
+it('returns the focus from a modal with a close button', function () {
+    $character = actingAsCharacter();
+    ContractItem::factory()->create([
+        'contract_id' => makeCharacterContracts($character, 1)->first()->contract_id,
+        'type_id' => Type::factory()->state(['group_id' => Group::factory()]),
+    ]);
+    $opener = "document.querySelector('#contracts-body-{$character->character_id} a[href*=\"/contract/\"]')";
+
+    $page = visit('/character/contracts');
+    waitUntil($page, "!! {$opener}");
+    tabTo($page, $opener);
+    pressOnFocused($page, 'Enter');
+    assertSharedDialogHoldsFocus($page, 'Contract Details');
+
+    $page->click('[role=dialog] button[aria-label="Close"]');
+
+    assertSharedDialogReturnsFocus($page, $opener);
+});
+
+it('toggles a switch by its label', function () {
+    $character = actingAsCharacter();
+    $location = Location::factory()->for(Station::factory(), 'locatable')->create();
+    $asset = makeCharacterAsset($character, $location->location_id, $location->location_id);
+    $isOn = "document.getElementById('compact-view').getAttribute('aria-checked')";
+
+    $page = visit('/character/assets');
+    assetTextVisible($page, $asset->name);
+    $page->assertScript($isOn, 'false');
+
+    $page->click('label[for=compact-view]');
+    waitUntil($page, "{$isOn} === 'true'", 3000);
+
+    $page->click('label[for=compact-view]');
+    waitUntil($page, "{$isOn} === 'false'", 3000);
 });
 
 /** @return list<string> the texts that describe the element, in the order they are read out */

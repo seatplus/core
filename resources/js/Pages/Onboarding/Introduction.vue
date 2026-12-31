@@ -1,5 +1,8 @@
 <template>
-  <div class="overflow-hidden rounded-lg bg-surface-raised shadow-sm dark:ring-1 dark:ring-line lg:grid lg:grid-cols-3">
+  <Card
+    :padded="false"
+    class="lg:grid lg:grid-cols-3"
+  >
     <img
       class="h-64 w-full bg-surface-strong object-cover object-top sm:h-80 lg:h-full lg:min-h-96"
       :src="`https://images.evetech.net/characters/${mainCharacterId}/portrait?size=512`"
@@ -16,11 +19,12 @@
         <slot />
       </div>
     </div>
-  </div>
+  </Card>
 </template>
 
 <script setup>
 import { computed } from "vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
 import { useResolveId } from "@/Functions/useResolveId.js";
 
 const props = defineProps({

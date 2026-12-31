@@ -25,13 +25,15 @@
           {{ description }}
         </p>
         <div class="mt-6">
-          <Link
+          <Button
+            as="a"
             :href="homeUrl"
-            class="rounded-md text-base font-medium text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            variant="link"
+            button-size="large"
           >
             Go back home
-            <span aria-hidden="true"> &rarr;</span>
-          </Link>
+            <span aria-hidden="true">&rarr;</span>
+          </Button>
         </div>
       </div>
     </main>
@@ -65,7 +67,8 @@ export default {
 
 <script setup>
 import { computed } from "vue";
-import { Head, Link } from '@inertiajs/vue3';
+import { Head } from '@inertiajs/vue3';
+import Button from "@/Shared/Layout/Button.vue";
 import { home } from "@/actions/Seatplus/Web/Http/Controllers/HomeController";
 
 const props = defineProps({

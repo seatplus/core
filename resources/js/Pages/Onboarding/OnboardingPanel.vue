@@ -1,5 +1,8 @@
 <template>
-  <div class="overflow-hidden rounded-lg bg-surface-raised shadow-sm dark:ring-1 dark:ring-line lg:grid lg:grid-cols-3">
+  <Card
+    :padded="false"
+    class="lg:grid lg:grid-cols-3"
+  >
     <div class="bg-accent-solid px-6 py-8 text-solid-content sm:px-10 lg:py-10">
       <h1 class="text-2xl font-bold tracking-tight">
         {{ title }}
@@ -15,10 +18,12 @@
         <slot name="footer" />
       </div>
     </div>
-  </div>
+  </Card>
 </template>
 
 <script setup>
+import Card from "@/Shared/Layout/Cards/Card.vue";
+
 defineProps({
     title: {
         type: String,

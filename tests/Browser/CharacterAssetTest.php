@@ -31,7 +31,7 @@ function openAssetFilters($page, string $device = 'iphone'): void
 
     $page->click('button[data-test=asset-filters]');
     // The panel slides in from the right.
-    waitUntil($page, "document.querySelector('#destination [role=dialog]')?.getBoundingClientRect().right === window.innerWidth", 3000);
+    waitUntil($page, "document.querySelector('[data-test=slide-over]')?.getBoundingClientRect().right === window.innerWidth", 3000);
 }
 
 function closeAssetFilters($page, string $device = 'iphone'): void
@@ -41,7 +41,7 @@ function closeAssetFilters($page, string $device = 'iphone'): void
     }
 
     $page->click('Show results');
-    waitUntil($page, "! document.querySelector('#destination [role=dialog]')", 3000);
+    waitUntil($page, "! document.querySelector('[role=dialog]')", 3000);
 }
 
 /** A JS expression: the fields of the asset filter that are on the page. */
@@ -525,7 +525,7 @@ it('counts and clears the active filters on a phone', function () {
 it('closes an open dropdown before the filter panel', function () {
     $character = actingAsCharacter();
     makeAssetLocations($character, 4);
-    $dialog = "document.querySelector('#destination [role=dialog]')";
+    $dialog = "document.querySelector('[role=dialog]')";
     $options = "[...document.querySelectorAll('[role=option]')]";
 
     $page = deviceVisit('iphone', '/character/assets');
@@ -562,12 +562,12 @@ it('keeps the filter values when the phone is rotated', function () {
     $page->resize(852, 393);
     waitUntil($page, "document.querySelector('main #search')?.value === 'abc'", 3000);
     $page->assertScript("document.querySelector('main').innerText.includes(".json_encode($region).')');
-    $page->assertScript("! document.querySelector('#destination [role=dialog]')");
+    $page->assertScript("! document.querySelector('[role=dialog]')");
     expect(duplicateIds($page))->toBe([]);
 
     $page->resize(393, 852);
     waitUntil($page, assetFilterFields().' === 0', 3000);
-    $page->assertScript("! document.querySelector('#destination [role=dialog]')");
+    $page->assertScript("! document.querySelector('[role=dialog]')");
     openAssetFilters($page);
     $page->assertScript("document.getElementById('search').value", 'abc');
 });

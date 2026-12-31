@@ -4,16 +4,15 @@
     aria-label="Pagination"
   >
     <div class="flex-1 flex justify-between gap-3 sm:hidden">
-      <component
-        :is="link.disabled ? 'span' : Link"
+      <Button
         v-for="link in [previousLink, nextLink]"
         :key="link.label"
-        v-bind="stepAttributes(link)"
-        class="inline-flex items-center px-4 py-2 border border-line-strong text-sm leading-5 font-medium rounded-md bg-surface-raised transition-colors ease-in-out duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-        :class="stepClass(link.disabled)"
+        :as="link.disabled ? undefined : 'a'"
+        :href="link.disabled ? '' : buildHref(link.page)"
+        :disabled="link.disabled || undefined"
       >
         {{ link.text }}
-      </component>
+      </Button>
     </div>
     <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
       <p class="text-sm leading-5 text-content-muted tabular-nums">
@@ -83,6 +82,7 @@
 import { computed } from "vue";
 import { Link } from '@inertiajs/vue3';
 import { ChevronDoubleLeftIcon, ChevronDoubleRightIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/vue/20/solid';
+import Button from '@/Shared/Layout/Button.vue';
 
 const props = defineProps({
     collection: {

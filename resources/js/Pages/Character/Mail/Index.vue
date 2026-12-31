@@ -24,12 +24,11 @@
             :key="selectedId"
             :mail-id="selectedId"
           />
-          <p
+          <EmptyState
             v-else-if="hasMails"
-            class="py-24 text-center text-sm text-content-muted"
-          >
-            Select a mail to read it
-          </p>
+            title="Select a mail to read it"
+            class="mt-16"
+          />
         </div>
       </div>
     </div>
@@ -50,6 +49,7 @@ import { computed, ref } from "vue";
 import { usePage } from "@inertiajs/vue3";
 import RequiredScopesWarning from "@/Shared/SidebarLayout/RequiredScopesWarning.vue";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import DispatchUpdateButton from "@/Shared/Components/SlideOver/DispatchUpdateButton.vue";
 import EntitySelectionButton from "@/Shared/Components/SlideOver/EntitySelectionButton.vue";
 import MultiColumnLayout from "@/Shared/SidebarLayout/MultiColumnLayout.vue";

@@ -8,14 +8,7 @@ const TAG_PATTERN = '~<!--(?<comment>.*?)-->|<(?<name>[a-zA-Z][\w.-]*)(?<attribu
 
 // Shrinks with every converted file. A new file belongs here only while it waits for its conversion.
 const FILES_WITH_HAND_BUILT_ELEMENTS = [
-    'resources/js/Pages/Auth/Login.vue',
     'resources/js/Pages/Character/Assets.vue',
-    'resources/js/Pages/Character/Contact/Index.vue',
-    'resources/js/Pages/Character/Skill/Index.vue',
-    'resources/js/Pages/Dashboard/Enlistment.vue',
-    'resources/js/Pages/Employment/ObservationComponent.vue',
-    'resources/js/Pages/Onboarding/Introduction.vue',
-    'resources/js/Pages/Onboarding/OnboardingPanel.vue',
     'resources/js/Shared/Components/AccessControl/UserPicker.vue',
     'resources/js/Shared/Components/Assets/AddManualLocationModal.vue',
     'resources/js/Shared/Components/Assets/AssetContentsLink.vue',
@@ -37,11 +30,22 @@ const FILES_WITH_HAND_BUILT_ELEMENTS = [
     'resources/js/Shared/Components/Wallet/Journal/WalletJournalRowComponent.vue',
     'resources/js/Shared/Components/Wallet/Transaction/WalletTransactionRowComponent.vue',
     'resources/js/Shared/Components/Wallet/WalletFilter.vue',
-    'resources/js/Shared/Modals/WithDismissButtonModal.vue',
-    'resources/js/Shared/SidebarLayout/DarkSidebar.vue',
-    'resources/js/Shared/SidebarLayout/ImpersonatingBanner.vue',
-    'resources/js/Shared/SidebarLayout/RequiredScopesWarning.vue',
-    'resources/js/Shared/Toasts/Toast.vue',
+];
+
+// Heroicons has neither a placeholder for a missing EVE image nor a loading spinner.
+const FILES_WITH_JUSTIFIED_SVG = [
+    'resources/js/Shared/EveImage.vue',
+    'resources/js/Shared/Layout/LoadingSpinner.vue',
+];
+
+// Shrinks with every converted file, like the list above.
+const FILES_WITH_INLINE_SVG = [
+    'resources/js/Pages/Configuration/Settings.vue',
+    'resources/js/Shared/Components/AccessControl/WizardSteps.vue',
+    'resources/js/Shared/Components/Assets/AssetsComponent.vue',
+    'resources/js/Shared/Components/CharacterInspection/UpdateCharacterComponent.vue',
+    'resources/js/Shared/Components/Wallet/Journal/WalletJournalRowComponent.vue',
+    'resources/js/Shared/Components/Wallet/Transaction/WalletTransactionRowComponent.vue',
 ];
 
 /** Names the block that replaces the element, or returns null if it is not hand-built. */
@@ -181,6 +185,16 @@ it('names every icon button', function () {
     $lines = collect(vueFiles())->map(fn (string $code): array => iconButtonsWithoutLabel($code))->filter()->all();
 
     expect($lines)->toBe([]);
+});
+
+it('takes every icon from Heroicons', function () {
+    $files = collect(vueFiles())->filter(fn (string $code): bool => str_contains($code, '<svg'))->keys()->all();
+    $allowedFiles = [...FILES_WITH_JUSTIFIED_SVG, ...FILES_WITH_INLINE_SVG];
+    $newFiles = array_diff($files, $allowedFiles);
+    $finishedFiles = array_diff($allowedFiles, $files);
+
+    expect($newFiles)->toBeEmpty('Use @heroicons/vue or LoadingSpinner in: '.implode(', ', $newFiles))
+        ->and($finishedFiles)->toBeEmpty('Remove from the lists of files with an <svg>: '.implode(', ', $finishedFiles));
 });
 
 it('detects an icon button without a label', function () {

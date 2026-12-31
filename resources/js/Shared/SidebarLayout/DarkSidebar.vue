@@ -44,6 +44,7 @@
               leave-to="opacity-0"
             >
               <div class="absolute top-0 right-0 -mr-12 pt-2">
+                <!-- hand-built: light on the dark sidebar -->
                 <button
                   type="button"
                   class="ml-1 flex cursor-pointer items-center justify-center h-10 w-10 rounded-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid-content"
@@ -160,16 +161,10 @@
                   class="space-y-1"
                 >
                   <DisclosureButton class="group w-full flex cursor-pointer items-center pr-2 py-2 text-left text-xs font-semibold uppercase tracking-wider rounded-md text-solid-content/70 hover:text-solid-content focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid-content">
-                    <svg
+                    <ChevronRightIcon
                       :class="[{'rotate-90': open}, 'mr-2 shrink-0 h-5 w-5 transition-transform ease-in-out duration-150']"
-                      viewBox="0 0 20 20"
                       aria-hidden="true"
-                    >
-                      <path
-                        d="M6 6L14 10L6 14V6Z"
-                        fill="currentColor"
-                      />
-                    </svg>
+                    />
                     {{ category.name }}
                   </DisclosureButton>
                   <DisclosurePanel class="space-y-1">
@@ -229,6 +224,7 @@
             >
           </div>
           <div>
+            <!-- hand-built: light on the dark sidebar -->
             <button
               type="button"
               class="-mr-3 h-12 w-12 inline-flex items-center justify-center cursor-pointer rounded-md text-solid-content/75 hover:text-solid-content focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid-content"
@@ -271,6 +267,7 @@ import {
     TransitionChild,
     TransitionRoot
 } from '@headlessui/vue'
+import { ChevronRightIcon } from '@heroicons/vue/20/solid'
 import {usePage, Link } from "@inertiajs/vue3";
 import ImpersonatingBanner from "./ImpersonatingBanner.vue";
 import EveImage from "@/Shared/EveImage.vue"
