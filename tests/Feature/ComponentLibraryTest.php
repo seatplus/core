@@ -10,18 +10,11 @@ const TAG_PATTERN = '~<!--(?<comment>.*?)-->|<(?<name>[a-zA-Z][\w.-]*)(?<attribu
 const FILES_WITH_HAND_BUILT_ELEMENTS = [
     'resources/js/Pages/AccessControl/CreateRole.vue',
     'resources/js/Pages/AccessControl/RoleHub.vue',
-    'resources/js/Pages/Auth/Login.vue',
     'resources/js/Pages/Character/Assets.vue',
-    'resources/js/Pages/Character/Contact/Index.vue',
-    'resources/js/Pages/Character/Skill/Index.vue',
     'resources/js/Pages/Configuration/ManualLocations/ManualLocationComponent.vue',
     'resources/js/Pages/Configuration/Schedules/SchedulesDetails.vue',
     'resources/js/Pages/Configuration/Scopes/ScopeSettings.vue',
     'resources/js/Pages/Configuration/Settings.vue',
-    'resources/js/Pages/Dashboard/Enlistment.vue',
-    'resources/js/Pages/Employment/ObservationComponent.vue',
-    'resources/js/Pages/Onboarding/Introduction.vue',
-    'resources/js/Pages/Onboarding/OnboardingPanel.vue',
     'resources/js/Pages/Recruitment/Portal/PostingCard.vue',
     'resources/js/Shared/Components/AccessControl/EntitySummary.vue',
     'resources/js/Shared/Components/AccessControl/RoleApplicationsSection.vue',
@@ -54,11 +47,6 @@ const FILES_WITH_HAND_BUILT_ELEMENTS = [
     'resources/js/Shared/Components/Wallet/Journal/WalletJournalRowComponent.vue',
     'resources/js/Shared/Components/Wallet/Transaction/WalletTransactionRowComponent.vue',
     'resources/js/Shared/Components/Wallet/WalletFilter.vue',
-    'resources/js/Shared/Modals/WithDismissButtonModal.vue',
-    'resources/js/Shared/SidebarLayout/DarkSidebar.vue',
-    'resources/js/Shared/SidebarLayout/ImpersonatingBanner.vue',
-    'resources/js/Shared/SidebarLayout/RequiredScopesWarning.vue',
-    'resources/js/Shared/Toasts/Toast.vue',
 ];
 
 // Heroicons has neither a placeholder for a missing EVE image nor a loading spinner.
