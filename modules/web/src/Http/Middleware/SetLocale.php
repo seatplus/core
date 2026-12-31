@@ -18,9 +18,14 @@ class SetLocale
      */
     public function handle(Request $request, Closure $next): Response
     {
-        App::setLocale($this->resolve($request));
+        $this->apply($request);
 
         return $next($request);
+    }
+
+    public function apply(Request $request): void
+    {
+        App::setLocale($this->resolve($request));
     }
 
     /**

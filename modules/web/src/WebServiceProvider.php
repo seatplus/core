@@ -31,6 +31,7 @@ use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Console\AboutCommand;
 use Illuminate\Support\Collection;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Translation\Translator;
 use Illuminate\View\FileViewFinder;
 use Inertia\ExceptionResponse;
 use Inertia\Inertia;
@@ -43,6 +44,7 @@ use Seatplus\Web\Http\Middleware\SetLocale;
 use Seatplus\Web\Services\Plugins\InstalledPlugins;
 use Seatplus\Web\Services\Plugins\Plugin;
 use Seatplus\Web\Services\Sidebar\Sidebar;
+use Seatplus\Web\Support\ErrorPageLocale;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 
 class WebServiceProvider extends ServiceProvider
@@ -68,6 +70,8 @@ class WebServiceProvider extends ServiceProvider
         // Add translations
         $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'web');
         $this->loadJsonTranslationsFrom(__DIR__.'/../resources/lang');
+        // Laravel ships its validation messages in English only.
+        $this->callAfterResolving('translator', fn (Translator $translator) => $translator->addPath(__DIR__.'/../resources/framework-lang'));
 
         // Add Middlewares
         $this->addMiddleware();
@@ -101,8 +105,11 @@ class WebServiceProvider extends ServiceProvider
                 return;
             }
 
+            ErrorPageLocale::set($response->request, $code);
+
             return $response
-                ->render('Error', ['status' => $code])
+                // Without an own value, the shared props would query a database that may be down.
+                ->render('Error', ['status' => $code, 'user' => '', 'sidebar' => []])
                 ->rootView('web::app')
                 ->withSharedData()
                 ->usingMiddleware(HandleInertiaRequests::class);
