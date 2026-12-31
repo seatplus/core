@@ -17,7 +17,7 @@
       class="ml-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-accent-soft-content hover:bg-accent-soft-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       @click="$emit('remove', entity.id)"
     >
-      <span class="sr-only">Remove {{ label }}</span>
+      <span class="sr-only">{{ trans('Remove :name', { name: label }) }}</span>
       <svg
         class="h-2 w-2"
         stroke="currentColor"
@@ -38,6 +38,7 @@
 <script setup>
 import EveImage from "@/Shared/EveImage.vue";
 import { computed, ref, watch } from "vue";
+import { useTranslations } from "@/composables/useTranslations";
 import { useResolveEntity } from "@/Functions/useResolveEntity";
 
 const props = defineProps({
@@ -46,6 +47,8 @@ const props = defineProps({
 });
 
 defineEmits(["remove"]);
+
+const { trans } = useTranslations();
 
 // EveImage keys off `<category>_id`. Search results already carry it; loaded selections only have
 // `{id, name, category}`, so derive it here to render the portrait/logo in both flows.

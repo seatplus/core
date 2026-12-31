@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-surface-raised shadow-sm overflow-hidden dark:ring-1 dark:ring-line sm:rounded-lg">
+  <div class="bg-surface-raised shadow-sm overflow-hidden dark:ring-1 dark:ring-line rounded-lg">
     <div class="px-4 py-5 sm:px-6">
       <slot name="header">
         <h3 class="text-lg leading-6 font-medium text-content">

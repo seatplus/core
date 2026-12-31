@@ -6,7 +6,7 @@
       class="shrink-0 ml-0.5 h-4 w-4 rounded-full inline-flex items-center justify-center text-accent-soft-content hover:bg-accent-soft-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       @click="removeEntry"
     >
-      <span class="sr-only">Remove {{ name }}</span>
+      <span class="sr-only">{{ trans('Remove :name', { name: name }) }}</span>
       <svg
         class="h-2 w-2"
         stroke="currentColor"
@@ -25,6 +25,8 @@
 </template>
 
 <script setup>
+import { useTranslations } from "@/composables/useTranslations";
+
 const props = defineProps({
     id: {
         type: [Number, String],
@@ -37,6 +39,8 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['remove']);
+
+const { trans } = useTranslations();
 
 function removeEntry() {
     emit('remove', props.id)

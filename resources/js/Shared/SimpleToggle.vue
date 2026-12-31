@@ -1,4 +1,5 @@
 <template>
+  <!-- hand-built: a switch is a block of its own -->
   <button
     type="button"
     role="switch"

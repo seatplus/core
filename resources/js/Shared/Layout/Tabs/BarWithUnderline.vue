@@ -2,7 +2,7 @@
   <div>
     <div class="sm:hidden">
       <select
-        aria-label="Select a list"
+        :aria-label="trans('Select a list')"
         class="block w-full border-line-strong focus:border-focus focus:ring-focus rounded-md"
         @change="select(tabs[$event.target.selectedIndex])"
       >
@@ -58,6 +58,7 @@ schema.name.required = true
 
 <script setup>
 import {ref} from "vue";
+import { useTranslations } from "@/composables/useTranslations";
 
 const props = defineProps({
     tabs: {
@@ -72,6 +73,8 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['select']);
+
+const { trans } = useTranslations()
 
 const activeTab = ref(props.tabs[0])
 

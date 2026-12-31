@@ -57,27 +57,13 @@
                         <slot name="title" />
                       </h2>
                       <div class="h-7 flex items-center">
-                        <button
-                          type="button"
-                          aria-label="Close panel"
-                          class="rounded-md text-content-subtle hover:text-content-muted transition ease-in-out duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                        <IconButton
+                          :icon="XMarkIcon"
+                          :label="trans('Close panel')"
+                          button-size="large"
+                          class="-m-1"
                           @click="close"
-                        >
-                          <svg
-                            class="h-6 w-6"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            aria-hidden="true"
-                          >
-                            <path
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                              stroke-width="2"
-                              d="M6 18L18 6M6 6l12 12"
-                            />
-                          </svg>
-                        </button>
+                        />
                       </div>
                     </div>
                   </header>
@@ -95,6 +81,9 @@
 <script setup>
 import { ref, useId } from "vue";
 import { FocusTrap } from "@headlessui/vue";
+import { XMarkIcon } from "@heroicons/vue/24/outline";
+import IconButton from "@/Shared/Layout/IconButton.vue";
+import { useTranslations } from "@/composables/useTranslations";
 import { trapFeatures, useDialog } from "@/composables/useDialog";
 
 const props = defineProps({
@@ -103,6 +92,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:open']);
 
+const { trans } = useTranslations()
 const titleId = useId()
 const panel = ref(null)
 

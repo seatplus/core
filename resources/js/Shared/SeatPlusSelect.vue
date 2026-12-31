@@ -1,6 +1,7 @@
 <template>
   <div>
     <div class="mt-1 relative rounded-md shadow-xs">
+      <!-- hand-built: plugins may still use it, new code takes SelectField -->
       <select
         :id="id"
         v-model="selection"

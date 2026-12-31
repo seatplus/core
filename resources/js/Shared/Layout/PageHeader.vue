@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { last } from "lodash";
 import AppHead from "@/Shared/AppHead.vue";
+import { useTranslations } from "@/composables/useTranslations";
 
 const props = defineProps({
     breadcrumbs: {
@@ -14,6 +15,8 @@ const props = defineProps({
         default: ''
     }
 })
+
+const { trans } = useTranslations()
 
 const getBack = computed(() => {
     return last(props.breadcrumbs)
@@ -31,7 +34,7 @@ const getBack = computed(() => {
     <div v-if="breadcrumbs.length > 0">
       <nav
         class="sm:hidden"
-        aria-label="Breadcrumb"
+        :aria-label="trans('Breadcrumb')"
       >
         <Link
           :href="getBack.route"
@@ -54,7 +57,7 @@ const getBack = computed(() => {
       </nav>
       <nav
         class="hidden sm:flex items-center text-sm leading-5 font-medium"
-        aria-label="Breadcrumb"
+        :aria-label="trans('Breadcrumb')"
       >
         <template
           v-for="breadcrumb of breadcrumbs"
