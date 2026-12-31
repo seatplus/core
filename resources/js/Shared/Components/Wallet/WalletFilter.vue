@@ -3,7 +3,7 @@
     <div class="space-y-2">
       <label
         for="wallet-ref-type-filter"
-        class="block text-sm font-medium text-gray-700"
+        class="block text-sm font-medium text-content-secondary"
       >
         Wallet Journal entries
       </label>
@@ -14,17 +14,17 @@
         name="wallet-ref-type-filter"
         placeholder="Filter journal by ref type…"
         :disabled="disabled"
-        class="disabled:bg-gray-50 shadow-xs focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md"
+        class="disabled:bg-surface-muted shadow-xs focus:ring-focus focus:border-focus block w-full sm:text-sm border-line-strong rounded-md"
       >
 
       <ul
         v-if="query.length && filteredOptions.length"
-        class="max-h-40 overflow-auto rounded-md border border-gray-200 divide-y divide-gray-100 text-sm"
+        class="max-h-40 overflow-auto rounded-md border border-line divide-y divide-line text-sm"
       >
         <li
           v-for="option in filteredOptions"
           :key="option"
-          class="px-3 py-2 cursor-pointer hover:bg-indigo-600 hover:text-white"
+          class="px-3 py-2 cursor-pointer hover:bg-accent-solid hover:text-solid-content"
           @click="select(option)"
         >
           {{ option }}

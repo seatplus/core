@@ -1,9 +1,9 @@
 <template>
   <div
     v-if="division"
-    class="pb-5 border-b border-gray-200"
+    class="pb-5 border-b border-line"
   >
-    <h3 class="text-lg leading-6 font-medium text-gray-900">
+    <h3 class="text-lg leading-6 font-medium text-content">
       {{ division.name }}
     </h3>
   </div>

@@ -1,5 +1,5 @@
 <template>
-  <span class="inline-block relative">
+  <span class="inline-flex relative">
     <HeaderButton
       :secondary="true"
       @click="openSlideOver"
@@ -8,7 +8,7 @@
     </HeaderButton>
     <span
       v-if="has_selected"
-      class="absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full ring-2 ring-white bg-amber-400"
+      class="absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full ring-2 ring-surface-raised bg-amber-400"
     />
   </span>
   <teleport to="#destination">
@@ -18,10 +18,10 @@
       </template>
       <div class="relative overflow-y-auto">
         <div class="z-10 sticky top-0">
-          <div class="ml-3 mb-3 relative rounded-md bg-white shadow-xs">
+          <div class="ml-3 mb-3 relative rounded-md bg-surface-raised shadow-xs">
             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
               <MagnifyingGlassIcon
-                class="h-5 w-5 text-gray-400"
+                class="h-5 w-5 text-content-subtle"
                 aria-hidden="true"
               />
             </div>
@@ -30,7 +30,7 @@
               v-model="search"
               type="search"
               name="search"
-              class="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-10 sm:text-sm border-gray-300 rounded-md"
+              class="focus:ring-focus focus:border-focus block w-full pl-10 sm:text-sm border-line-strong rounded-md"
               :placeholder="`${type} name`"
             >
           </div>

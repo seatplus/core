@@ -1,8 +1,8 @@
 <template>
-  <div class="divide-y divide-gray-200 overflow-y-auto">
+  <div class="divide-y divide-line overflow-y-auto">
     <!-- Owned: the user's own characters/corps, loaded immediately -->
     <section>
-      <h3 class="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
+      <h3 class="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-content-muted">
         {{ isCorporationScope ? 'Your corporations' : 'Your characters' }}
       </h3>
       <DispatchEntityList
@@ -16,7 +16,7 @@
     <section>
       <button
         type="button"
-        class="flex w-full items-center justify-between px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 hover:bg-gray-50"
+        class="flex w-full items-center justify-between px-6 py-3 text-xs font-semibold uppercase tracking-wide text-content-muted hover:bg-surface-muted"
         @click="showAffiliated = !showAffiliated"
       >
         <span>{{ isCorporationScope ? 'Affiliated corporations' : 'Affiliated characters' }}</span>

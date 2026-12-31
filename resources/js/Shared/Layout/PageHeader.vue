@@ -32,10 +32,10 @@ const getBack = computed(() => {
       <nav class="sm:hidden">
         <Link
           :href="getBack.route"
-          class="flex items-center text-sm leading-5 font-medium text-gray-500 hover:text-gray-700 transition duration-150 ease-in-out"
+          class="flex items-center text-sm leading-5 font-medium text-content-muted hover:text-content-secondary transition duration-150 ease-in-out"
         >
           <svg
-            class="shrink-0 -ml-1 mr-1 h-5 w-5 text-gray-400"
+            class="shrink-0 -ml-1 mr-1 h-5 w-5 text-content-subtle"
             viewBox="0 0 20 20"
             fill="currentColor"
           >
@@ -55,13 +55,13 @@ const getBack = computed(() => {
         >
           <Link
             :href="breadcrumb.route"
-            class="text-gray-500 hover:text-gray-700 transition duration-150 ease-in-out"
+            class="text-content-muted hover:text-content-secondary transition duration-150 ease-in-out"
           >
             {{ breadcrumb.name }}
           </Link>
           <svg
             v-if="breadcrumb !== getBack"
-            class="shrink-0 mx-2 h-5 w-5 text-gray-400"
+            class="shrink-0 mx-2 h-5 w-5 text-content-subtle"
             viewBox="0 0 20 20"
             fill="currentColor"
           >
@@ -76,16 +76,17 @@ const getBack = computed(() => {
     </div>
     <div class="mt-2 md:flex md:items-center md:justify-between">
       <div class="flex-1 min-w-0">
-        <h2 class="text-2xl font-bold leading-7 text-gray-900 sm:text-3xl sm:leading-9 sm:truncate">
+        <h2 class="text-2xl font-bold leading-7 text-content sm:text-3xl sm:leading-9 sm:truncate">
           {{ pageTitle }}
           <!--Page Header-->
           <slot />
         </h2>
       </div>
-      <div class="mt-4 shrink-0 flex md:mt-0 md:ml-4 space-x-3">
-        <slot name="secondary">
-          <span class="shadow-xs rounded-md" />
-        </slot>
+      <div
+        v-if="$slots.secondary || $slots.primary"
+        class="mt-4 shrink-0 flex gap-3 md:mt-0 md:ml-4"
+      >
+        <slot name="secondary" />
         <slot name="primary" />
       </div>
     </div>

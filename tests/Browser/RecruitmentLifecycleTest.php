@@ -85,6 +85,25 @@ it('manage — an HR manager sees their posting and its staged review process', 
     snap($page, "recruitment-manage-{$device}");
 })->with(['desktop', 'iphone']);
 
+it('manage — one click on "Open posting" opens the form and keeps it open', function (string $device) {
+    $character = actingAsCharacter();
+    makeRecruiterOfCorporation($character, 'can open or close corporations for recruitment');
+    cache()->flush();
+
+    $page = deviceVisit($device, '/recruitment/manage');
+    $page->waitForText('Manage Recruitment');
+    $isFormOpen = "document.querySelector('input[placeholder=\"Search any corporation\"]') !== null";
+    expect($page->script($isFormOpen))->toBeFalse();
+
+    $page->click('Open posting');
+    waitUntil($page, $isFormOpen);
+
+    // A click that arrives twice would close the form again.
+    $page->wait(0.5);
+    expect($page->script($isFormOpen))->toBeTrue();
+    $page->assertNoSmoke();
+})->with(['desktop', 'iphone']);
+
 // ═══ Applicant — Job Portal ═══════════════════════════════════════════════════════════════════
 
 it('portal — an applicant sees an open posting they can apply to', function (string $device) {
@@ -478,3 +497,24 @@ it('reviews — a reviewer dispatches an on-demand character update (fetch, no a
 
     snap($page, "recruitment-review-update-character-{$device}");
 })->with(['desktop', 'iphone']);
+
+it('reviews — the character update is a button that works with the keyboard', function (string $key) {
+    $character = actingAsCharacter();
+    makeRecruiterOfCorporation($character, 'can accept or deny applications');
+
+    openPostingWithStages($character->corporation_id, [['label' => 'Open', 'role' => null]]);
+    $application = seedApplicantAtStage($character->corporation_id, 'Jane Applicant', stage: 0);
+    cache()->flush();
+
+    $page = visit("/recruitment/application/{$application->id}");
+    $page->waitForText('Jane Applicant');
+
+    $label = "[...document.querySelectorAll('body *')].find((element) => element.children.length === 0 && element.textContent.trim() === 'Update')";
+    waitUntil($page, "{$label} !== undefined");
+    expect($page->script("{$label}.closest('button, a, [role=button]')?.tagName ?? {$label}.tagName"))->toBe('BUTTON');
+
+    tabTo($page, buttonLabelled('Update'));
+    $page->keys('html > body', $key);
+    $page->waitForText('updating');
+    $page->assertNoSmoke();
+})->with(['Enter', 'Space']);

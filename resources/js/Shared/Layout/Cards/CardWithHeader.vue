@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-white overflow-hidden shadow-sm rounded-lg divide-y divide-gray-200">
+  <div class="bg-surface-raised overflow-hidden shadow-sm dark:ring-1 dark:ring-line rounded-lg divide-y divide-line">
     <div class="px-4 py-5 sm:px-6">
       <!---->
       <!-- Content goes here -->

@@ -9,17 +9,17 @@
         <div
           v-for="n in 5"
           :key="n"
-          class="h-4 w-full rounded bg-gray-200 animate-pulse"
+          class="h-4 w-full rounded bg-surface-strong animate-pulse"
         />
       </div>
     </template>
 
     <template #rescue="{ reloading }">
-      <div class="p-4 text-center text-sm text-gray-500">
+      <div class="p-4 text-center text-sm text-content-muted">
         <p>This could not be loaded.</p>
         <button
           type="button"
-          class="mt-2 font-medium text-indigo-600 hover:text-indigo-500 disabled:opacity-50"
+          class="mt-2 font-medium text-accent hover:text-accent-hover disabled:opacity-50"
           :disabled="reloading"
           @click="retry"
         >

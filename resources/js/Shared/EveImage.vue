@@ -10,7 +10,7 @@
     <svg
       v-else
       :class="tailwind_class"
-      class="text-indigo-600"
+      class="text-accent"
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 20 20"
       fill="currentColor"
