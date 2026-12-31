@@ -91,7 +91,7 @@ it('formats the numbers of an asset for the chosen language', function (bool $is
     assetTextVisible($page, 'Mineral Stack');
     if ($isCompact) {
         $page->script("document.getElementById('compact-view').click()");
-        waitUntil($page, "document.getElementById('assets-body').innerText.includes('Quantity')", 3000);
+        waitUntil($page, "document.getElementById('assets-body').innerText.includes('Menge')", 3000);
     }
 
     assetTextVisible($page, '1.234.567');

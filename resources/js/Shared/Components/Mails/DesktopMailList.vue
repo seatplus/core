@@ -51,7 +51,7 @@
 
     <EmptyState
       v-if="! mails.length"
-      title="No mails"
+      :title="trans('No mails')"
     />
   </div>
 </template>
@@ -64,6 +64,9 @@ import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import ListRow from "@/Shared/Layout/ListRow.vue";
 import Time from "@/Shared/Time.vue";
 import ResolveIdToName from "../../ResolveIdToName.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     selectedId: {

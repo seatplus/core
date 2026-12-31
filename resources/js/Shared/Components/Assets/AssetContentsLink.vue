@@ -9,7 +9,7 @@
     class="absolute inset-0 z-10 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
     @click.stop.prevent="open"
   >
-    <span class="sr-only">Open contents of {{ name }}</span>
+    <span class="sr-only">{{ trans('Open contents of :name', { name }) }}</span>
   </component>
   <WithDismissButtonModal
     v-model="openModal"
@@ -19,7 +19,7 @@
       :as="SectionHeading"
       :level="3"
     >
-      Contents
+      {{ trans('Contents') }}
     </DialogTitle>
 
     <ItemList
@@ -32,7 +32,7 @@
       v-else
       class="mt-4 text-sm text-content-muted"
     >
-      Loading…
+      {{ trans('Loading…') }}
     </p>
   </WithDismissButtonModal>
 </template>
@@ -45,6 +45,9 @@ import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import ItemList from "./ItemList.vue";
 import { useHttp } from "@inertiajs/vue3";
 import { item as itemAction } from "@/actions/Seatplus/Web/Http/Controllers/Character/AssetsController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 // Renders the link and its dialog (two roots), so it can't auto-inherit fallthrough attrs.
 defineOptions({ inheritAttrs: false });

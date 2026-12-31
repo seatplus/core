@@ -2,7 +2,7 @@
   <CardWithHeader>
     <template #header>
       <SectionHeading :level="3">
-        Skill Queue
+        {{ trans('Skill Queue') }}
       </SectionHeading>
     </template>
 
@@ -10,8 +10,8 @@
       v-if="isEmpty"
       :icon="BookOpenIcon"
       :level="3"
-      title="No skills in training."
-      description="This character's skill queue is empty."
+      :title="trans('No skills in training.')"
+      :description="trans('This character\'s skill queue is empty.')"
     />
 
     <div
@@ -47,7 +47,7 @@
                     v-if="item.finish_date"
                     :timestamp="item.finish_date"
                   />
-                  <span v-else>Unknown</span>
+                  <span v-else>{{ trans('Unknown') }}</span>
                 </div>
               </div>
             </div>
@@ -65,6 +65,9 @@ import { computed } from "vue";
 import { BookOpenIcon } from "@heroicons/vue/20/solid";
 import Time from "@/Shared/Time.vue";
 import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     skillQueue: {

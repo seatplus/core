@@ -6,33 +6,34 @@
           id="tabs"
           v-model="active_element"
           name="tabs"
-          label="Select a tab"
+          :label="trans('Select a tab')"
           hide-label
         >
           <option
             v-for="tab in tabs"
-            :key="tab"
+            :key="tab.id"
+            :value="tab.id"
           >
-            {{ tab }}
+            {{ tab.label }}
           </option>
         </SelectField>
       </div>
       <nav
         class="hidden sm:flex flex-wrap gap-x-4 gap-y-2"
-        aria-label="Inspection"
+        :aria-label="trans('Inspection')"
       >
         <!-- hand-built: a tab, not a button that acts -->
         <button
           v-for="tab in tabs"
-          :key="tab"
+          :key="tab.id"
           type="button"
-          :data-tab="tab"
+          :data-tab="tab.id"
           class="px-3 py-2 font-medium text-sm rounded-md cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          :class="isActive(tab) ? 'bg-accent-soft text-accent-soft-content' : 'text-content-muted hover:text-content-secondary'"
-          :aria-current="isActive(tab) ? 'true' : undefined"
-          @click="active_element = tab"
+          :class="isActive(tab.id) ? 'bg-accent-soft text-accent-soft-content' : 'text-content-muted hover:text-content-secondary'"
+          :aria-current="isActive(tab.id) ? 'true' : undefined"
+          @click="active_element = tab.id"
         >
-          {{ tab }}
+          {{ tab.label }}
         </button>
       </nav>
     </div>
@@ -126,6 +127,9 @@ import AssetTab from "./Tabs/AssetTab.vue";
 import ContractTab from "./Tabs/ContractTab.vue";
 import LogTab from "./Tabs/LogTab.vue";
 import WalletTab from "./Tabs/WalletTab.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     recruit: {
@@ -156,17 +160,17 @@ const props = defineProps({
 const page = usePage();
 
 const tabs = computed(() => [
-    ...(props.application ? ['Log'] : []),
-    'Assets',
-    'Contracts',
-    'Wallets',
-    'Contacts',
-    'Corporation History',
-    'Skills',
-    'Mails'
+    ...(props.application ? [{ id: 'Log', label: trans('Log') }] : []),
+    { id: 'Assets', label: trans('Assets') },
+    { id: 'Contracts', label: trans('Contracts') },
+    { id: 'Wallets', label: trans('Wallets') },
+    { id: 'Contacts', label: trans('Contacts') },
+    { id: 'Corporation History', label: trans('Corporation History') },
+    { id: 'Skills', label: trans('Skills') },
+    { id: 'Mails', label: trans('Mails') },
 ])
 
-const active_element = ref(tabs.value[0])
+const active_element = ref(tabs.value[0].id)
 
 const characterIds = computed(() => _.map(props.recruit.characters, character => character.character_id))
 

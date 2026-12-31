@@ -4,7 +4,7 @@
     role="status"
     class="p-4 text-sm text-content-muted"
   >
-    Loading…
+    {{ trans('Loading…') }}
   </p>
   <Card
     v-for="message in messages"
@@ -20,7 +20,7 @@
       <dl class="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
         <div>
           <dt class="text-content-muted">
-            From
+            {{ trans('From') }}
           </dt>
           <dd class="mt-1">
             <EntityByIdBlock
@@ -32,7 +32,7 @@
         </div>
         <div>
           <dt class="text-content-muted">
-            Received
+            {{ trans('Received') }}
           </dt>
           <dd class="mt-1 text-content">
             {{ formatEveTime(message.timestamp) }} - <Time :timestamp="message.timestamp" />
@@ -40,7 +40,7 @@
         </div>
         <div class="sm:col-span-2">
           <dt class="text-content-muted">
-            Recipients
+            {{ trans('Recipients') }}
           </dt>
           <dd class="mt-1 flex flex-wrap gap-x-6 gap-y-2">
             <EntityByIdBlock
@@ -73,8 +73,10 @@ import { getMail } from "@/actions/Seatplus/Web/Http/Controllers/Character/Mails
 import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
 import Time from "@/Shared/Time.vue";
 import { useLocaleFormat } from "@/composables/useLocaleFormat";
+import { useTranslations } from "@/composables/useTranslations";
 
 const { formatEveTime } = useLocaleFormat()
+const { trans } = useTranslations()
 
 const props = defineProps({
     mailId: {

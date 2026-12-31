@@ -7,7 +7,7 @@
           class="min-w-0 grow"
         />
         <div class="shrink-0 text-right text-sm text-content-muted">
-          Transaction
+          {{ trans('Transaction') }}
         </div>
       </div>
     </template>
@@ -20,19 +20,19 @@
     >
       <div class="hidden sm:grid sm:grid-cols-12 sm:gap-x-0 sm:gap-y-0.5 grid-flow-row z-10 sticky top-0 border-t border-b border-line bg-surface-muted text-sm font-medium text-content-muted">
         <div class="px-6 sm:px-3 py-1 col-span-2">
-          Date
+          {{ trans('Date') }}
         </div>
         <div class="px-6 sm:px-3 py-1 col-span-2">
-          <span class="sr-only">Brought or Sold</span>
+          <span class="sr-only">{{ trans('Bought or Sold') }}</span>
         </div>
         <div class="px-6 sm:px-3 py-1 col-span-5">
-          Type
+          {{ trans('Type') }}
         </div>
         <div class="px-6 sm:px-3 py-1 col-span-2 text-right">
-          Total
+          {{ trans('Total') }}
         </div>
         <div class="px-6 sm:px-3 py-1 col-span-1">
-          <span class="sr-only">Expand</span>
+          <span class="sr-only">{{ trans('Expand') }}</span>
         </div>
       </div>
 
@@ -66,6 +66,9 @@ import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
 import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
 import WalletTransactionRowComponent from "./WalletTransactionRowComponent.vue";
 import { InfiniteScroll, usePage } from "@inertiajs/vue3";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     id: {

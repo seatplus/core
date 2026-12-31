@@ -3,8 +3,8 @@
     v-if="isEmpty"
     :icon="AcademicCapIcon"
     :level="3"
-    title="No skills found."
-    description="This character has no trained skills yet, or the data has not been fetched."
+    :title="trans('No skills found.')"
+    :description="trans('This character has no trained skills yet, or the data has not been fetched.')"
   />
 
   <template v-else>
@@ -16,7 +16,7 @@
         <SectionHeading :level="3">
           {{ group }}
           <template #actions>
-            <span class="text-sm tabular-nums text-content-muted">{{ sumSkillpoints(groupSkills) }} total skillpoints</span>
+            <span class="text-sm tabular-nums text-content-muted">{{ trans(':count total skillpoints', { count: sumSkillpoints(groupSkills) }) }}</span>
           </template>
         </SectionHeading>
       </template>
@@ -55,8 +55,10 @@ import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
 import { useLocaleFormat } from "@/composables/useLocaleFormat";
 import { StarIcon } from "@heroicons/vue/20/solid";
 import { StarIcon as StarIconOutline, AcademicCapIcon } from "@heroicons/vue/24/outline";
+import { useTranslations } from "@/composables/useTranslations";
 
 const { formatNumber } = useLocaleFormat()
+const { trans } = useTranslations()
 
 const props = defineProps({
     skills: {
@@ -79,6 +81,6 @@ const isEmpty = computed(() => props.skills.length === 0);
 const sumSkillpoints = (skillGroup) => formatNumber(_.sumBy(skillGroup, "skillpoints_in_skill"));
 
 const levelLabel = ({ trained_skill_level, active_skill_level }) => active_skill_level < trained_skill_level
-    ? `Level ${trained_skill_level} of 5, ${active_skill_level} active`
-    : `Level ${trained_skill_level} of 5`;
+    ? trans('Level :trained of 5, :active active', { trained: trained_skill_level, active: active_skill_level })
+    : trans('Level :trained of 5', { trained: trained_skill_level });
 </script>

@@ -6,17 +6,17 @@
   >
     <div class="px-6 sm:px-3 py-4 sm:py-1 self-center whitespace-normal sm:col-span-2">
       <span class="block text-sm text-content-muted sm:hidden">
-        Date
+        {{ trans('Date') }}
       </span>
       <Time :timestamp="entry.date" />
     </div>
     <div class="px-6 sm:px-3 py-4 sm:py-1 self-center whitespace-normal sm:col-span-2 truncate">
-      <span class="sr-only">Brought or Sold</span>
-      {{ entry.is_buy ? 'Bought' : 'Sold' }}
+      <span class="sr-only">{{ trans('Bought or Sold') }}</span>
+      {{ entry.is_buy ? trans('Bought') : trans('Sold') }}
     </div>
     <div class="px-6 sm:px-3 py-4 sm:py-1 self-center truncate col-span-1 sm:col-span-5">
       <span class="block text-sm text-content-muted sm:hidden">
-        Type
+        {{ trans('Type') }}
       </span>
       <div
         v-if="entry.type"
@@ -44,7 +44,7 @@
     </div>
     <div class="px-3 py-4 sm:py-1 self-center wrap-anywhere col-span-1 sm:col-span-2 text-right font-medium tabular-nums text-content">
       <span class="block text-sm text-content-muted sm:hidden">
-        Total
+        {{ trans('Total') }}
       </span>
       {{ formatNumber(entry.quantity * entry.unit_price) }}
     </div>
@@ -52,7 +52,7 @@
       <DisclosureButton
         :as="IconButton"
         :icon="ChevronDownIcon"
-        label="Expand"
+        :label="trans('Expand')"
         class="[&>svg]:transition-transform aria-expanded:[&>svg]:rotate-180"
       />
     </div>
@@ -71,8 +71,10 @@ import EveImage from "@/Shared/EveImage.vue"
 import Time from "@/Shared/Time.vue";
 import { useLocaleFormat } from "@/composables/useLocaleFormat";
 import ExtendedWalletTransactionRowComponent from "./ExtendedWalletTransactionRowComponent.vue";
+import { useTranslations } from "@/composables/useTranslations";
 
 const { formatNumber } = useLocaleFormat()
+const { trans } = useTranslations()
 
 const props = defineProps({
     entry: {

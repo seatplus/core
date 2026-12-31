@@ -32,7 +32,7 @@
           >
             <LoadingSpinner class="mx-auto h-8 w-8 text-content-subtle" />
             <span class="mt-2 block text-sm font-medium text-content-muted">
-              loading more locations…
+              {{ trans('loading more locations…') }}
             </span>
           </div>
         </template>
@@ -40,7 +40,7 @@
 
       <EmptyState
         v-if="! locations.length && ! loading"
-        title="No assets found"
+        :title="trans('No assets found')"
       />
     </DeferredContent>
 
@@ -53,7 +53,7 @@
         role="status"
       >
         <LoadingSpinner class="h-5 w-5 text-content-subtle" />
-        <span class="text-sm font-medium text-content-muted">updating…</span>
+        <span class="text-sm font-medium text-content-muted">{{ trans('updating…') }}</span>
       </div>
     </div>
   </div>
@@ -66,6 +66,9 @@ import DeferredContent from "@/Shared/Components/DeferredContent.vue";
 import { computed, watch } from "vue";
 import { InfiniteScroll, usePage } from "@inertiajs/vue3";
 import LocationComponent from "./LocationComponent.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     scrollKey: {

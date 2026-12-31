@@ -6,25 +6,25 @@
   >
     <div class="px-6 sm:px-3 py-4 sm:py-1 self-center whitespace-normal sm:col-span-2">
       <span class="block text-sm text-content-muted sm:hidden">
-        Date
+        {{ trans('Date') }}
       </span>
       <Time :timestamp="entry.date" />
     </div>
     <div class="px-6 sm:px-3 py-4 sm:py-1 self-center whitespace-normal sm:col-span-2 truncate">
       <span class="block text-sm text-content-muted sm:hidden">
-        Type
+        {{ trans('Type') }}
       </span>
-      {{ getTranslation(entry) }}
+      {{ typeName(entry.ref_type) }}
     </div>
     <div class="px-3 py-4 sm:py-1 self-center wrap-anywhere sm:col-span-3 text-right font-medium tabular-nums text-content">
       <span class="block text-sm text-content-muted sm:hidden">
-        Amount
+        {{ trans('Amount') }}
       </span>
       {{ entry.amount ? formatNumber(entry.amount) : '' }}
     </div>
     <div class="px-3 py-4 sm:py-1 self-center wrap-anywhere sm:col-span-3 text-right font-medium tabular-nums text-content">
       <span class="block text-sm text-content-muted sm:hidden">
-        Balance
+        {{ trans('Balance') }}
       </span>
       {{ entry.balance ? formatNumber(entry.balance) : '' }}
     </div>
@@ -32,7 +32,7 @@
       <DisclosureButton
         :as="IconButton"
         :icon="ChevronDownIcon"
-        label="Expand"
+        :label="trans('Expand')"
         class="[&>svg]:transition-transform aria-expanded:[&>svg]:rotate-180"
       />
     </div>
@@ -49,9 +49,12 @@ import IconButton from "@/Shared/Layout/IconButton.vue";
 import Time from "@/Shared/Time.vue";
 import ExtendedWalletJournalRowComponent from "./ExtendedWalletJournalRowComponent.vue";
 import { useTranslations } from "@/composables/useTranslations";
+import { useWalletJournalTypes } from "@/composables/useWalletJournalTypes";
 import { useLocaleFormat } from "@/composables/useLocaleFormat";
 
 const { formatNumber } = useLocaleFormat()
+const { trans } = useTranslations()
+const { typeName } = useWalletJournalTypes()
 
 defineProps({
     entry: {
@@ -64,11 +67,4 @@ defineProps({
     }
 });
 
-const { trans } = useTranslations();
-
-function getTranslation(entry) {
-    let string = 'web::wallet_journal.' + _.toString(entry.ref_type)
-
-    return trans(string)
-}
 </script>

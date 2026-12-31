@@ -2,27 +2,27 @@
   <div :class="['grid grid-cols-1 gap-6 mt-6 sm:mt-5', {'sm:grid-cols-2': gotSecondColumn}]">
     <div class="space-y-4">
       <LocationSlot
-        name="Highslots"
+        :name="trans('Highslots')"
         :items="items"
         :slots="highslots"
       />
       <LocationSlot
-        name="Midslots"
+        :name="trans('Midslots')"
         :items="items"
         :slots="midslots"
       />
       <LocationSlot
-        name="Lowslots"
+        :name="trans('Lowslots')"
         :items="items"
         :slots="lowslots"
       />
       <LocationSlot
-        name="Rigslots"
+        :name="trans('Rigslots')"
         :items="items"
         :slots="rigslots"
       />
       <LocationSlot
-        name="Subsystems"
+        :name="trans('Subsystems')"
         :items="items"
         :slots="subsystems"
       />
@@ -32,34 +32,34 @@
       class="space-y-4"
     >
       <LocationSlot
-        name="Fighter Tubes"
+        :name="trans('Fighter Tubes')"
         :items="items"
         :slots="fighter_tubes"
       />
       <LocationSlot
-        name="Fleet Hangar"
+        :name="trans('Fleet Hangar')"
         :items="items"
         :slots="fleet_hangar"
       />
       <LocationSlot
-        name="Ship Hangar"
+        :name="trans('Ship Hangar')"
         :items="items"
         :slots="ship_hangar"
       />
     </div>
     <div :class="['space-y-4', {'sm:col-span-2': gotSecondColumn}]">
       <LocationSlot
-        name="Specialized Hold"
+        :name="trans('Specialized Hold')"
         :items="items"
         :slots="specialized"
       />
       <LocationSlot
-        name="Drone/Fighter Bay"
+        :name="trans('Drone/Fighter Bay')"
         :items="items"
         :slots="dronebay"
       />
       <LocationSlot
-        name="Cargo"
+        :name="trans('Cargo')"
         :items="items"
         :slots="everything_else"
       />
@@ -70,6 +70,9 @@
 <script setup>
 import { computed } from "vue";
 import LocationSlot from "./LocationSlot.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     items: {

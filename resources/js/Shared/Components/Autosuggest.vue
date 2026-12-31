@@ -11,7 +11,7 @@
     :placeholder="placeholder"
     :options="options"
     :option-key="(option) => `${option.category}-${option.id}`"
-    :empty-text="hasAnswer ? 'No results found' : ''"
+    :empty-text="hasAnswer ? trans('No results found') : ''"
     @update:query="search"
     @update:model-value="select"
   >
@@ -36,6 +36,9 @@ import EntityBlock from "@/Shared/Layout/Eve/EntityBlock.vue";
 import { useHttp } from "@inertiajs/vue3";
 import { typesOrGroupsOrCategories } from "@/actions/Seatplus/Web/Http/Controllers/Shared/HelperController";
 import ComboboxField from "@/Shared/Layout/Forms/ComboboxField.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 // A v-model from a parent would reach the field below and receive the whole option.
 defineOptions({ inheritAttrs: false });

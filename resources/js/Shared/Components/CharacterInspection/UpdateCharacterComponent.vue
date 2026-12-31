@@ -2,14 +2,14 @@
   <div class="sm:-mx-6">
     <LeftAlignedData>
       <template #title>
-        {{ character.name }} last updated
+        {{ trans(':name last updated', { name: character.name }) }}{{ ' ' }}
       </template>
       <template #description>
         <div
           v-if="isUpdating"
           class="inline-flex items-center gap-1"
         >
-          updating
+          {{ trans('updating') }}
           <LoadingSpinner class="h-4 w-4 text-content-muted" />
         </div>
         <div
@@ -20,20 +20,20 @@
             v-if="finishedAt"
             :timestamp="finishedAt"
           />
-          <span v-else>Never</span>
+          <span v-else>{{ trans('Never') }}</span>
           <Button
             v-if="canUpdate"
             button-size="xs"
             @click="updateCharacter"
           >
-            Update
+            {{ trans('Update') }}
           </Button>
           <p
             v-if="hasFailed"
             role="alert"
             class="w-full font-normal text-danger-content"
           >
-            The update could not be started.
+            {{ trans('The update could not be started.') }}
           </p>
         </div>
       </template>
@@ -50,6 +50,9 @@ import dayjs from "dayjs";
 import Time from "@/Shared/Time.vue";
 import { useHttp } from "@inertiajs/vue3";
 import { getBatchUpdate, dispatchBatchUpdate } from "@/actions/Seatplus/Web/Http/Controllers/Recruitment/ApplicationsController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const POLL_INTERVAL = 15000;
 

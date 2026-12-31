@@ -8,7 +8,7 @@
       class="pb-4"
     >
       <SectionHeading id="activity-title">
-        Activity Log
+        {{ trans('Activity Log') }}
       </SectionHeading>
     </div>
     <div class="pt-6">
@@ -48,7 +48,12 @@
                       {{ item.character.name }}
                     </p>
                     <p class="mt-0.5 text-sm text-content-muted">
-                      Commented <Time :timestamp="item.created_at" />
+                      <Time
+                        v-slot="{ text }"
+                        :timestamp="item.created_at"
+                      >
+                        {{ trans('Commented :time', { time: text }) }}
+                      </Time>
                     </p>
                     <p class="mt-2 text-sm text-content-secondary whitespace-pre-line wrap-anywhere">
                       {{ item.comment }}
@@ -104,9 +109,9 @@
             id="comment"
             v-model="form.comment"
             name="comment"
-            label="Comment"
+            :label="trans('Comment')"
             hide-label
-            placeholder="Leave a comment"
+            :placeholder="trans('Leave a comment')"
             :error="form.errors.comment"
           />
           <div class="mt-4 flex justify-end">
@@ -114,7 +119,7 @@
               type="submit"
               :disabled="form.processing"
             >
-              Comment
+              {{ trans('Comment') }}
             </Button>
           </div>
         </div>
@@ -133,6 +138,9 @@ import EveImage from "@/Shared/EveImage.vue";
 import Time from "@/Shared/Time.vue";
 import { useForm, usePage } from "@inertiajs/vue3";
 import { addComment } from "@/actions/Seatplus/Web/Http/Controllers/Recruitment/ApplicationsController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     application: {
@@ -157,6 +165,10 @@ const finalDecision = computed(() => props.application.status === 'open'
     ? undefined
     : _.findLast(logEntries.value, { type: 'decision' }))
 
+const decisionLabel = computed(() => props.application.status === 'accepted'
+    ? trans('accepted the application')
+    : trans('rejected the application'))
+
 function itemsOf(entry) {
     const character = entry.causer.main_character
     const items = []
@@ -176,7 +188,7 @@ function itemsOf(entry) {
             key: `decision-${entry.id}`,
             type: 'decision',
             character,
-            label: entry === finalDecision.value ? `${props.application.status} the application` : 'approved step',
+            label: entry === finalDecision.value ? decisionLabel.value : trans('approved step'),
             created_at: entry.created_at
         })
     }
@@ -189,7 +201,7 @@ const activity = computed(() => [
         key: 'applied',
         type: 'decision',
         character: props.application.applicationable?.main_character ?? props.application.applicationable,
-        label: 'has applied',
+        label: trans('has applied'),
         created_at: props.application.created_at
     },
     ...logEntries.value.flatMap(itemsOf)

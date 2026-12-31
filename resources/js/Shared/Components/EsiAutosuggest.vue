@@ -11,10 +11,10 @@
     :placeholder="placeholder"
     :options="visibleOptions"
     :group-label="(option) => categoryLabel(option.category ?? 'other')"
-    :loading-text="http.processing ? 'Searching…' : ''"
-    :empty-text="hasAnswer ? 'No results found' : ''"
+    :loading-text="http.processing ? trans('Searching…') : ''"
+    :empty-text="hasAnswer ? trans('No results found') : ''"
     :error="error"
-    :warning="showWarning ? 'You have no character refresh token with required scope.' : ''"
+    :warning="showWarning ? trans('You have no character refresh token with required scope.') : ''"
     @update:query="onInput"
     @update:model-value="select"
   >
@@ -44,13 +44,13 @@
           aria-hidden="true"
         />
         <p class="text-sm text-warning-content">
-          You have no character refresh token with required scope.
+          {{ trans('You have no character refresh token with required scope.') }}
           {{ ' ' }}
           <Link
             :href="enableEsiSearchUrl"
             class="rounded-sm font-medium underline hover:text-warning-content-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
-            Upgrade one token to be able to use this search.
+            {{ trans('Upgrade one token to be able to use this search.') }}
           </Link>
         </p>
       </div>
@@ -67,6 +67,9 @@ import { computed, ref, useId, watch } from "vue";
 import EnableEsiSearchController from "@/actions/Seatplus/Web/Http/Controllers/Shared/EnableEsiSearchController";
 import { esiSearch, token } from "@/actions/Seatplus/Web/Http/Controllers/Shared/HelperController";
 import { firstError } from "@/Functions/firstError";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const enableEsiSearchUrl = EnableEsiSearchController.url();
 
@@ -91,8 +94,7 @@ const props = defineProps({
     },
     label: {
         type: String,
-        required: false,
-        default: 'EsiSuggest'
+        required: true
     },
     placeholder: {
         type: String,
@@ -182,17 +184,18 @@ function select(option) {
     term.value = option.name
 }
 
-const categoryLabels = {
-    character: 'Characters',
-    corporation: 'Corporations',
-    alliance: 'Alliances',
-    type: 'Types',
-    inventory_type: 'Types',
-    solar_system: 'Solar systems',
-    region: 'Regions',
-};
+const categoryLabels = computed(() => ({
+    character: trans('Characters'),
+    corporation: trans('Corporations'),
+    alliance: trans('Alliances'),
+    type: trans('Types'),
+    inventory_type: trans('Types'),
+    solar_system: trans('Solar systems'),
+    region: trans('Regions'),
+    other: trans('Other'),
+}));
 
-const categoryLabel = (category) => categoryLabels[category] ?? _.upperFirst(_.lowerCase(category));
+const categoryLabel = (category) => categoryLabels.value[category] ?? _.upperFirst(_.lowerCase(category));
 
 const showWarning = computed(() => {
 

@@ -4,7 +4,7 @@
     class="flex rounded-md bg-surface p-1"
   >
     <RadioGroupLabel class="sr-only">
-      Appearance
+      {{ trans('Appearance') }}
     </RadioGroupLabel>
     <RadioGroupOption
       v-for="option in options"
@@ -29,13 +29,17 @@
 <script setup>
 import { RadioGroup, RadioGroupLabel, RadioGroupOption } from '@headlessui/vue';
 import { ComputerDesktopIcon, MoonIcon, SunIcon } from '@heroicons/vue/24/outline';
+import { computed } from 'vue';
 import { useTheme } from '@/composables/useTheme';
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const { theme } = useTheme();
 
-const options = [
-    { value: 'light', label: 'Light', icon: SunIcon },
-    { value: 'dark', label: 'Dark', icon: MoonIcon },
-    { value: 'auto', label: 'System', icon: ComputerDesktopIcon },
-];
+const options = computed(() => [
+    { value: 'light', label: trans('Light'), icon: SunIcon },
+    { value: 'dark', label: trans('Dark'), icon: MoonIcon },
+    { value: 'auto', label: trans('System'), icon: ComputerDesktopIcon },
+]);
 </script>

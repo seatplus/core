@@ -9,7 +9,7 @@
       </div>
     </template>
     <template #title>
-      <span>Add location information for unknown structure ({{ location_id }})</span>
+      <span>{{ trans('Add location information for unknown structure (:id)', { id: location_id }) }}</span>
     </template>
     <template #description>
       <div class="space-y-4">
@@ -17,15 +17,15 @@
           id="location_name"
           v-model="form.name"
           name="location_name"
-          label="Structure name"
-          placeholder="Structure name"
+          :label="trans('Structure name')"
+          :placeholder="trans('Structure name')"
           :error="form.errors.name"
         />
 
         <EsiAutosuggest
-          placeholder="Search for a solar system"
+          :placeholder="trans('Search for a solar system')"
           :categories="['solar_system']"
-          label="Solar system"
+          :label="trans('Solar system')"
           :error="form.errors.solar_system_id"
           @selected="(id) => form.solar_system_id = id"
         />
@@ -47,7 +47,7 @@
         class="w-full sm:w-auto"
         @click="submit()"
       >
-        Submit
+        {{ trans('Submit') }}
       </Button>
     </template>
   </ModalWithFooter>
@@ -62,6 +62,9 @@ import ModalWithFooter from "@/Shared/Modals/ModalWithFooter.vue";
 import EsiAutosuggest from "@/Shared/Components/EsiAutosuggest.vue";
 import {useForm} from "@inertiajs/vue3";
 import { create as createManualLocation } from "@/actions/Seatplus/Web/Http/Controllers/Shared/ManualLocationController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     modelValue: {

@@ -43,7 +43,7 @@
           {{ asset.type.group.name }} <span
             v-if="!asset.is_singleton"
             class="text-content-muted"
-          >(packaged)</span>
+          >{{ trans('(packaged)') }}</span>
         </template>
 
         <template #lower_right>
@@ -75,8 +75,10 @@ import EveImage from "../EveImage.vue"
 import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
 import { useLocaleFormat } from "@/composables/useLocaleFormat";
 import { item as itemRoute } from "@/actions/Seatplus/Web/Http/Controllers/Character/AssetsController";
+import { useTranslations } from "@/composables/useTranslations";
 
 const { formatNumber, formatVolume } = useLocaleFormat()
+const { trans } = useTranslations()
 
 const props = defineProps({
     name: {
