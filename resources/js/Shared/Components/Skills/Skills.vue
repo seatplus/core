@@ -58,8 +58,11 @@
 <script setup>
 import { computed } from "vue";
 import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
 import { StarIcon } from "@heroicons/vue/20/solid";
 import { StarIcon as StarIconOutline, AcademicCapIcon } from "@heroicons/vue/24/outline";
+
+const { formatNumber } = useLocaleFormat()
 
 const props = defineProps({
     skills: {
@@ -79,7 +82,7 @@ const groupedSkills = computed(() => _.chain(props.skills)
 
 const isEmpty = computed(() => props.skills.length === 0);
 
-const sumSkillpoints = (skillGroup) => _.sumBy(skillGroup, "skillpoints_in_skill").toLocaleString();
+const sumSkillpoints = (skillGroup) => formatNumber(_.sumBy(skillGroup, "skillpoints_in_skill"));
 
 const levelLabel = ({ trained_skill_level, active_skill_level }) => active_skill_level < trained_skill_level
     ? `Level ${trained_skill_level} of 5, ${active_skill_level} active`

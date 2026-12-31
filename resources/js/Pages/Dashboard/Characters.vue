@@ -24,7 +24,7 @@
               Balance
             </dt>
             <dd class="font-semibold tabular-nums text-content">
-              ISK {{ character.balance.balance.toLocaleString() }}
+              ISK {{ formatNumber(character.balance.balance) }}
             </dd>
           </div>
           <div
@@ -76,8 +76,11 @@ import { UserPlusIcon } from "@heroicons/vue/20/solid";
 import LeftAligned from "@/Shared/Layout/DataDisplay/LeftAligned.vue";
 import EntityBlock from "@/Shared/Layout/Eve/EntityBlock.vue";
 import Time from "@/Shared/Time.vue";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
 import PendingCharacter from "./PendingCharacter.vue";
 import RedirectSSOController from "@/actions/Seatplus/Auth/Http/Controllers/Auth/RedirectSSOController";
+
+const { formatNumber } = useLocaleFormat()
 
 defineProps({
     characters: {

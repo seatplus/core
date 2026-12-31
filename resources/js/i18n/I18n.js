@@ -3,8 +3,8 @@
  * translations object (the current-locale `translations` Inertia prop). Stateless — the
  * caller passes the bag, so it stays reactive to locale/page changes.
  *
- * Structure it reads (matches the server-side Translations::gather output):
- *   { 'web::': { auth: { login_welcome: '…' } }, validation: { required: '…' } }
+ * Structure it reads (Translations::gather on the server, plus the JSON texts below '*'):
+ *   { '*': { 'Saved.': 'Gespeichert.' }, 'web::': { auth: { login_welcome: '…' } }, validation: { required: '…' } }
  */
 export default class I18n
 {
@@ -18,7 +18,7 @@ export default class I18n
      */
     static trans(translations, key, replace = {})
     {
-        return I18n._replace(I18n._extract(translations, key), replace);
+        return I18n._replace(I18n._line(translations, key), replace);
     }
 
     /**
@@ -32,15 +32,7 @@ export default class I18n
      */
     static trans_choice(translations, key, count = 1, replace = {})
     {
-        let lines = I18n._extract(translations, key, '|').split('|'), translation;
-
-        lines.some(t => translation = I18n._match(t, count));
-
-        translation = translation || (count > 1 ? lines[1] : lines[0]);
-
-        translation = translation.replace(/\[.*?\]|\{.*?\}/, '');
-
-        return I18n._replace(translation, replace);
+        return I18n._replace(I18n._choose(I18n._line(translations, key), count), { count, ...replace });
     }
 
     /**
@@ -64,76 +56,95 @@ export default class I18n
     }
 
     /**
-     * Match the translation limit with the count.
+     * Choose the plural form like Laravel's MessageSelector does for English and German.
      *
-     * @param  {string}  translation
+     * @param  {string}  line
+     * @param  {number}  count
+     * @return {string}
+     */
+    static _choose(line, count)
+    {
+        const segments = line.split('|');
+        const match = segments.map((segment) => I18n._match(segment, count)).find((text) => text !== null);
+
+        if (match !== undefined) {
+            return match.trim();
+        }
+
+        const forms = segments.map((segment) => segment.replace(/^\s*[{[]\s*[-?\d|*,.]*\s*[}\]]/, ''));
+
+        return forms[Math.abs(count) === 1 ? 0 : 1] ?? forms[0];
+    }
+
+    /**
+     * The text of a form whose condition ({0}, [2,*]) matches the count.
+     *
+     * @param  {string}  segment
      * @param  {number}  count
      * @return {string|null}
      */
-    static _match(translation, count)
+    static _match(segment, count)
     {
-        let match = translation.match(/^[{[]([^[\]{}]*)[}\]](.*)/);
+        const [, condition, text] = segment.match(/^\s*[{[]\s*([-?\d|*,.]*)\s*[}\]](.*)/s) ?? [];
 
-        if (! match) return;
-
-        if (match[1].includes(',')) {
-            let [from, to] = match[1].split(',', 2);
-
-            if (to === '*' && count >= from) {
-                return match[2];
-            } else if (from === '*' && count <= to) {
-                return match[2];
-            } else if (count >= from && count <= to) {
-                return match[2];
-            }
+        if (! condition) {
+            return null;
         }
 
-        return match[1] == count ? match[2] : null;
+        const [from, to = from] = condition.split(',');
+        const isInRange = (from === '*' || count >= Number(from)) && (to === '*' || count <= Number(to));
+
+        return isInRange ? text : null;
     }
 
     /**
-     * Replace the placeholders.
+     * Replace the placeholders like Laravel: `:name`, `:Name` and `:NAME`, the longest name first.
      *
-     * @param  {string}  translation
+     * @param  {string}  line
      * @param  {object}  replace
      * @return {string}
      */
-    static _replace(translation, replace)
+    static _replace(line, replace)
     {
-        if (typeof translation === 'object') {
-            return translation;
+        const values = {};
+
+        for (const [name, value] of Object.entries(replace)) {
+            const text = String(value ?? '');
+
+            values[`:${name.charAt(0).toUpperCase()}${name.slice(1)}`] = text.charAt(0).toUpperCase() + text.slice(1);
+            values[`:${name.toUpperCase()}`] = text.toUpperCase();
+            values[`:${name}`] = text;
         }
 
-        for (let placeholder in replace) {
-            translation = translation.toString()
-                .replace(`:${placeholder}`, replace[placeholder])
-                .replace(`:${placeholder.toUpperCase()}`, replace[placeholder].toString().toUpperCase())
-                .replace(
-                    `:${placeholder.charAt(0).toUpperCase()}${placeholder.slice(1)}`,
-                    replace[placeholder].toString().charAt(0).toUpperCase() + replace[placeholder].toString().slice(1)
-                );
+        const placeholders = Object.keys(values).sort((a, b) => b.length - a.length);
+
+        if (typeof line !== 'string' || placeholders.length === 0) {
+            return line;
         }
 
-        return translation.toString().trim()
+        const pattern = placeholders.map((placeholder) => placeholder.replace(/[^\w:]/g, '\\$&')).join('|');
+
+        return line.replace(new RegExp(pattern, 'g'), (placeholder) => values[placeholder]);
     }
 
     /**
-     * Extract values from the translations object by (namespaced) dot notation.
+     * Find a key as a text first, then by (namespaced) dot notation. A missing key is its own translation.
      *
      * @param  {object}  translations
      * @param  {string}  key
-     * @param  {mixed}  value
-     * @return {mixed}
+     * @return {string|object}
      */
-    static _extract(translations, key, value = null)
+    static _line(translations, key)
     {
-        let path = key.toString().split('::'),
-            keys = path.pop().toString().split('.');
+        const texts = translations['*'] ?? {};
 
-        if (path.length > 0) {
-            path[0] += '::';
+        if (Object.hasOwn(texts, key)) {
+            return texts[key] || key;
         }
 
-        return path.concat(keys).reduce((t, i) => (t && t[i]) || (value || key), translations || {});
+        const [name, namespace] = String(key).split('::', 2).reverse();
+        const path = namespace === undefined ? name.split('.') : [`${namespace}::`, ...name.split('.')];
+
+        return path.reduce((lines, part) => Object.hasOwn(Object(lines), part) ? lines[part] : null, translations) || key;
     }
 }

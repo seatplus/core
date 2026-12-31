@@ -29,7 +29,7 @@
     <div class="mt-6 flex justify-center">
       <select
         v-model="selectedLocale"
-        aria-label="Language"
+        :aria-label="trans('Language')"
         class="rounded-md border-line-strong bg-surface-raised text-sm text-content-secondary shadow-xs focus:border-focus focus:ring-focus"
         @change="switchLocale"
       >
@@ -73,8 +73,7 @@ const locales = computed(() => page.props.locales || [])
 
 const ssoUrl = computed(() => RedirectSSOController.url())
 
-// `translations` is a reactive Inertia prop now — the redirect back re-renders
-// in the newly-selected language without a full page reload.
+// The redirect back brings the texts of the new language, no full page reload needed.
 function switchLocale() {
     router.post(postLocale.url(), { locale: selectedLocale.value }, {
         preserveScroll: true,

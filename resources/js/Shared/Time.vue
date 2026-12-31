@@ -1,17 +1,12 @@
 <template>
-  <span :key="seconds"> {{ getTimeFromNow() }} </span>
+  <span :key="seconds"> {{ fromNow(timestamp, format) }} </span>
 </template>
 
 <script setup>
 import { nextTick, ref } from "vue"
-import dayjs from "dayjs"
-import customParseFormat from "dayjs/plugin/customParseFormat"
-import relativeTime from "dayjs/plugin/relativeTime"
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
 
-dayjs.extend(customParseFormat);
-dayjs.extend(relativeTime)
-
-const props = defineProps({
+defineProps({
     timestamp: {
         type: String,
         required: true
@@ -23,6 +18,8 @@ const props = defineProps({
     },
 });
 
+const { fromNow } = useLocaleFormat()
+
 const seconds = ref(0)
 
 nextTick(() => {
@@ -30,8 +27,4 @@ nextTick(() => {
         seconds.value += 1
     }, 1000)
 })
-
-function getTimeFromNow() {
-    return props.format ? dayjs(props.timestamp, props.format).fromNow() : dayjs(props.timestamp).fromNow()
-}
 </script>

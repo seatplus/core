@@ -67,6 +67,7 @@ class WebServiceProvider extends ServiceProvider
 
         // Add translations
         $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'web');
+        $this->loadJsonTranslationsFrom(__DIR__.'/../resources/lang');
 
         // Add Middlewares
         $this->addMiddleware();
