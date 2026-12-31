@@ -2,6 +2,7 @@
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
+use Seatplus\Eveapi\Models\Universe\Type;
 use Seatplus\Eveapi\Models\Wallet\WalletJournal;
 use Seatplus\Eveapi\Models\Wallet\WalletTransaction;
 
@@ -235,6 +236,71 @@ it('never cuts off the digits of a large amount', function (int $width) {
 
     expect($page->script("{$cells}.filter((cell) => cell.scrollWidth > cell.clientWidth).map((cell) => cell.innerText)"))->toBe([]);
 })->with(['phone' => 375, 'tablet with sidebar' => 768]);
+
+/**
+ * The words in $elements (a JS expression) that continue on a second line or that are cut off.
+ * A hyphen between letters ends a word, a minus sign does not.
+ *
+ * @return list<string>
+ */
+function brokenWords(mixed $page, string $elements): array
+{
+    return $page->script(<<<JS
+        {$elements}.flatMap((element) => {
+            const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+            const broken = [];
+            while (walker.nextNode()) {
+                const node = walker.currentNode;
+                for (const match of node.textContent.matchAll(/[^\\s-]+-?|-\\S+/g)) {
+                    const range = document.createRange();
+                    range.setStart(node, match.index);
+                    range.setEnd(node, match.index + match[0].length);
+                    const lines = new Set([...range.getClientRects()].map((box) => Math.round(box.top)));
+                    const word = range.getBoundingClientRect();
+                    const cell = element.getBoundingClientRect();
+                    if (lines.size === 0 || node.parentElement.closest('.sr-only')) continue;
+                    if (lines.size > 1 || word.right > cell.right + 1 || word.left < cell.left - 1) broken.push(match[0]);
+                }
+            }
+
+            return broken;
+        })
+        JS);
+}
+
+it('never breaks an amount, a date or a type of the wallet lists', function (int $width, string $locale, string $amount) {
+    $character = actingAsCharacter();
+    auth()->user()->update(['locale' => $locale]);
+
+    foreach (['transaction_tax', 'achievement_milestone_reward', 'infrastructure_hub_maintenance'] as $index => $refType) {
+        WalletJournal::factory()->create([
+            'wallet_journable_id' => $character->character_id,
+            'wallet_journable_type' => CharacterInfo::class,
+            'date' => now()->subSeconds($index),
+            'ref_type' => $refType,
+            'amount' => -1_000_000_000_000.25,
+            'balance' => 1_000_000_000_000.25,
+        ]);
+    }
+    WalletTransaction::factory()->create([
+        'wallet_transactionable_id' => $character->character_id,
+        'wallet_transactionable_type' => CharacterInfo::class,
+        'date' => now(),
+        'unit_price' => 1_000_000_000_000.25,
+        'quantity' => 1,
+        'type_id' => Type::factory()->create(['name' => 'Republic Fleet Firetail']),
+    ]);
+
+    $page = visit('/character/wallets')->resize($width, 900);
+    $cells = "[...document.querySelectorAll('[id$=\"-body-{$character->character_id}\"] > li > *')]";
+    waitUntil($page, "{$cells}.filter((cell) => cell.innerText.includes('{$amount}')).length === 7", 4000);
+
+    expect(brokenWords($page, $cells))->toBe([]);
+    snap($page, "wallet-lists-{$locale}-{$width}");
+})->with(['phone' => 375, 'small desktop' => 1024, 'laptop' => 1280, 'desktop' => 1728])->with([
+    'English' => ['en', '1,000,000,000,000.'],
+    'German' => ['de', '1.000.000.000.000,'],
+]);
 
 /** Opens the wallets of $character with 15 of 16 donations and the only bounty on a later page. */
 function visitWalletWithBounty(CharacterInfo $character): mixed

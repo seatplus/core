@@ -2,33 +2,33 @@
   <Disclosure
     as="li"
     :class="even ? 'bg-surface-muted' : 'bg-surface-raised'"
-    class="grid grid-cols-2 sm:grid-cols-12 sm:gap-x-0 sm:gap-y-1 grid-flow-row text-sm text-content-secondary focus-within:ring-2 focus-within:ring-inset focus-within:ring-focus"
+    class="grid grid-cols-1 @xs:grid-cols-2 @md:grid-cols-[6.5rem_minmax(0,1fr)_11rem_2.75rem] text-sm text-content-secondary focus-within:ring-2 focus-within:ring-inset focus-within:ring-focus"
   >
-    <div class="px-6 sm:px-3 py-4 sm:py-1 self-center whitespace-normal sm:col-span-2">
-      <span class="block text-sm text-content-muted sm:hidden">
+    <div class="px-6 @md:px-3 py-4 @md:py-1 self-center @md:row-span-2">
+      <span class="block text-sm text-content-muted @md:hidden">
         {{ trans('Date') }}
       </span>
       <Time :timestamp="entry.date" />
     </div>
-    <div class="px-6 sm:px-3 py-4 sm:py-1 self-center whitespace-normal sm:col-span-2 truncate">
-      <span class="block text-sm text-content-muted sm:hidden">
+    <div class="px-6 @md:px-3 py-4 @md:py-1 self-center wrap-break-word hyphens-auto @md:row-span-2">
+      <span class="block text-sm text-content-muted @md:hidden">
         {{ trans('Type') }}
       </span>
       {{ typeName(entry.ref_type) }}
     </div>
-    <div class="px-3 py-4 sm:py-1 self-center wrap-anywhere sm:col-span-3 text-right font-medium tabular-nums text-content">
-      <span class="block text-sm text-content-muted sm:hidden">
+    <div class="pr-3 py-4 @md:pt-1 @md:pb-0 @md:col-start-3 whitespace-nowrap text-right font-medium tabular-nums text-content">
+      <span class="block text-sm text-content-muted @md:hidden">
         {{ trans('Amount') }}
       </span>
       {{ entry.amount ? formatNumber(entry.amount) : '' }}
     </div>
-    <div class="px-3 py-4 sm:py-1 self-center wrap-anywhere sm:col-span-3 text-right font-medium tabular-nums text-content">
-      <span class="block text-sm text-content-muted sm:hidden">
+    <div class="pr-3 py-4 @md:pt-0 @md:pb-1 @md:col-start-3 @md:row-start-2 whitespace-nowrap text-right font-medium @md:font-normal tabular-nums text-content @md:text-content-muted">
+      <span class="block text-sm text-content-muted @md:hidden">
         {{ trans('Balance') }}
       </span>
       {{ entry.balance ? formatNumber(entry.balance) : '' }}
     </div>
-    <div class="px-6 sm:px-3 py-4 sm:py-1 self-center text-right sm:col-span-2 col-span-2">
+    <div class="px-6 @md:px-2 py-4 @md:py-1 self-center text-right col-span-full @md:col-span-1 @md:col-start-4 @md:row-start-1 @md:row-span-2">
       <DisclosureButton
         :as="IconButton"
         :icon="ChevronDownIcon"
@@ -36,7 +36,7 @@
         class="[&>svg]:transition-transform aria-expanded:[&>svg]:rotate-180"
       />
     </div>
-    <DisclosurePanel class="col-span-2 sm:col-span-12 px-6 sm:px-3 py-4 sm:py-1">
+    <DisclosurePanel class="col-span-full px-6 @md:px-3 py-4 @md:py-1">
       <ExtendedWalletJournalRowComponent :entry="entry" />
     </DisclosurePanel>
   </Disclosure>
