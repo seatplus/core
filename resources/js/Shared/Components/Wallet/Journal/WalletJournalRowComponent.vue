@@ -19,13 +19,13 @@
       <label class="block text-sm text-content-muted sm:hidden">
         Amount
       </label>
-      {{ entry.amount ? entry.amount.toLocaleString() : '' }}
+      {{ entry.amount ? formatNumber(entry.amount) : '' }}
     </div>
     <div class="px-3 py-4 sm:py-1 self-center wrap-anywhere sm:col-span-3 text-right font-medium tabular-nums text-content">
       <label class="block text-sm text-content-muted sm:hidden">
         Balance
       </label>
-      {{ entry.balance ? entry.balance.toLocaleString() : '' }}
+      {{ entry.balance ? formatNumber(entry.balance) : '' }}
     </div>
     <div class="px-6 sm:px-3 py-4 sm:py-1 self-center truncate text-right sm:col-span-2 col-span-2">
       <span class="sr-only">Expand</span>
@@ -61,6 +61,9 @@ import { ref } from "vue";
 import Time from "@/Shared/Time.vue";
 import ExtendedWalletJournalRowComponent from "./ExtendedWalletJournalRowComponent.vue";
 import { useTranslations } from "@/composables/useTranslations";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
+
+const { formatNumber } = useLocaleFormat()
 
 defineProps({
     entry: {

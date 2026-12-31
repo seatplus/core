@@ -33,7 +33,7 @@
             Received
           </dt>
           <dd class="mt-1 text-content">
-            {{ new Date(message.timestamp).toLocaleString('en-GB', { timeZone: 'UTC' }) }} - <Time :timestamp="message.timestamp" />
+            {{ formatEveTime(message.timestamp) }} - <Time :timestamp="message.timestamp" />
           </dd>
         </div>
         <div class="sm:col-span-2">
@@ -68,6 +68,9 @@ import { useHttp } from "@inertiajs/vue3";
 import { getMail } from "@/actions/Seatplus/Web/Http/Controllers/Character/MailsController";
 import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
 import Time from "@/Shared/Time.vue";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
+
+const { formatEveTime } = useLocaleFormat()
 
 const props = defineProps({
     mailId: {

@@ -6,7 +6,10 @@ namespace Seatplus\Web\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Lang;
 use Seatplus\Web\Support\Locales;
+use Seatplus\Web\Support\TranslatableTexts;
 
 class CheckTranslationKeys extends Command
 {
@@ -23,7 +26,7 @@ class CheckTranslationKeys extends Command
      *
      * @var string
      */
-    protected $description = 'Report web translation keys present in the fallback locale but missing from the others';
+    protected $description = 'Report web translation keys and texts that a locale is missing';
 
     public function handle(): int
     {
@@ -37,6 +40,7 @@ class CheckTranslationKeys extends Command
         }
 
         $fallbackKeys = $this->keysFor("{$langPath}/{$fallback}");
+        $texts = $this->textsWithoutGroup($fallback);
         $hasGaps = false;
 
         foreach (Locales::available() as $locale) {
@@ -48,16 +52,20 @@ class CheckTranslationKeys extends Command
                 ? $this->keysFor("{$langPath}/{$locale}")
                 : [];
 
-            $missing = array_values(array_diff($fallbackKeys, $localeKeys));
+            $jsonFile = "{$langPath}/{$locale}.json";
+            $localeTexts = File::exists($jsonFile) ? array_keys(File::json($jsonFile, JSON_THROW_ON_ERROR)) : [];
+
+            $missing = [...array_diff($fallbackKeys, $localeKeys), ...array_diff($texts, $localeTexts)];
+            $total = count($fallbackKeys) + count($texts);
 
             if ($missing === []) {
-                $this->info(sprintf('[%s] complete (%d keys).', $locale, count($fallbackKeys)));
+                $this->info(sprintf('[%s] complete (%d keys).', $locale, $total));
 
                 continue;
             }
 
             $hasGaps = true;
-            $this->warn(sprintf('[%s] missing %d of %d keys:', $locale, count($missing), count($fallbackKeys)));
+            $this->warn(sprintf('[%s] missing %d of %d keys:', $locale, count($missing), $total));
 
             foreach ($missing as $key) {
                 $this->line("  - {$key}");
@@ -69,6 +77,26 @@ class CheckTranslationKeys extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * The literal texts in the code that need an entry in the JSON file of a locale.
+     *
+     * @return list<string>
+     */
+    private function textsWithoutGroup(string $fallback): array
+    {
+        $texts = TranslatableTexts::inDirectories([resource_path('js'), dirname(__DIR__, 2)]);
+
+        return array_values(array_filter(
+            $texts,
+            fn (string $text): bool => ! $this->isGroupKey($text) || ! Lang::has($text, $fallback, false),
+        ));
+    }
+
+    private function isGroupKey(string $text): bool
+    {
+        return preg_match('/^(?:[\w-]+::)?[\w-]+(?:\.[\w-]+)+$/', $text) === 1;
     }
 
     /**

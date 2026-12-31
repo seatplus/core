@@ -48,13 +48,13 @@
           <div class="shrink-0 text-right tabular-nums">
             <p class="font-medium text-content">
               <span class="sr-only">Quantity</span>
-              {{ item.quantity.toLocaleString() }}
+              {{ formatNumber(item.quantity) }}
             </p>
             <p
               v-if="item.type"
               class="text-content-muted"
             >
-              {{ getMetricPrefix(item.quantity * item.type.volume) }}
+              {{ formatVolume(item.quantity * item.type.volume) }}
             </p>
           </div>
         </li>
@@ -75,12 +75,14 @@ schema.items.required = true
 
 <script setup>
 import { computed } from "vue";
-import {prefix} from "metric-prefix";
 import EveImage from "@/Shared/EveImage.vue"
 import AssigneeComponent from "./Cells/AssigneeComponent.vue";
 import IssuerComponent from "./Cells/IssuerComponent.vue";
 import ContractTypeComponent from "./Cells/ContractTypeComponent.vue";
 import DetailsComponent from "./Cells/DetailsComponent.vue";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
+
+const { formatNumber, formatVolume } = useLocaleFormat()
 
 const props = defineProps({
     contract: {
@@ -94,10 +96,6 @@ const sections = computed(() => [
     { title: 'Requested Items', items: _.reject(props.contract.items, 'is_included') },
     { title: 'Included Items', items: _.filter(props.contract.items, 'is_included') },
 ].filter(({ items }) => items.length > 0))
-
-function getMetricPrefix(numeric_value) {
-    return prefix(numeric_value, {precision: 3, unit: 'm³'})
-}
 
 function isBlueprint(item) {
     return _.get(item, 'type.category.name') === 'Blueprint'

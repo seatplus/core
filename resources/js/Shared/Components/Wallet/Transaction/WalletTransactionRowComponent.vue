@@ -45,7 +45,7 @@
       <label class="block text-sm text-content-muted sm:hidden">
         Total
       </label>
-      {{ getTotal() }}
+      {{ formatNumber(entry.quantity * entry.unit_price) }}
     </div>
     <div class="px-6 sm:px-3 py-4 sm:py-1 self-center truncate text-right col-span-2 sm:col-span-1">
       <span class="sr-only">Expand</span>
@@ -80,7 +80,10 @@
 import { computed, ref } from "vue";
 import EveImage from "@/Shared/EveImage.vue"
 import Time from "@/Shared/Time.vue";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
 import ExtendedWalletTransactionRowComponent from "./ExtendedWalletTransactionRowComponent.vue";
+
+const { formatNumber } = useLocaleFormat()
 
 const props = defineProps({
     entry: {
@@ -110,12 +113,6 @@ const getTypeDescription = computed(() => {
 
 function toggle() {
     expanded.value = !expanded.value
-}
-
-function getTotal() {
-    let total = props.entry.quantity * props.entry.unit_price
-
-    return total.toLocaleString() ?? ''
 }
 </script>
 

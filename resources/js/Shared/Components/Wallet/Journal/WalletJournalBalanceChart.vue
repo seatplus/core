@@ -26,6 +26,7 @@
 import DeferredContent from "@/Shared/Components/DeferredContent.vue";
 import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
 import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
 import {Line} from 'vue-chartjs'
 import {computed, ref} from "vue";
 import {useMutationObserver} from "@vueuse/core";
@@ -40,6 +41,8 @@ Chart.register(
     Tooltip,
     Colors
 );
+
+const { formatNumber, numberLocale } = useLocaleFormat()
 
 const props = defineProps({
   id: {
@@ -83,6 +86,7 @@ const chartOptions = computed(() => ({
   responsive: true,
   maintainAspectRatio: false,
   animation: false,
+  locale: numberLocale(),
   legend: {
     display: false
   },
@@ -105,7 +109,7 @@ const chartOptions = computed(() => ({
         color: colors.value.ticks,
         beginAtZero: true,
         callback: function(value) {
-          return 'ISK ' + value.toLocaleString();
+          return 'ISK ' + formatNumber(value);
         }
       }
     },

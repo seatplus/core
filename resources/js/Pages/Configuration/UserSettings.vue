@@ -35,12 +35,12 @@
           </div>
           <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
             <dt class="text-sm font-medium text-content-muted">
-              Language
+              {{ trans('Language') }}
             </dt>
             <dd class="mt-1 text-sm text-content sm:mt-0 sm:col-span-2">
               <SelectField
                 v-model="localeForm.locale"
-                label="Language"
+                :label="trans('Language')"
                 hide-label
                 class="max-w-xs"
                 :disabled="localeForm.processing"
@@ -90,10 +90,13 @@ import PageHeader from "@/Shared/Layout/PageHeader.vue";
 import SelectComponent from "@/Shared/Components/SelectComponent.vue";
 import ThemeSwitcher from "@/Shared/Components/ThemeSwitcher.vue";
 import EntityBlock from "@/Shared/Layout/Eve/EntityBlock.vue";
+import { useTranslations } from "@/composables/useTranslations";
 import { localeName } from "@/i18n/localeName";
 import LogoutController from "@/actions/Seatplus/Web/Http/Controllers/Auth/LogoutController";
 import { update as postLocale } from "@/actions/Seatplus/Web/Http/Controllers/LocaleController";
 import SwitchMainCharacterController from "@/actions/Seatplus/Auth/Http/Controllers/SwitchMainCharacterController";
+
+const { trans } = useTranslations();
 
 const props = defineProps({
     user: {
@@ -139,8 +142,7 @@ const localeForm = useForm({
 const pageTitle = 'User Settings'
 const logoutUrl = LogoutController.url()
 
-// `translations` is a reactive Inertia prop now — the redirect back re-renders
-// in the newly-selected language without a full page reload.
+// The redirect back brings the texts of the new language, no full page reload needed.
 const updateLocale = () => {
     localeForm.post(postLocale.url(), {
         preserveScroll: true,

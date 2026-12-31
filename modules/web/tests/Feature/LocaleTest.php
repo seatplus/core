@@ -1,7 +1,11 @@
 <?php
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
+use Seatplus\Web\Http\Middleware\HandleInertiaRequests;
 use Seatplus\Web\Http\Middleware\SetLocale;
 use Seatplus\Web\Support\Locales;
 use Seatplus\Web\Support\Translations;
@@ -26,6 +30,30 @@ function localeFor(array $server = [], ?string $sessionLocale = null): string
     (new SetLocale)->handle($request, fn () => new Response);
 
     return app()->getLocale();
+}
+
+/**
+ * @param  array<string, string>  $files
+ */
+function withTranslationFiles(array $files, Closure $callback): void
+{
+    $dir = sys_get_temp_dir().'/i18n-'.uniqid();
+
+    foreach ($files as $name => $content) {
+        File::ensureDirectoryExists(dirname("{$dir}/{$name}"));
+        File::put("{$dir}/{$name}", $content);
+    }
+
+    try {
+        $callback($dir);
+    } finally {
+        File::deleteDirectory($dir);
+    }
+}
+
+function inertiaVersion(): string
+{
+    return (string) resolve(HandleInertiaRequests::class)->version(request());
 }
 
 /*
@@ -79,11 +107,87 @@ test('gather returns the namespaced structure for a locale', function () {
 });
 
 test('gather falls back to the fallback locale for untranslated groups', function () {
-    // de/wallet_journal.php does not exist → falls back to en per key.
-    $bag = Translations::gather(['web::wallet_journal'], 'de');
+    withTranslationFiles(['en/market.php' => "<?php return ['bounty_prize' => 'Bounty Prize'];"], function (string $dir) {
+        Lang::addNamespace('discord', $dir);
 
-    expect($bag['web::']['wallet_journal'])->not->toBeEmpty()
-        ->and($bag['web::']['wallet_journal']['bounty_prize'] ?? null)->not->toBeNull();
+        expect(Translations::gather(['discord::market'], 'de'))
+            ->toBe(['discord::' => ['market' => ['bounty_prize' => 'Bounty Prize']]]);
+    });
+});
+
+test('gather falls back per nested key', function () {
+    $files = [
+        'en/market.php' => "<?php return ['status' => ['open' => 'Open', 'closed' => 'Closed']];",
+        'de/market.php' => "<?php return ['status' => ['open' => 'Offen']];",
+    ];
+
+    withTranslationFiles($files, function (string $dir) {
+        Lang::addNamespace('discord', $dir);
+
+        expect(Translations::gather(['discord::market'], 'de')['discord::']['market']['status'])
+            ->toBe(['open' => 'Offen', 'closed' => 'Closed']);
+    });
+});
+
+/*
+ * JSON translations — the English text is the key.
+ */
+
+test('PHP translates a text with the JSON file', function () {
+    app()->setLocale('de');
+
+    expect(__('Language'))->toBe('Sprache')
+        ->and(__('Not translated.'))->toBe('Not translated.');
+});
+
+test('a guest gets the JSON texts of the current locale', function () {
+    $this->withSession(['locale' => 'de'])->get(route('login'))
+        ->assertInertia(fn (Assert $page) => $page->where('jsonTranslations.Language', 'Sprache'));
+});
+
+test('a locale without JSON texts gets an object', function () {
+    withTranslationFiles(['fr/market.php' => '<?php return [];'], function (string $dir) {
+        Lang::addNamespace('discord', $dir);
+
+        $this->withSession(['locale' => 'fr'])
+            ->get(route('login'), ['X-Inertia' => 'true', 'X-Inertia-Version' => inertiaVersion()])
+            ->assertOk()
+            ->assertSee('"jsonTranslations":{}', false);
+    });
+});
+
+test('the JSON texts are sent once per locale', function (string $locale, string $loaded, bool $isSent) {
+    $response = $this->withSession(['locale' => $locale])->get(route('login'), [
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => inertiaVersion(),
+        'X-Inertia-Except-Once-Props' => $loaded,
+    ])->assertOk();
+
+    expect($response->json('props'))->toHaveKey('locale', $locale)
+        ->and(array_key_exists('jsonTranslations', $response->json('props')))->toBe($isSent)
+        ->and($response->json('onceProps'))->toHaveKey("jsonTranslations:{$locale}");
+})->with([
+    'loaded' => ['de', 'jsonTranslations:de', false],
+    'other language loaded' => ['de', 'jsonTranslations:en', true],
+    'back to English' => ['en', 'jsonTranslations:de', true],
+]);
+
+test('the error page has the JSON texts', function () {
+    Route::middleware('web')->get('/gone', fn () => abort(404));
+
+    $this->withSession(['locale' => 'de'])->get('/gone')
+        ->assertNotFound()
+        ->assertInertia(fn (Assert $page) => $page->component('Error')->where('jsonTranslations.Language', 'Sprache'));
+});
+
+test('the JSON file of a plugin adds texts and a locale', function () {
+    withTranslationFiles(['de.json' => '{"Fleet": "Flotte"}', 'fr.json' => '{"Fleet": "Flotte française"}'], function (string $dir) {
+        Lang::addJsonPath($dir);
+
+        expect(Locales::available())->toContain('de', 'en', 'fr')
+            ->and(Translations::json('de'))->toMatchArray(['Fleet' => 'Flotte', 'Language' => 'Sprache'])
+            ->and(Translations::json('fr'))->toBe(['Fleet' => 'Flotte française']);
+    });
 });
 
 test('a page declares its own translation groups as a pageTranslations prop', function () {

@@ -48,8 +48,7 @@ import {
 } from "chart.js";
 import Card from "@/Shared/Layout/Cards/Card.vue";
 import dayjs from "dayjs";
-import duration from "dayjs/plugin/duration";
-import relativeTime from "dayjs/plugin/relativeTime";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
 
 const pageTitle = 'Server Performance'
 
@@ -70,8 +69,7 @@ ChartJS.register(
     Tooltip,
 );
 
-dayjs.extend(duration)
-dayjs.extend(relativeTime)
+const { humanizeSeconds } = useLocaleFormat()
 
 // A canvas cannot resolve CSS variables, so read them again whenever the theme class changes.
 function readColors() {
@@ -87,8 +85,6 @@ function readColors() {
 const colors = ref(readColors())
 
 useMutationObserver(document.documentElement, () => colors.value = readColors(), {attributeFilter: ['class']})
-
-const humanize = (seconds) => dayjs.duration(seconds, 's').humanize()
 
 const parseConfiguration = (configuration) => {
   const parsed = attempt(JSON.parse, configuration)
@@ -152,7 +148,7 @@ const chartOptions = computed(() => ({
     tooltip: {
       callbacks: {
         title: ([item]) => dayjs(item.label).format('YYYY-MM-DD HH:mm'),
-        label: ({dataset, parsed}) => `${dataset.label}: ${humanize(parsed.y)}`,
+        label: ({dataset, parsed}) => `${dataset.label}: ${humanizeSeconds(parsed.y)}`,
       }
     },
   },
@@ -171,7 +167,7 @@ const chartOptions = computed(() => ({
       },
       ticks: {
         color: colors.value.text,
-        callback: humanize,
+        callback: (seconds) => humanizeSeconds(seconds),
       }
     }
   }

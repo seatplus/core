@@ -10,7 +10,7 @@
         {{ amount.label }}
       </dt>
       <dd class="ml-auto text-right font-medium tabular-nums wrap-anywhere text-content">
-        {{ amount.value.toLocaleString() }}
+        {{ formatNumber(amount.value) }}
       </dd>
     </div>
   </dl>
@@ -18,6 +18,9 @@
 
 <script setup>
 import { computed } from "vue";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
+
+const { formatNumber } = useLocaleFormat()
 
 const props = defineProps({
     contract: {

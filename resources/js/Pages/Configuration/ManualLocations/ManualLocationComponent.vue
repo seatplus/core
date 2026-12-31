@@ -43,14 +43,15 @@
 <script setup>
 import Button from "@/Shared/Layout/Button.vue";
 import RadioListWithDescription from "@/Shared/Layout/RadioListWithDescription.vue";
-import dayjs from "dayjs"
-import relativeTime from "dayjs/plugin/relativeTime"
 import { useForm } from "@inertiajs/vue3";
 import { computed, ref, watch } from "vue";
 import { firstError } from "@/Functions/firstError";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
+import { useTranslations } from "@/composables/useTranslations";
 import { acceptSuggestion } from "@/actions/Seatplus/Web/Http/Controllers/Shared/ManualLocationController";
 
-dayjs.extend(relativeTime)
+const { fromNow } = useLocaleFormat()
+const { trans } = useTranslations()
 
 const props = defineProps({
     location: {
@@ -75,7 +76,10 @@ function submit() {
 const options = computed(() => props.location.data.map((suggestion) => ({
   id: suggestion.id,
   title: nameWithSystem(suggestion),
-  description: `Submitted by ${submitter(suggestion.user)} ${dayjs(suggestion.created_at).fromNow()}`
+  description: trans('Submitted by :name :time', {
+    name: submitter(suggestion.user),
+    time: fromNow(suggestion.created_at),
+  })
 })))
 
 const chosenIndex = computed(() => {
@@ -98,7 +102,7 @@ function submitter(user) {
   const mainCharacter = user?.main_character?.name
   const otherCharacters = _.map(user?.characters, 'name').filter((name) => name !== mainCharacter)
 
-  return (mainCharacter ?? 'an unknown user') + (otherCharacters.length > 0 ? ` (${otherCharacters.join(', ')})` : '')
+  return (mainCharacter ?? trans('an unknown user')) + (otherCharacters.length > 0 ? ` (${otherCharacters.join(', ')})` : '')
 }
 
 watch(() => props.location.selected?.id, (selectedId) => {

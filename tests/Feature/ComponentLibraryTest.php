@@ -36,6 +36,7 @@ const FILES_WITH_HAND_BUILT_ELEMENTS = [
     'resources/js/Shared/Components/AccessControl/fields/PermissionsField.vue',
     'resources/js/Shared/Components/Assets/AddManualLocationModal.vue',
     'resources/js/Shared/Components/Assets/AssetContentsLink.vue',
+    'resources/js/Shared/Components/Assets/AssetFilterFields.vue',
     'resources/js/Shared/Components/Assets/LocationComponent.vue',
     'resources/js/Shared/Components/Autosuggest.vue',
     'resources/js/Shared/Components/CharacterInspection/TabComponent.vue',

@@ -30,6 +30,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Session;
 use Inertia\Inertia;
 use Inertia\Middleware;
+use Inertia\OnceProp;
 use Seatplus\Auth\Models\User;
 use Seatplus\Web\Http\Actions\Shared\GetAffiliatedEntitiesAction;
 use Seatplus\Web\Http\Resources\UserRessource;
@@ -121,6 +122,20 @@ class HandleInertiaRequests extends Middleware
             // ordinary page loads — replacing the former axios poll of the /queue/status endpoint.
             'queueStats' => Inertia::optional(fn () => resolve(QueueStatsService::class)->get()),
         ]);
+    }
+
+    /**
+     * @return array<string, OnceProp>
+     */
+    public function shareOnce(Request $request): array
+    {
+        $locale = app()->getLocale();
+
+        return [
+            // The key contains the locale, so that a language change sends the new texts.
+            'jsonTranslations' => Inertia::once(fn (): object => (object) Translations::json($locale))
+                ->as("jsonTranslations:{$locale}"),
+        ];
     }
 
     /**

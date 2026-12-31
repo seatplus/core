@@ -6,7 +6,7 @@
       </div>
       <div class="mt-1 sm:mt-0 sm:col-span-2">
         <p class="mt-2 text-sm whitespace-normal text-content-secondary">
-          {{ entry.unit_price.toLocaleString() }}
+          {{ formatNumber(entry.unit_price) }}
         </p>
       </div>
     </div>
@@ -17,7 +17,7 @@
       </div>
       <div class="mt-1 sm:mt-0 sm:col-span-2">
         <p class="mt-2 text-sm whitespace-normal text-content-secondary">
-          {{ entry.quantity.toLocaleString() }}
+          {{ formatNumber(entry.quantity) }}
         </p>
       </div>
     </div>
@@ -73,6 +73,9 @@
 <script setup>
 import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
 import EveImage from "@/Shared/EveImage.vue"
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
+
+const { formatNumber } = useLocaleFormat()
 
 defineProps({
     entry: {
