@@ -2,43 +2,43 @@
   <div class="space-y-4">
     <div>
       <div class="sm:hidden">
-        <label
-          for="tabs"
-          class="sr-only"
-        >
-          Select a tab
-        </label>
-        <select
+        <SelectField
           id="tabs"
           v-model="active_element"
           name="tabs"
-          class="block w-full focus:ring-indigo-500 focus:border-indigo-500 border-gray-300 rounded-md"
+          :label="trans('Select a tab')"
+          hide-label
         >
           <option
             v-for="tab in tabs"
-            :key="tab"
+            :key="tab.id"
+            :value="tab.id"
           >
-            {{ tab }}
+            {{ tab.label }}
           </option>
-        </select>
+        </SelectField>
       </div>
-      <div class="hidden sm:block">
-        <div class="flex space-x-4">
-          <div
-            v-for="tab in tabs"
-            :key="tab"
-            :data-tab="tab"
-            class="px-3 py-2 font-medium text-sm rounded-md cursor-pointer"
-            :class="isActive(tab) ? 'bg-indigo-100 text-indigo-700' : 'text-gray-500 hover:text-gray-700'"
-            @click="active_element = tab"
-          >
-            {{ tab }}
-          </div>
-        </div>
-      </div>
+      <nav
+        class="hidden sm:flex flex-wrap gap-x-4 gap-y-2"
+        :aria-label="trans('Inspection')"
+      >
+        <!-- hand-built: a tab, not a button that acts -->
+        <button
+          v-for="tab in tabs"
+          :key="tab.id"
+          type="button"
+          :data-tab="tab.id"
+          class="px-3 py-2 font-medium text-sm rounded-md cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          :class="isActive(tab.id) ? 'bg-accent-soft text-accent-soft-content' : 'text-content-muted hover:text-content-secondary'"
+          :aria-current="isActive(tab.id) ? 'true' : undefined"
+          @click="active_element = tab.id"
+        >
+          {{ tab.label }}
+        </button>
+      </nav>
     </div>
     <LogTab
-      v-if="isActive('Log') && application"
+      v-if="isActive('Log')"
       :application="application"
     />
     <div
@@ -115,6 +115,7 @@
 </template>
 
 <script setup>
+import SelectField from "@/Shared/Layout/Forms/SelectField.vue";
 import DeferredContent from "@/Shared/Components/DeferredContent.vue";
 import { computed, ref } from "vue";
 import { usePage } from "@inertiajs/vue3";
@@ -126,17 +127,9 @@ import AssetTab from "./Tabs/AssetTab.vue";
 import ContractTab from "./Tabs/ContractTab.vue";
 import LogTab from "./Tabs/LogTab.vue";
 import WalletTab from "./Tabs/WalletTab.vue";
+import { useTranslations } from "@/composables/useTranslations";
 
-const tabs = [
-    'Log',
-    'Assets',
-    'Contracts',
-    'Wallets',
-    'Contacts',
-    'Corporation History',
-    'Skills',
-    'Mails'
-]
+const { trans } = useTranslations()
 
 const props = defineProps({
     recruit: {
@@ -166,12 +159,23 @@ const props = defineProps({
 
 const page = usePage();
 
-const active_element = ref('Log')
+const tabs = computed(() => [
+    ...(props.application ? [{ id: 'Log', label: trans('Log') }] : []),
+    { id: 'Assets', label: trans('Assets') },
+    { id: 'Contracts', label: trans('Contracts') },
+    { id: 'Wallets', label: trans('Wallets') },
+    { id: 'Contacts', label: trans('Contacts') },
+    { id: 'Corporation History', label: trans('Corporation History') },
+    { id: 'Skills', label: trans('Skills') },
+    { id: 'Mails', label: trans('Mails') },
+])
+
+const active_element = ref(tabs.value[0].id)
 
 const characterIds = computed(() => _.map(props.recruit.characters, character => character.character_id))
 
 function isActive(entry) {
-    return _.isEqual(entry, active_element.value)
+    return entry === active_element.value
 }
 
 // Skills and contacts arrive as deferred page props keyed by character_id (built by
@@ -188,7 +192,3 @@ function contactsFor(characterId) {
     return _.get(page.props, ['contacts', characterId], [])
 }
 </script>
-
-<style scoped>
-
-</style>

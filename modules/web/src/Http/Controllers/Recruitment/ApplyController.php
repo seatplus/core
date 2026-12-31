@@ -18,6 +18,6 @@ class ApplyController extends Controller
     {
         $action->execute($request->validated());
 
-        return back()->with('success', 'Application submitted');
+        return back()->with('success', __('Application submitted'));
     }
 }

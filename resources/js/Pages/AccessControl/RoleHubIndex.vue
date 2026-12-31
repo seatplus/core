@@ -5,20 +5,20 @@
         v-if="canCreate"
         #primary
       >
-        <Link
+        <Button
+          as="a"
           :href="createUrl"
-          class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+          variant="primary"
         >
           {{ trans('web::access_control.actions.create') }}
-        </Link>
+        </Button>
       </template>
     </PageHeader>
 
-    <!-- My groups -->
     <section class="space-y-3">
-      <h2 class="text-sm font-semibold text-gray-900">
+      <SectionHeading size="medium">
         {{ trans('web::access_control.discover.my_groups') }}
-      </h2>
+      </SectionHeading>
       <ul
         v-if="myGroups.length"
         class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
@@ -30,22 +30,21 @@
           <RoleCard :role="role" />
         </li>
       </ul>
-      <p
+      <Card
         v-else
-        class="rounded-lg border border-dashed border-gray-200 py-8 text-center text-sm text-gray-500"
+        :padded="false"
       >
-        {{ trans('web::access_control.discover.no_groups') }}
-      </p>
+        <EmptyState :title="trans('web::access_control.discover.no_groups')" />
+      </Card>
     </section>
 
-    <!-- All groups (managers only) -->
     <section
       v-if="allGroups.length"
       class="space-y-3"
     >
-      <h2 class="text-sm font-semibold text-gray-900">
+      <SectionHeading size="medium">
         {{ trans('web::access_control.discover.all_groups') }}
-      </h2>
+      </SectionHeading>
       <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         <li
           v-for="role in allGroups"
@@ -56,14 +55,13 @@
       </ul>
     </section>
 
-    <!-- Available to join -->
     <section
       v-if="availableGroups.length"
       class="space-y-3"
     >
-      <h2 class="text-sm font-semibold text-gray-900">
+      <SectionHeading size="medium">
         {{ trans('web::access_control.discover.available') }}
-      </h2>
+      </SectionHeading>
       <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         <li
           v-for="role in availableGroups"
@@ -78,8 +76,11 @@
 
 <script setup>
 import { computed } from "vue";
-import { Link } from "@inertiajs/vue3";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
+import Button from "@/Shared/Layout/Button.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import RoleCard from "@/Shared/Components/AccessControl/RoleCard.vue";
 import { useTranslations } from "@/composables/useTranslations";
 import { create as createGroupRoute } from "@/actions/Seatplus/Web/Http/Controllers/AccessControl/CreateControlGroupController";

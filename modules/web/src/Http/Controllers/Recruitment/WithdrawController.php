@@ -30,7 +30,7 @@ class WithdrawController extends Controller
             return back()->with('warning', trans('web::recruitment.withdraw_locked'));
         }
 
-        return back()->with('success', 'Application withdrawn');
+        return back()->with('success', __('Application withdrawn'));
     }
 
     private function belongsToUser(User $user, Application $application): bool

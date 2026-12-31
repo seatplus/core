@@ -1,10 +1,10 @@
 <template>
   <div>
     <label
-      :for="label"
-      class="block text-sm font-medium leading-5 text-gray-700 capitalize"
+      :for="$props.for"
+      class="block text-sm font-medium leading-5 text-content-secondary capitalize"
     >{{ label }}</label>
-    <slot class="border-red-300" />
+    <slot />
   </div>
 </template>
 
@@ -20,7 +20,3 @@ defineProps({
     }
 });
 </script>
-
-<style scoped>
-
-</style>

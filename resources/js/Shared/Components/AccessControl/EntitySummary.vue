@@ -1,61 +1,43 @@
 <template>
-  <div class="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5">
-    <h3 class="text-sm font-semibold text-gray-900">
+  <Card as="section">
+    <SectionHeading
+      size="medium"
+      :description="help"
+    >
       {{ title }}
-    </h3>
-    <p
-      v-if="help"
-      class="mt-1 text-sm text-gray-500"
-    >
-      {{ help }}
-    </p>
+    </SectionHeading>
 
-    <div class="mt-3 flex flex-wrap gap-2">
-      <template v-if="entities.length">
-        <EntityChip
-          v-for="entity in entities"
-          :key="`${entity.entity_type}-${entity.id}`"
-          :entity="entity"
-          chip-class="bg-indigo-50 text-indigo-700"
-        />
-      </template>
-      <span
-        v-else
-        class="text-sm text-gray-400"
-      >
-        {{ empty }}
-      </span>
-    </div>
-
-    <!-- Optional "never / excluded" carve-outs -->
     <div
-      v-if="excluded.length"
-      class="mt-3 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3"
+      v-if="entities.length"
+      class="mt-3 flex flex-wrap gap-2"
     >
-      <span class="text-xs font-medium text-gray-500">{{ excludedLabel }}</span>
       <EntityChip
-        v-for="entity in excluded"
-        :key="`ex-${entity.entity_type}-${entity.id}`"
+        v-for="entity in entities"
+        :key="`${entity.entity_type}-${entity.id}`"
         :entity="entity"
-        chip-class="bg-rose-50 text-rose-700"
       />
     </div>
-  </div>
+    <p
+      v-else
+      class="mt-3 text-sm"
+      :class="emphasizeEmpty ? 'font-medium text-content' : 'text-content-muted'"
+    >
+      {{ empty }}
+    </p>
+  </Card>
 </template>
 
 <script setup>
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import EntityChip from "./EntityChip.vue";
-import { useTranslations } from "@/composables/useTranslations";
 
 defineProps({
     title: { type: String, required: true },
-    help: { type: String, default: null },
+    help: { type: String, default: "" },
     // list of { id, entity_type, name }
     entities: { type: Array, default: () => [] },
-    excluded: { type: Array, default: () => [] },
     empty: { type: String, default: "" },
+    emphasizeEmpty: { type: Boolean, default: false },
 });
-
-const { trans } = useTranslations();
-const excludedLabel = trans("web::access_control.applies_to.exclude");
 </script>

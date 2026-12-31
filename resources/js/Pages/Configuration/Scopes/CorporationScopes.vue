@@ -1,22 +1,26 @@
 <template>
   <div>
-    <h3 class="text-lg font-medium leading-6 text-gray-900">
-      Corporation Scopes
-    </h3>
-    <div class="space-y-1">
+    <SectionHeading :level="3">
+      {{ trans('Corporation Scopes') }}
+    </SectionHeading>
+    <div class="mt-2 space-y-2">
       <ScopeToggle
         v-for="flavour in flavours"
-        :key="`${flavour.text}:${scopesAsString}`"
-        v-model:selected="selected"
+        :key="flavour.key"
+        :selected="selectedScopes"
         :scope="flavour"
+        @update:selected="select"
       />
     </div>
   </div>
 </template>
 
 <script setup>
-import {computed, ref, watch} from "vue";
+import { computed, watch } from "vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import ScopeToggle from "./ScopeToggle.vue";
+import { useScopeLabel } from "@/composables/useScopeLabel";
+import { useTranslations } from "@/composables/useTranslations";
 
 const props = defineProps({
     scopes: {
@@ -32,48 +36,38 @@ const props = defineProps({
 
 const emit = defineEmits(['update:selectedScopes']);
 
-function filter() {
+const { trans } = useTranslations()
+const scopeLabel = useScopeLabel()
 
-    if(!props.selectedScopes.includes('esi-characters.read_corporation_roles.v1')) {
-
-        emit('update:selectedScopes', _.pullAll(props.selectedScopes, _.flatten(_.toArray(props.scopes))))
-    }
-
-    return props.selectedScopes
-}
-
-const selected = ref(filter())
-const scopes = ref(_.toArray(props.scopes))
-
-const hasCorporationScopesSelected = computed( () =>  {
-    return _.chain(scopes.value)
-        .toArray()
-        .flatten()
-        .intersection(selected.value)
-        .value().length > 0
-})
-
-watch(selected, (newValue) => {
-
-    // add corporation division if wallet or assets is selected
-    if(_.intersection(['esi-wallet.read_corporation_wallets.v1', 'esi-assets.read_corporation_assets.v1'], newValue).length > 0)
-        newValue.push('esi-corporations.read_divisions.v1')
-
-    // if any corporation scope is selected and role is not yet selected, push role scope
-    if(hasCorporationScopesSelected.value && !newValue.includes('esi-characters.read_corporation_roles.v1'))
-        newValue.push('esi-characters.read_corporation_roles.v1')
-
-    emit('update:selectedScopes', _.uniq(newValue))
-})
+const ROLE_SCOPE = 'esi-characters.read_corporation_roles.v1'
+const DIVISION_SCOPE = 'esi-corporations.read_divisions.v1'
+const SCOPES_WITH_DIVISIONS = ['esi-wallet.read_corporation_wallets.v1', 'esi-assets.read_corporation_assets.v1']
 
 const flavours = computed(() => _.map(props.scopes, (value, prop) => ({
-    text: _.capitalize(prop),
+    key: prop,
+    text: scopeLabel(prop),
     value: value
 })))
 
-const scopesAsString = computed(() => _.toString(props.selectedScopes))
+const corporationScopes = computed(() => _.flatten(_.values(props.scopes)))
+
+function select(selected) {
+    const required = []
+
+    if (_.intersection(SCOPES_WITH_DIVISIONS, selected).length > 0)
+        required.push(DIVISION_SCOPE)
+
+    if (_.intersection(corporationScopes.value, selected).length > 0)
+        required.push(ROLE_SCOPE)
+
+    emit('update:selectedScopes', _.union(selected, required))
+}
+
+// Corporation scopes are useless without the role scope, which the character scopes can switch off.
+watch(() => props.selectedScopes, (selected) => {
+    if (selected.includes(ROLE_SCOPE) || _.intersection(corporationScopes.value, selected).length === 0)
+        return
+
+    emit('update:selectedScopes', _.difference(selected, corporationScopes.value))
+}, { immediate: true })
 </script>
-
-<style scoped>
-
-</style>

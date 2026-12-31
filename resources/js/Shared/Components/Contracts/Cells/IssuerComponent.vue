@@ -1,29 +1,27 @@
 <template>
-  <EntityByIdBlock
+  <ContractParty
     :id="contract.for_corporation ? contract.issuer_corporation_id : contract.issuer_id"
-    :key="contract.for_corporation ? contract.issuer_corporation_id : contract.issuer_id"
-    :image-size="10"
-    name-font-size="sm"
-  />
-
-  <EntityByIdBlock
-    v-if="contract.for_corporation"
-    :id="contract.issuer_id"
-    :key="contract.issuer_id"
-    :with-sub-text="false"
-    class="ml-6"
-    :image-size="6"
-    name-font-size="xs"
+    :secondary-id="contract.for_corporation ? contract.issuer_id : undefined"
+    :with-alliance="withAlliance"
+    :secondary-label="trans('Issued by')"
   />
 </template>
 
 <script setup>
-import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
+import ContractParty from "./ContractParty.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 defineProps({
     contract: {
         required: true,
         type: Object
+    },
+    withAlliance: {
+        required: false,
+        type: Boolean,
+        default: true
     }
 });
 </script>

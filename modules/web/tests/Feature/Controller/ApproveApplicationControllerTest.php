@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Queue;
+use Seatplus\Auth\Enums\RoleType;
 use Seatplus\Auth\Models\Permissions\Role;
 use Seatplus\Auth\Models\User;
+use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 
 beforeEach(function () {
     Queue::fake();
@@ -57,4 +59,26 @@ it('moderator can approve an applicant', function () {
         ->assertRedirect();
 
     expect($this->test_user->refresh()->hasRole($this->role))->toBeTrue();
+});
+
+it('an admin of the groups can approve an applicant without being a moderator', function () {
+    $this->role->update(['type' => RoleType::ON_REQUEST]);
+    $this->role->roleMemberships()->create([
+        'entity_type' => User::class,
+        'entity_id' => $this->test_user->id,
+        'status' => 'pending',
+    ]);
+    $this->role->roleMemberships()->create([
+        'entity_type' => CorporationInfo::class,
+        'entity_id' => $this->test_character->corporation->corporation_id,
+    ]);
+    $admin = User::factory()->create();
+    assignPermission($admin, ['administrate access control groups']);
+
+    $this->actingAs($admin)
+        ->post(route('acl.approve', [$this->role->id, $this->test_user->id]))
+        ->assertRedirect();
+
+    expect($this->role->roleMemberships()->where('status', 'pending')->exists())->toBeFalse()
+        ->and($this->test_user->refresh()->hasRole($this->role))->toBeTrue();
 });

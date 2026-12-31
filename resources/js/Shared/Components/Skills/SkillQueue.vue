@@ -1,24 +1,18 @@
 <template>
-  <!-- The queue, or an empty state when nothing is training. -->
   <CardWithHeader>
     <template #header>
-      <h3 class="text-lg leading-6 font-medium text-gray-900">
-        Skill Queue
-      </h3>
+      <SectionHeading :level="3">
+        {{ trans('Skill Queue') }}
+      </SectionHeading>
     </template>
 
-    <div
+    <EmptyState
       v-if="isEmpty"
-      class="text-center px-4 py-12 sm:px-6"
-    >
-      <BookOpenIcon class="mx-auto h-12 w-12 text-gray-400" />
-      <h3 class="mt-2 text-sm font-semibold text-gray-900">
-        No skills in training.
-      </h3>
-      <p class="mt-1 text-sm text-gray-500">
-        This character's skill queue is empty.
-      </p>
-    </div>
+      :icon="BookOpenIcon"
+      :level="3"
+      :title="trans('No skills in training.')"
+      :description="trans('This character\'s skill queue is empty.')"
+    />
 
     <div
       v-else
@@ -32,30 +26,28 @@
           <div class="relative pb-8">
             <span
               v-if="(itemIdx !== queue.length - 1)"
-              class="absolute top-4 left-4 -ml-px h-full w-0.5 bg-gray-200"
+              class="absolute top-4 left-4 -ml-px h-full w-0.5 bg-line"
               aria-hidden="true"
             />
             <div class="relative flex space-x-3">
               <div>
-                <span class="bg-gray-400 h-8 w-8 rounded-full flex items-center justify-center ring-8 ring-white">
+                <span class="bg-surface-strong h-8 w-8 rounded-full flex items-center justify-center ring-8 ring-surface-raised">
                   <BookOpenIcon
-                    class="h-5 w-5 text-white"
+                    class="h-5 w-5 text-content-secondary"
                     aria-hidden="true"
                   />
                 </span>
               </div>
               <div class="min-w-0 flex-1 pt-1.5 flex justify-between space-x-4">
-                <div>
-                  <p class="text-sm text-gray-500">
-                    {{ item.name }}
-                  </p>
-                </div>
-                <div class="text-right text-sm whitespace-nowrap text-gray-500">
+                <p class="min-w-0 text-sm font-medium text-content">
+                  {{ item.name }}
+                </p>
+                <div class="text-right text-sm whitespace-nowrap text-content-muted">
                   <Time
                     v-if="item.finish_date"
                     :timestamp="item.finish_date"
                   />
-                  <span v-else>Unknown</span>
+                  <span v-else>{{ trans('Unknown') }}</span>
                 </div>
               </div>
             </div>
@@ -67,10 +59,15 @@
 </template>
 
 <script setup>
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import { computed } from "vue";
 import { BookOpenIcon } from "@heroicons/vue/20/solid";
 import Time from "@/Shared/Time.vue";
 import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     skillQueue: {
@@ -89,7 +86,3 @@ const queue = computed(() => _.chain(props.skillQueue)
 
 const isEmpty = computed(() => queue.value.length === 0);
 </script>
-
-<style scoped>
-
-</style>

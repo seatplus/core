@@ -1,33 +1,36 @@
 <template>
   <RadioGroup v-model="selected">
     <RadioGroupLabel class="sr-only">
-      Privacy setting
+      {{ title || trans('Options') }}
     </RadioGroupLabel>
-    <div class="bg-white rounded-md -space-y-px">
+    <div class="bg-surface-raised rounded-md -space-y-px">
       <RadioGroupOption
         v-for="(setting, settingIdx) in options"
         :key="setting.title"
-        v-slot="{ checked, active }"
+        v-slot="{ checked }"
         as="template"
         :value="setting"
       >
-        <div :class="[settingIdx === 0 ? 'rounded-tl-md rounded-tr-md' : '', settingIdx === options.length - 1 ? 'rounded-bl-md rounded-br-md' : '', checked ? 'bg-indigo-50 border-indigo-200 z-10' : 'border-gray-200', 'relative border p-4 flex cursor-pointer focus:outline-hidden']">
+        <div :class="[settingIdx === 0 ? 'rounded-tl-md rounded-tr-md' : '', settingIdx === options.length - 1 ? 'rounded-bl-md rounded-br-md' : '', checked ? 'bg-accent-soft border-accent-soft-hover z-10' : 'border-line', 'relative border p-4 flex cursor-pointer focus-visible:z-20 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus']">
           <span
-            :class="[checked ? 'bg-indigo-600 border-transparent' : 'bg-white border-gray-300', active ? 'ring-2 ring-offset-2 ring-indigo-500' : '', 'h-4 w-4 mt-0.5 cursor-pointer rounded-full border flex items-center justify-center shrink-0']"
+            :class="[checked ? 'bg-accent-solid border-transparent' : 'bg-surface-raised border-content-muted', 'h-4 w-4 mt-0.5 rounded-full border flex items-center justify-center shrink-0']"
             aria-hidden="true"
           >
-            <span class="rounded-full bg-white w-1.5 h-1.5" />
+            <span
+              v-if="checked"
+              class="rounded-full bg-solid-content w-1.5 h-1.5"
+            />
           </span>
           <div class="ml-3 flex flex-col">
             <RadioGroupLabel
               as="span"
-              :class="[checked ? 'text-indigo-900' : 'text-gray-900', 'block text-sm font-medium capitalize']"
+              :class="[checked ? 'text-accent-soft-content' : 'text-content', 'block text-sm font-medium capitalize']"
             >
               {{ setting.title }}
             </RadioGroupLabel>
             <RadioGroupDescription
               as="span"
-              :class="[checked ? 'text-indigo-700' : 'text-gray-500', 'block text-sm']"
+              :class="[checked ? 'text-accent-soft-content' : 'text-content-muted', 'block text-sm']"
             >
               {{ setting.description }}
             </RadioGroupDescription>
@@ -42,15 +45,18 @@
 import {ref, watch} from 'vue'
 import { RadioGroup, RadioGroupDescription, RadioGroupLabel, RadioGroupOption } from '@headlessui/vue'
 import {findIndex} from "lodash";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 const props = defineProps({
   options: {
     type: Array,
-    default: () => [
-      {title: 'Title', description: 'description'},
-      {title: 'Title1', description: 'description'},
-      {title: 'Title2', description: 'description'}
-    ]
+    default: () => []
+  },
+  title: {
+    type: String,
+    default: ''
   },
   modelValue: {
     type: Number,
@@ -63,12 +69,6 @@ const emit = defineEmits(['update:modelValue'])
 const selected = ref(props.options[props.modelValue])
 
 watch(selected, (newValue) => {
-  // get the index of the selected option
-  // and emit it to the parent component
   emit('update:modelValue', findIndex(props.options, newValue))
 })
 </script>
-
-<style scoped>
-
-</style>

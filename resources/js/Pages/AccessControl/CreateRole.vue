@@ -5,7 +5,7 @@
       :breadcrumbs="breadcrumbs"
     />
 
-    <div class="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5">
+    <Card>
       <WizardSteps
         :steps="visibleSteps"
         :current="currentVisibleIndex"
@@ -41,176 +41,175 @@
           :available-permissions="availablePermissions"
         />
 
-        <!-- Review -->
-        <dl
-          v-else
-          class="space-y-4 text-sm"
-        >
-          <p class="text-gray-500">
+        <div v-else>
+          <p class="text-sm text-content-muted">
             {{ trans('web::access_control.wizard.review') }}
           </p>
 
-          <div class="flex justify-between border-t border-gray-100 pt-3">
-            <dt class="text-gray-500">
-              {{ trans('web::access_control.fields.name') }}
-            </dt>
-            <dd class="font-medium text-gray-900">
-              {{ form.name }}
-            </dd>
-          </div>
+          <dl class="mt-4 space-y-4 text-sm">
+            <div class="flex justify-between gap-4 border-t border-line pt-3">
+              <dt class="text-content-muted">
+                {{ trans('web::access_control.fields.name') }}
+              </dt>
+              <dd class="min-w-0 text-right font-medium text-content wrap-break-word">
+                {{ form.name }}
+              </dd>
+            </div>
 
-          <div class="flex justify-between">
-            <dt class="text-gray-500">
-              {{ trans('web::access_control.join_method.label') }}
-            </dt>
-            <dd class="font-medium text-gray-900">
-              {{ selectedMethod?.label }}
-            </dd>
-          </div>
+            <div class="flex justify-between gap-4">
+              <dt class="text-content-muted">
+                {{ trans('web::access_control.join_method.label') }}
+              </dt>
+              <dd class="min-w-0 text-right font-medium text-content wrap-break-word">
+                {{ selectedMethod?.label }}
+              </dd>
+            </div>
 
-          <!-- Eligibility -->
-          <div
-            v-if="selectedMethod?.uses_eligibility"
-            class="flex items-start justify-between gap-4 border-t border-gray-100 pt-3"
-          >
-            <dt class="text-gray-500">
-              {{ trans('web::access_control.eligibility.label') }}
-            </dt>
-            <dd class="flex-1">
-              <div
-                v-if="form.anyone"
-                class="text-right font-medium text-indigo-700"
-              >
-                {{ trans('web::access_control.eligibility.everyone') }}
-              </div>
-              <div
-                v-else-if="form.eligibility.length"
-                class="flex flex-wrap justify-end gap-1.5"
-              >
-                <EntityChip
-                  v-for="entity in form.eligibility"
-                  :key="`eligibility-${entity.id}`"
-                  :entity="entity"
-                  chip-class="bg-indigo-50 text-indigo-700"
-                />
-              </div>
-              <div
-                v-else
-                class="text-right text-gray-400"
-              >
-                {{ trans('web::access_control.eligibility.none') }}
-              </div>
-            </dd>
-          </div>
-
-          <!-- Applies to -->
-          <div class="flex items-start justify-between gap-4 border-t border-gray-100 pt-3">
-            <dt class="text-gray-500">
-              {{ trans('web::access_control.applies_to.label') }}
-            </dt>
-            <dd class="flex-1">
-              <div
-                v-if="form.everything"
-                class="text-right font-medium text-indigo-700"
-              >
-                {{ trans('web::access_control.applies_to.everything') }}
-              </div>
-              <template v-else>
-                <AppliesToGroup
-                  align="end"
-                  :label="trans('web::access_control.applies_to.mode.only_these')"
-                  :entities="form.allowed"
-                  chip-class="bg-indigo-50 text-indigo-700"
-                />
-                <AppliesToGroup
-                  align="end"
-                  :label="trans('web::access_control.applies_to.mode.everyone_except')"
-                  :entities="form.inverse"
-                  chip-class="bg-amber-50 text-amber-700"
-                />
-                <AppliesToGroup
-                  align="end"
-                  :label="trans('web::access_control.applies_to.exclude')"
-                  :entities="form.excluded"
-                  chip-class="bg-rose-50 text-rose-700"
-                />
+            <div
+              v-if="selectedMethod?.uses_eligibility"
+              class="flex items-start justify-between gap-4 border-t border-line pt-3"
+            >
+              <dt class="text-content-muted">
+                {{ trans('web::access_control.eligibility.label') }}
+              </dt>
+              <dd class="min-w-0 flex-1">
                 <div
-                  v-if="! form.allowed.length && ! form.inverse.length && ! form.excluded.length"
-                  class="text-right text-gray-400"
+                  v-if="form.anyone"
+                  class="text-right font-medium text-content"
                 >
-                  {{ trans('web::access_control.applies_to.none') }}
+                  {{ trans('web::access_control.eligibility.everyone') }}
                 </div>
-              </template>
-            </dd>
-          </div>
+                <div
+                  v-else-if="form.eligibility.length"
+                  class="flex flex-wrap justify-end gap-1.5"
+                >
+                  <EntityChip
+                    v-for="entity in form.eligibility"
+                    :key="`eligibility-${entity.id}`"
+                    :entity="entity"
+                  />
+                </div>
+                <div
+                  v-else
+                  class="text-right text-content-muted"
+                >
+                  {{ trans('web::access_control.eligibility.none') }}
+                </div>
+              </dd>
+            </div>
 
-          <!-- Permissions -->
-          <div class="flex items-start justify-between gap-4 border-t border-gray-100 pt-3">
-            <dt class="text-gray-500">
-              {{ trans('web::access_control.sections.permissions') }}
-            </dt>
-            <dd class="flex-1">
-              <div
-                v-if="form.permissions.length"
-                class="flex flex-wrap justify-end gap-1.5"
-              >
-                <span
-                  v-for="permission in form.permissions"
-                  :key="permission"
-                  class="inline-flex items-center rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700"
-                >{{ permission }}</span>
-              </div>
-              <div
-                v-else
-                class="text-right text-gray-400"
-              >
-                {{ trans('web::access_control.permissions.none_selected') }}
-              </div>
-            </dd>
-          </div>
-        </dl>
+            <div class="flex items-start justify-between gap-4 border-t border-line pt-3">
+              <dt class="text-content-muted">
+                {{ trans('web::access_control.applies_to.label') }}
+              </dt>
+              <dd class="min-w-0 flex-1">
+                <div
+                  v-if="form.everything"
+                  class="text-right font-medium text-content"
+                >
+                  {{ trans('web::access_control.applies_to.everything') }}
+                </div>
+                <template v-else>
+                  <AppliesToGroup
+                    align="end"
+                    :label="trans('web::access_control.applies_to.mode.only_these')"
+                    :entities="form.allowed"
+                  />
+                  <AppliesToGroup
+                    align="end"
+                    :label="trans('web::access_control.applies_to.mode.everyone_except')"
+                    :entities="form.inverse"
+                    variant="warning"
+                  />
+                  <AppliesToGroup
+                    align="end"
+                    :label="trans('web::access_control.applies_to.exclude')"
+                    :entities="form.excluded"
+                    variant="danger"
+                  />
+                  <div
+                    v-if="! form.allowed.length && ! form.inverse.length && ! form.excluded.length"
+                    class="text-right text-content-muted"
+                  >
+                    {{ trans('web::access_control.applies_to.none') }}
+                  </div>
+                </template>
+              </dd>
+            </div>
+
+            <div class="flex items-start justify-between gap-4 border-t border-line pt-3">
+              <dt class="text-content-muted">
+                {{ trans('web::access_control.sections.permissions') }}
+              </dt>
+              <dd class="min-w-0 flex-1">
+                <div
+                  v-if="form.permissions.length"
+                  class="flex flex-wrap justify-end gap-1.5"
+                >
+                  <Badge
+                    v-for="permission in form.permissions"
+                    :key="permission"
+                  >
+                    {{ permission }}
+                  </Badge>
+                </div>
+                <div
+                  v-else
+                  class="text-right text-content-muted"
+                >
+                  {{ trans('web::access_control.permissions.none_selected') }}
+                </div>
+              </dd>
+            </div>
+          </dl>
+        </div>
       </div>
 
-      <div class="mt-8 flex items-center justify-between border-t border-gray-100 pt-6">
-        <button
-          type="button"
+      <OtherFormErrors
+        class="mt-8"
+        :errors="form.errors"
+      />
+
+      <div class="mt-8 flex items-center justify-between border-t border-line pt-6">
+        <Button
           :disabled="currentVisibleIndex === 0"
-          class="rounded-md px-3 py-2 text-sm font-medium text-gray-700 ring-1 ring-gray-300 hover:bg-gray-50 disabled:opacity-40"
           @click="prev"
         >
           {{ trans('web::access_control.wizard.back') }}
-        </button>
+        </Button>
 
-        <button
+        <Button
           v-if="! isLast"
-          type="button"
+          variant="primary"
           :disabled="! canAdvance"
-          class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
           @click="next"
         >
           {{ trans('web::access_control.wizard.next') }}
-        </button>
-        <button
+        </Button>
+        <Button
           v-else
-          type="button"
+          variant="primary"
           :disabled="form.processing || ! form.name"
-          class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
           @click="submit"
         >
           {{ trans('web::access_control.actions.create') }}
-        </button>
+        </Button>
       </div>
-    </div>
+    </Card>
   </div>
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { useForm } from "@inertiajs/vue3";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
+import Badge from "@/Shared/Layout/Badge.vue";
+import Button from "@/Shared/Layout/Button.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
 import WizardSteps from "@/Shared/Components/AccessControl/WizardSteps.vue";
 import AppliesToGroup from "@/Shared/Components/AccessControl/AppliesToGroup.vue";
 import EntityChip from "@/Shared/Components/AccessControl/EntityChip.vue";
+import OtherFormErrors from "@/Shared/Components/AccessControl/OtherFormErrors.vue";
 import NameField from "@/Shared/Components/AccessControl/fields/NameField.vue";
 import JoinMethodField from "@/Shared/Components/AccessControl/fields/JoinMethodField.vue";
 import EligibilityField from "@/Shared/Components/AccessControl/fields/EligibilityField.vue";
@@ -301,11 +300,20 @@ const onEnter = () => {
 const submit = () => {
     form
         .transform((data) => ({ ...buildRolePayload(data, selectedMethod.value), type: data.method }))
-        .post(storeGroup.url());
+        .post(storeGroup.url(), { onError: showNameError });
+};
+
+const showNameError = async (errors) => {
+    if (! errors.name) {
+        return;
+    }
+
+    cursor.value = allSteps.value.findIndex((step) => step.key === "name");
+    await nextTick();
+    document.getElementById("role-name")?.focus();
 };
 
 const breadcrumbs = computed(() => [
-    { name: trans("web::access_control.groups"), route: RoleHubIndexController.url() },
-    { name: trans("web::access_control.wizard.title"), route: "" },
+    { name: trans("web::access_control.hub.title"), route: RoleHubIndexController.url() },
 ]);
 </script>

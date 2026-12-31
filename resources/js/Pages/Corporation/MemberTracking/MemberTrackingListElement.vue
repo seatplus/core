@@ -1,43 +1,43 @@
 <template>
   <li
-    :class="[even ? 'bg-gray-50' : 'bg-white']"
-    class="hidden sm:grid grid-cols-12 gap-x-0 sm:gap-y-1 grid-flow-row justify-items-auto text-sm text-gray-500 focus-within:ring-2 focus-within:ring-inset focus-within:ring-indigo-500"
+    :class="even ? 'bg-surface-muted' : 'bg-surface-raised'"
+    class="hidden sm:grid grid-cols-12 items-center text-sm text-content-secondary"
   >
-    <div class="px-3 py-4 sm:py-1 self-center whitespace-normal col-span-4">
+    <div class="px-3 py-1 col-span-3">
       <EntityBlock
         v-if="member.character"
         :entity="member.character"
         :image-size="8"
-        name-font-size="md"
+        name-font-size="sm"
       />
       <EntityByIdBlock
         v-else
         :id="member.character_id"
         :with-sub-text="false"
         :image-size="8"
-        name-font-size="md"
+        name-font-size="sm"
       />
     </div>
 
-    <div class="px-3 py-4 sm:py-1 self-center whitespace-normal col-span-3">
+    <div class="px-3 py-1 col-span-3 wrap-break-word">
       {{ locationName }}
     </div>
 
-    <div class="px-3 py-4 sm:py-1 self-center whitespace-normal col-span-3">
+    <div class="px-3 py-1 col-span-2">
       <EntityBlock
-        :entity="{type_id: member.ship_type_id, name: member.ship?.name}"
+        :entity="{type_id: member.ship_type_id, name: member.ship?.name ?? trans('Unknown Ship')}"
         :image-size="6"
         name-font-size="sm"
       />
     </div>
-    <div class="px-3 py-4 sm:py-1 self-center whitespace-normal">
+    <div class="px-3 py-1 col-span-2">
       <Time
         format="YYYY-MM-DD HH:mm:ss"
         :timestamp="member.start_date"
       />
     </div>
 
-    <div class="px-3 py-4 sm:py-1 self-center whitespace-normal">
+    <div class="px-3 py-1 col-span-2">
       <Time
         format="YYYY-MM-DD HH:mm:ss"
         :timestamp="member.logon_date"
@@ -51,6 +51,9 @@ import { computed } from "vue";
 import EntityBlock from "@/Shared/Layout/Eve/EntityBlock.vue";
 import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
 import Time from "@/Shared/Time.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 const props = defineProps({
     member: {
@@ -63,9 +66,5 @@ const props = defineProps({
     }
 });
 
-const locationName = computed(() => _.get(props.member, 'location.name', 'Unknown Location'))
+const locationName = computed(() => props.member.location?.name ?? trans('Unknown Location'))
 </script>
-
-<style scoped>
-
-</style>

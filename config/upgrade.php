@@ -1,5 +1,7 @@
 <?php
 
+use App\Upgrade\Tasks\ImportStaticData;
+
 return [
 
     // Databases older than this release have to be upgraded to it first.
@@ -9,6 +11,8 @@ return [
     'requires_pre_upgrade' => null,
 
     // Maps names such as '5.3.0-backfill-contracts' to PostUpgradeTask classes; a finished name never runs again.
-    'tasks' => [],
+    'tasks' => [
+        '5.3.0-import-static-data' => ImportStaticData::class,
+    ],
 
 ];

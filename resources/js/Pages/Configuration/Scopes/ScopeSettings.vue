@@ -1,118 +1,90 @@
 <template>
-  <div class="space-y-3">
-    <PageHeader :page-title="pageTitle">
+  <div class="space-y-6">
+    <PageHeader
+      :page-title="pageTitle"
+      :breadcrumbs="breadcrumbs"
+    >
       <template #primary>
-        <Link
+        <Button
+          variant="primary"
           :href="createScopesUrl"
           method="post"
-          as="button"
-          :data="{selectedScopes: selected_scopes, selectedEntities: selectedEntities, type: type}"
-          class="inline-flex justify-center rounded-md shadow-xs py-2 px-4 border border-transparent text-sm leading-5 font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-500 focus:outline-hidden focus:border-indigo-700 focus:ring-indigo active:bg-indigo-700 transition duration-150 ease-in-out"
+          :data="{selectedScopes: selected_scopes, selectedEntities: submittedEntities, type: type}"
         >
-          Save
-        </Link>
+          {{ trans('Save') }}
+        </Button>
       </template>
       <template
         v-if="!creationMode"
         #secondary
       >
-        <span class="shadow-xs rounded-md">
-          <Link
-            :href="deleteScopesUrl"
-            method="delete"
-            as="button"
-            class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm leading-5 font-medium rounded-md text-gray-700 bg-white hover:text-gray-500 focus:outline-hidden focus:ring-blue focus:border-blue-300 active:text-gray-800 active:bg-gray-50 transition duration-150 ease-in-out"
-          >
-            Deletes
-          </Link>
-        </span>
+        <Button
+          :href="deleteScopesUrl"
+          method="delete"
+          variant="danger-secondary"
+        >
+          {{ trans('Delete') }}
+        </Button>
       </template>
     </PageHeader>
 
-
-    <div class="grid gap-6 grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      <div class="bg-white overflow-hidden shadow-sm rounded-lg col-span-2">
-        <div class="px-4 py-5 sm:p-6">
-          <!-- Content goes here -->
-          <EsiMultiselect
-            v-if="creationMode && !isGlobal"
-            v-model="selectedEntities"
-            :categories="['corporation', 'alliance']"
-            label="Search for Corporation or Alliance"
-            placeholder="corporation or alliance name"
+    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <Card class="sm:col-span-2">
+        <EsiMultiselect
+          v-if="creationMode && !isGlobal"
+          v-model="selectedEntities"
+          :categories="['corporation', 'alliance']"
+          :label="trans('Search for Corporation or Alliance')"
+          :placeholder="trans('corporation or alliance name')"
+        />
+        <div
+          v-else
+          class="flex items-center gap-4"
+        >
+          <GlobeAltIcon
+            v-if="isGlobal"
+            class="h-12 w-12 shrink-0 text-content-subtle"
+            aria-hidden="true"
           />
-          <h3
-            v-else-if="isGlobal"
-            class="text-lg leading-6 font-medium text-gray-900 inline-flex items-center"
-          >
-            <!--<eve-image :size="128" tailwind_class="h-12 w12 rounded-full" :object="this.object" />-->
-            <svg
-              class="h-12 w-12"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-            <span class="ml-4">Global Permission</span>
-          </h3>
-          <h3
+          <EveImage
             v-else
-            class="text-lg leading-6 font-medium text-gray-900 inline-flex items-center"
-          >
-            <eve-image
-              :size="128"
-              tailwind_class="h-12 w-12 rounded-full"
-              :object="object"
-            />
-            <span class="ml-4">{{ object.name }}</span>
-          </h3>
-
-          <div class="mt-6 sm:mt-5">
-            <div class="grid md:grid-cols-2 gap-4 sm:border-t sm:pt-2">
-              <div class="px-4 py-5">
-                <!-- Content goes here -->
-                <CharacterScopes
-                  :key="`character ${scopesAsString}`"
-                  v-model:selected-scopes="selected_scopes"
-                  :scopes="available_scopes.character"
-                />
-              </div>
-              <div class="px-4 py-5">
-                <!-- Content goes here -->
-                <CorporationScopes
-                  :key="`corporation ${scopesAsString}`"
-                  v-model:selected-scopes="selected_scopes"
-                  :scopes="available_scopes.corporation"
-                />
-              </div>
-            </div>
-            <p
-              v-if="selectedScopesError"
-              class="text-sm text-red-600"
-            >
-              {{ selectedScopesError }}
-            </p>
-            <p
-              v-if="selectedEntitiesError"
-              class="text-sm text-red-600"
-            >
-              {{ selectedEntitiesError }}
-            </p>
-          </div>
+            :size="128"
+            :object="object"
+            class="shrink-0"
+          />
+          <SectionHeading class="min-w-0">
+            {{ isGlobal ? trans('Global SSO Scopes') : object.name }}
+          </SectionHeading>
         </div>
-      </div>
-      <div class="col-span-3 md:col-span-2 lg:col-span-1">
+
+        <div class="mt-6 grid gap-8 border-t border-line pt-6 md:grid-cols-2">
+          <CharacterScopes
+            v-model:selected-scopes="selected_scopes"
+            :scopes="available_scopes.character"
+          />
+          <CorporationScopes
+            v-model:selected-scopes="selected_scopes"
+            :scopes="available_scopes.corporation"
+          />
+        </div>
+        <div
+          v-if="errors.length > 0"
+          class="mt-6 space-y-1 text-sm text-danger-content"
+          role="alert"
+        >
+          <p
+            v-for="error in errors"
+            :key="error"
+          >
+            {{ error }}
+          </p>
+        </div>
+      </Card>
+      <div class="sm:col-span-2 lg:col-span-1">
         <RadioListWithDescription
           v-model="selectedModula"
-          :options="options"
-          :title="'Scope'"
+          :options="translatedOptions"
+          :title="trans('Scope')"
           class="overflow-hidden shadow-sm rounded-lg"
         />
       </div>
@@ -122,14 +94,21 @@
 
 <script setup>
 import { computed, onMounted, ref } from "vue";
-import { Link, usePage } from '@inertiajs/vue3';
+import { usePage } from '@inertiajs/vue3';
+import { GlobeAltIcon } from "@heroicons/vue/24/outline";
 import CharacterScopes from "./CharacterScopes.vue"
 import CorporationScopes from "./CorporationScopes.vue"
 import EveImage from "@/Shared/EveImage.vue"
 import EsiMultiselect from "@/Shared/Components/EsiMultiselect.vue";
+import Button from "@/Shared/Layout/Button.vue";
 import PageHeader from "@/Shared/Layout/PageHeader.vue"
 import RadioListWithDescription from "@/Shared/Layout/RadioListWithDescription.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
+import { firstError } from "@/Functions/firstError";
+import OverviewController from "@/actions/Seatplus/Web/Http/Controllers/Configuration/SsoSettings/OverviewController";
 import { create as createScopes, deleteSsoScopeSetting } from "@/actions/Seatplus/Web/Http/Controllers/Configuration/SsoSettings/SsoSettingsController";
+import { useTranslations } from "@/composables/useTranslations";
 
 const props = defineProps({
     // eslint-disable-next-line vue/prop-name-casing -- controller-provided Inertia prop; mirrors the PHP payload key
@@ -147,6 +126,8 @@ const props = defineProps({
         required: true
     }
 });
+
+const { trans } = useTranslations()
 
 const page = usePage()
 
@@ -176,21 +157,31 @@ const createScopesUrl = computed(() => createScopes.url())
 
 const deleteScopesUrl = computed(() => deleteSsoScopeSetting.url(object.value.id))
 
+// The title is the value that gets saved, so only the list shows it translated.
+const translatedOptions = computed(() => props.options.map((option) => ({
+    ...option,
+    title: {
+        default: trans('default'),
+        user: trans('user'),
+        global: trans('global'),
+    }[option.title] ?? option.title,
+})))
+
 const type = computed(() => props.options[selectedModula.value].title)
 
 const isGlobal = computed(() => props.options[selectedModula.value].title === 'global')
 
-const selectedScopesError = computed(() => _.get(page, 'props.errors.selectedScopes[0]'))
+// The search is hidden for global scopes, so an earlier choice must not be saved.
+const submittedEntities = computed(() => creationMode && isGlobal.value ? [] : selectedEntities.value)
 
-const selectedEntitiesError = computed(() => _.get(page, 'props.errors.selectedEntities[0]'))
+const errors = computed(() => _.compact([
+    firstError(page.props.errors?.selectedScopes),
+    firstError(page.props.errors?.selectedEntities),
+]))
 
-const scopesAsString = computed(() => _.toString(selected_scopes.value))
+const breadcrumbs = computed(() => [{ name: trans('SSO Settings'), route: OverviewController.url() }])
 
-const pageTitle = computed(() => {
-    let mode = creationMode ? 'Create' : 'Edit'
-
-    return `${mode} Scope Settings`
-})
+const pageTitle = computed(() => creationMode ? trans('Create Scope Settings') : trans('Edit Scope Settings'))
 
 selectedModula.value = creationMode ? 0 : _.findIndex(props.options, {'title': props.entity?.type});
 
@@ -217,7 +208,3 @@ onMounted(() => {
     }]
 })
 </script>
-
-<style scoped>
-
-</style>

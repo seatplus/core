@@ -1,13 +1,13 @@
 <template>
-  <div class="bg-white shadow-lg overflow-hidden sm:rounded-md rounded-lg">
+  <Card :padded="false">
     <slot name="header" />
-    <ul class="divide-y divide-gray-200">
+    <ul class="divide-y divide-line">
       <slot name="elements" />
     </ul>
     <slot name="footer" />
-  </div>
+  </Card>
 </template>
 
-<style scoped>
-
-</style>
+<script setup>
+import Card from "@/Shared/Layout/Cards/Card.vue";
+</script>

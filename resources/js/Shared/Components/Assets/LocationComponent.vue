@@ -1,99 +1,94 @@
 <template>
-  <div ref="rootEl">
-    <WideLists>
-      <template #header>
-        <div
-          class="bg-white px-4 border-b border-gray-200 sm:px-6"
-          :class="compact ? 'py-2' : 'py-5'"
+  <Card
+    ref="card"
+    :padded="false"
+  >
+    <div
+      class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-4 sm:px-6"
+      :class="compact ? 'py-2' : 'py-3'"
+    >
+      <div class="flex min-w-0 flex-wrap items-baseline gap-x-3">
+        <SectionHeading
+          :level="3"
+          size="medium"
         >
-          <div class="-ml-4 -mt-4 flex justify-between items-center flex-wrap sm:flex-nowrap">
-            <div class="ml-4 mt-4">
-              <h3
-                class="leading-6 font-medium text-gray-900"
-                :class="compact ? 'text-sm' : 'text-lg'"
-              >
-                <LocationName :location="location" />
-              </h3>
-              <p
-                class="text-sm text-gray-500"
-                :class="compact ? 'mt-0' : 'mt-1'"
-              >
-                <span v-if="hasLoaded">{{ total }} items</span>
-                <span
-                  v-else
-                  class="inline-block h-3 w-24 rounded bg-gray-200 animate-pulse align-middle"
-                />
-              </p>
-            </div>
-            <div class="inline-flex items-baseline space-x-2">
-              <div
-                v-if="location.is_manual_location && context !== 'recruitment'"
-                class="ml-4 mt-4 shrink-0"
-              >
-                <button
-                  type="button"
-                  class="relative inline-flex items-center px-4 py-2 border border-transparent shadow-xs text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-                  @click="openModal = true"
-                >
-                  Add location information
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </template>
-      <template #elements>
-        <!-- First-page skeleton while the location's items are fetched on scroll-into-view. -->
-        <div
-          v-if="!hasLoaded"
-          class="divide-y divide-gray-200"
+          <LocationName :location="location" />
+        </SectionHeading>
+        <p
+          v-if="hasLoaded"
+          class="text-sm tabular-nums text-content-muted"
         >
-          <div
-            v-for="n in 3"
-            :key="n"
-            class="flex items-center gap-4 px-4 py-4 sm:px-6"
-          >
-            <div class="h-10 w-10 rounded-full bg-gray-200 animate-pulse" />
-            <div class="flex-1 space-y-2">
-              <div class="h-3 w-1/3 rounded bg-gray-200 animate-pulse" />
-              <div class="h-3 w-1/4 rounded bg-gray-100 animate-pulse" />
-            </div>
-          </div>
-        </div>
-
-        <ItemList
+          {{ trans_choice(':count item|:count items', total, { count: formatNumber(total) }) }}
+        </p>
+        <span
           v-else
-          :items="items"
-          :compact="compact"
+          class="inline-block h-3 w-16 rounded bg-surface-strong animate-pulse"
         />
+      </div>
+      <Button
+        v-if="location.is_manual_location && context !== 'recruitment'"
+        button-size="small"
+        @click="openModal = true"
+      >
+        {{ trans('Add location information') }}
+      </Button>
+    </div>
 
-        <!-- In-location pagination: sentinel loads the next page of top-level items when reached. -->
-        <div ref="sentinel" />
-        <div
-          v-if="hasLoaded && http.processing"
-          class="py-4 text-center text-sm font-medium text-gray-500"
-        >
-          loading more…
+    <div
+      v-if="!hasLoaded"
+      class="divide-y divide-line"
+    >
+      <div
+        v-for="n in 3"
+        :key="n"
+        class="flex items-center gap-4 px-4 py-4 sm:px-6"
+      >
+        <div class="h-10 w-10 rounded-full bg-surface-strong animate-pulse" />
+        <div class="flex-1 space-y-2">
+          <div class="h-3 w-1/3 rounded bg-surface-strong animate-pulse" />
+          <div class="h-3 w-1/4 rounded bg-surface-strong animate-pulse" />
         </div>
-      </template>
-    </WideLists>
-    <teleport to="#destination">
-      <AddManualLocationModal
-        v-model="openModal"
-        :location_id="location.location_id"
-      />
-    </teleport>
-  </div>
+      </div>
+    </div>
+
+    <ItemList
+      v-else
+      :items="items"
+      :compact="compact"
+    />
+
+    <!-- Reaching this loads the next page of the location's items. -->
+    <div ref="sentinel" />
+    <div
+      v-if="hasLoaded && http.processing"
+      class="py-4 text-center text-sm font-medium text-content-muted"
+      role="status"
+    >
+      {{ trans('loading more…') }}
+    </div>
+
+    <AddManualLocationModal
+      v-model="openModal"
+      :location_id="location.location_id"
+    />
+  </Card>
 </template>
 
 <script setup>
-import WideLists from "../../WideLists.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
+import Button from "@/Shared/Layout/Button.vue";
 import ItemList from "./ItemList.vue";
 import AddManualLocationModal from "./AddManualLocationModal.vue";
 import LocationName from "./LocationName.vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
 import { useHttp } from "@inertiajs/vue3";
 import { location as locationAction } from "@/actions/Seatplus/Web/Http/Controllers/Character/AssetsController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { formatNumber } = useLocaleFormat();
+const { trans, trans_choice } = useTranslations();
 
 const props = defineProps({
     location: {
@@ -131,27 +126,44 @@ const total = ref(0);
 const currentPage = ref(0);
 const lastPage = ref(1);
 const isVisible = ref(false);
-const rootEl = ref(null);
+const card = ref(null);
 const sentinel = ref(null);
 
 const hasLoaded = computed(() => currentPage.value > 0);
 const canLoadMore = computed(() => currentPage.value > 0 && currentPage.value < lastPage.value);
 
+let runningFetch = null;
+
 const fetchPage = async (page) => {
-    if (http.processing) {
+    if (runningFetch) {
         return;
     }
 
+    const currentFetch = {};
+    runningFetch = currentFetch;
+
     const url = props.locationUrl(props.location.location_id, { query: { ...props.filter, items: page } });
 
-    const response = await http.get(url);
-    const data = response?.data ?? [];
-    const meta = response?.meta ?? {};
+    try {
+        const response = await http.get(url);
 
-    items.value = page === 1 ? data : [...items.value, ...data];
-    currentPage.value = meta.current_page ?? page;
-    lastPage.value = meta.last_page ?? page;
-    total.value = meta.total ?? items.value.length;
+        // The filter has changed since, and its own request brings the items.
+        if (runningFetch !== currentFetch) {
+            return;
+        }
+
+        const data = response?.data ?? [];
+        const meta = response?.meta ?? {};
+
+        items.value = page === 1 ? data : [...items.value, ...data];
+        currentPage.value = meta.current_page ?? page;
+        lastPage.value = meta.last_page ?? page;
+        total.value = meta.total ?? items.value.length;
+    } finally {
+        if (runningFetch === currentFetch) {
+            runningFetch = null;
+        }
+    }
 };
 
 const loadFirstPage = () => {
@@ -171,7 +183,7 @@ onMounted(() => {
     // 300px rootMargin so a location (and its next page) start loading just before entering view.
     observer = new IntersectionObserver(
         (entries) => entries.forEach((entry) => {
-            if (entry.target === rootEl.value) {
+            if (entry.target === card.value.$el) {
                 isVisible.value = entry.isIntersecting;
                 if (entry.isIntersecting) {
                     loadFirstPage();
@@ -183,9 +195,7 @@ onMounted(() => {
         }),
         { rootMargin: "300px" },
     );
-    if (rootEl.value) {
-        observer.observe(rootEl.value);
-    }
+    observer.observe(card.value.$el);
     if (sentinel.value) {
         observer.observe(sentinel.value);
     }
@@ -195,6 +205,7 @@ onBeforeUnmount(() => observer?.disconnect());
 // A filter change re-queries the shell list; reset this location and reload it if it's on screen
 // (off-screen locations reset and lazy-load again when scrolled to).
 watch(() => props.filter, () => {
+    runningFetch = null;
     currentPage.value = 0;
     lastPage.value = 1;
     total.value = 0;

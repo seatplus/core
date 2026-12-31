@@ -1,17 +1,12 @@
 # Changelog
 
-## Before you install 5.2.0
+## Before you install 5.3.0
 
-Seatplus 5.2 is the first supported 5.x release.
-
-- **It needs a new installation with an empty database.** There is no upgrade from 4.x, 5.0 or 5.1.
-- **It runs only on PostgreSQL.** MySQL and MariaDB are not supported. The Compose stack contains PostgreSQL 17.
-- **Keep a copy of `APP_KEY` outside the server.** The key encrypts the EVE tokens in the database. Without it no backup
-  can bring them back, and every user has to log in again.
-- **Set `TRUSTED_PROXIES` if you use a reverse proxy.** Seatplus ignores the forwarded headers of any other address. For
-  a proxy on the same server, including the Caddy of the Compose stack, the value is `private_ranges`.
-- **Update with `./seatplus.sh update`.** If the database upgrade fails, the old version keeps running. After a plain
-  `docker compose up -d`, Seatplus would be down in that case.
+- **Log all users out once if recruiters use the impersonation.** One that already runs during the update does not end with
+  the decision on the application. "Clear Cache" in the server settings logs everybody out. It also removes waiting jobs,
+  so click "Import now" on the tab "Schedules" afterwards if the static data was not imported yet.
+- **Check your plugins in dark mode.** The pages now follow the operating system unless a user chooses a theme. Plugins with
+  fixed light colours can be unreadable until they use the colour tokens, see `docs/plugins.md`.
 
 ## [5.2.3](https://github.com/seatplus/core/compare/5.2.2...5.2.3) (2026-12-30)
 

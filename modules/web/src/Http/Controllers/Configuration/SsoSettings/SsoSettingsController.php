@@ -59,9 +59,9 @@ class SsoSettingsController extends Controller
             'available_scopes' => $available_scopes,
             'entity' => fn () => $this->getEntity($entity_id),
             'options' => [
-                ['title' => 'default', 'description' => 'Only characters within the selected entity are required to fulfill the selected scopes'],
-                ['title' => 'user', 'description' => 'All characters of a user within this corporation are required to met the required scopes'],
-                ['title' => 'global', 'description' => 'Every character in this seat plus instance must met the requirements'],
+                ['title' => 'default', 'description' => __('Only characters within the selected entity are required to fulfill the selected scopes')],
+                ['title' => 'user', 'description' => __('All characters of a user within this corporation are required to meet the required scopes')],
+                ['title' => 'global', 'description' => __('Every character in this Seat Plus instance must meet the requirements')],
             ],
         ]);
     }
@@ -76,7 +76,7 @@ class SsoSettingsController extends Controller
         // Only claim success for what was actually written — a selection in which every entity was
         // malformed saves nothing, and saying "Saved" there would be a lie.
         if ($settings->savedCount() > 0) {
-            $redirect->with('success', 'SSO Settings Saved');
+            $redirect->with('success', __('SSO Settings Saved'));
         }
 
         $skipped = $settings->skippedEntities();
@@ -85,12 +85,11 @@ class SsoSettingsController extends Controller
             // Reported rather than dropped in silence: the user picked these entities and would
             // otherwise believe they are configured. 'error' is deliberate — it is the one toast
             // appearance that does not auto-dismiss (see useToasts.js), and this needs to be read.
-            $redirect->with('error', sprintf(
-                'Some selected entities could not be saved and were skipped: %s. Please select them again.',
-                collect($skipped)
-                    ->map(fn (array $entry): string => sprintf('%s (%s)', $entry['label'], $entry['reason']))
+            $redirect->with('error', __('Some selected entities could not be saved and were skipped: :entities. Please select them again.', [
+                'entities' => collect($skipped)
+                    ->map(fn (array $entry): string => sprintf('%s (%s)', $entry['label'], $this->skipReason($entry['reason'])))
                     ->implode(', '),
-            ));
+            ]));
         }
 
         return $redirect;
@@ -103,7 +102,17 @@ class SsoSettingsController extends Controller
         // no model events at all.
         $this->rowsToDelete($entity_id)->each(fn (SsoScopes $row) => $row->delete());
 
-        return to_route('settings.scopes')->with('success', 'SSO Settings Deleted');
+        return to_route('settings.scopes')->with('success', __('SSO Settings Deleted'));
+    }
+
+    /** The service logs the reasons too, and logs stay English. */
+    private function skipReason(string $reason): string
+    {
+        return match ($reason) {
+            'no id was submitted' => __('no id was submitted'),
+            'unknown category' => __('unknown category'),
+            default => $reason,
+        };
     }
 
     /**

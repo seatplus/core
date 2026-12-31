@@ -1,43 +1,47 @@
 <template>
-  <component
-    :is="inspectionUrls ? 'button' : 'a'"
+  <Button
     v-if="contract.items > 0"
-    :type="inspectionUrls ? 'button' : undefined"
+    variant="link"
+    :external="! inspectionUrls"
     :href="inspectionUrls ? undefined : url"
     @click.stop.prevent="open()"
   >
     <ArrowsPointingOutIcon
-      class="shrink-0 h-5 w-5 text-gray-500 cursor-pointer hover:text-gray-400"
+      class="shrink-0 h-5 w-5"
+      aria-hidden="true"
     />
-    <span class="sr-only">Open contract</span>
-  </component>
-  <teleport to="#destination">
-    <WithDismissButtonModal
-      v-model="openModal"
-      width="5xl"
+    <span class="@3xl:sr-only">{{ trans('Open contract') }}</span>
+  </Button>
+  <WithDismissButtonModal
+    v-model="openModal"
+    width="5xl"
+  >
+    <DialogTitle
+      :as="SectionHeading"
+      :level="3"
     >
-      <DialogTitle
-        as="h3"
-        class="text-lg leading-6 font-medium text-gray-900"
-      >
-        Contract Details
-      </DialogTitle>
-      <ContractDetailsComponent
-        v-if="contractDetails"
-        :contract="contractDetails"
-        class="mt-4"
-      />
-    </WithDismissButtonModal>
-  </teleport>
+      {{ trans('Contract Details') }}
+    </DialogTitle>
+    <ContractDetailsComponent
+      v-if="contractDetails"
+      :contract="contractDetails"
+      class="mt-4"
+    />
+  </WithDismissButtonModal>
 </template>
 <script setup>
+import Button from "@/Shared/Layout/Button.vue";
 import {ArrowsPointingOutIcon} from "@heroicons/vue/20/solid";
 import {inject, ref} from "vue";
 import WithDismissButtonModal from "@/Shared/Modals/WithDismissButtonModal.vue";
 import {DialogTitle} from "@headlessui/vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import ContractDetailsComponent from "./ContractDetailsComponent.vue";
 import { useHttp } from "@inertiajs/vue3";
 import { getContractDetails } from "@/actions/Seatplus/Web/Http/Controllers/Character/ContractsController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     contract: {
@@ -70,7 +74,3 @@ const open = () => {
     openModal.value = true
 }
 </script>
-
-<style scoped>
-
-</style>

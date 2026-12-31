@@ -1,21 +1,15 @@
 <template>
   <div>
-    <AppHead :app-title="object.name" />
+    <AppHead :app-title="name" />
     <PageHeader :breadcrumbs="breadcrumbs">
-      <div class="flex items-center">
-        <div class="shrink-0">
-          <EveImage
-            :object="object"
-            :size="256"
-            tailwind_class="h-12 w-12 rounded-full"
-          />
-        </div>
-        <div class="ml-4">
-          <h3 class="text-lg leading-6 font-medium text-gray-900">
-            {{ object.name }}
-          </h3>
-        </div>
-      </div>
+      <span class="flex items-center gap-4">
+        <EveImage
+          :object="object"
+          :size="256"
+          tailwind_class="h-12 w-12 rounded-full"
+        />
+        {{ name }}
+      </span>
     </PageHeader>
 
     <ItemLayout :items="object.content" />
@@ -23,12 +17,15 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { computed } from "vue";
 import EveImage from "@/Shared/EveImage.vue"
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
 import ItemLayout from "@/Shared/Components/ItemLayout.vue";
 import AppHead from "@/Shared/AppHead.vue";
 import { index as assetsRoute, item as itemRoute } from "@/actions/Seatplus/Web/Http/Controllers/Character/AssetsController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     item: {
@@ -38,20 +35,15 @@ const props = defineProps({
 });
 
 const object = _.first(props.item.data)
-const breadcrumbs = ref([
+const name = object.name ?? object.type?.name ?? ''
+const breadcrumbs = computed(() => [
     {
-        name: 'Character Assets',
+        name: trans('Character Assets'),
         route: assetsRoute.url()
-    }
-])
-
-if(object.container)
-    breadcrumbs.value.push({
+    },
+    ...(object.container ? [{
         name: object.container.name,
         route: itemRoute.url({character_id: object.owner_id, item_id: object.container.item_id})
-    })
+    }] : []),
+])
 </script>
-
-<style scoped>
-
-</style>

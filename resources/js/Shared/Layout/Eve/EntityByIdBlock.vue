@@ -1,11 +1,11 @@
 <template>
   <div 
     ref="entityByIdBlockComponent"
-    class="sm:flex"
+    class="flex items-center"
   >
     <div
       v-if="entity"
-      class="mb-4 shrink-0 sm:mb-0 sm:mr-4 self-center"
+      class="mr-4 shrink-0"
     >
       <EveImage
         :object="entity"
@@ -13,7 +13,10 @@
         :tailwind_class="image_class"
       />
     </div>
-    <div v-if="entity">
+    <div
+      v-if="entity"
+      class="min-w-0"
+    >
       <h3 :class="name_class">
         {{ name }}
       </h3>
@@ -31,6 +34,9 @@
 import {computed, onMounted, onUnmounted, ref} from "vue";
 import EveImage from "@/Shared/EveImage.vue"
 import { useResolveEntity } from "@/Functions/useResolveEntity";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 const props = defineProps({
     id: {
@@ -38,6 +44,11 @@ const props = defineProps({
         type: Number
     },
     withSubText: {
+        required: false,
+        type: Boolean,
+        default: true
+    },
+    withAlliance: {
         required: false,
         type: Boolean,
         default: true
@@ -68,7 +79,7 @@ const getEntity = async () => {
 }
 
 const observer = new IntersectionObserver(function(entries) {
-    if(entries[0].isIntersecting === true) {
+    if(entries.some((entry) => entry.isIntersecting)) {
         if(isReady.value)
             return
 
@@ -88,13 +99,13 @@ onUnmounted(() => {
     observer.disconnect()
 })
 
-const subText = computed(() => [_.get(entity.value, 'corporation.name'), _.get(entity.value, 'alliance.name')].filter( Boolean ).join(' | '))
+const subText = computed(() => [_.get(entity.value, 'corporation.name'), props.withAlliance && _.get(entity.value, 'alliance.name')].filter( Boolean ).join(' | '))
 
-const name = computed(() => _.get(entity.value, 'name', 'missing name'))
+const name = computed(() => _.get(entity.value, 'name', trans('missing name')))
 
 const image_class = computed(() => `h-${props.imageSize} w-${props.imageSize} rounded-full`)
 
-const name_class = computed(() => `text-${props.nameFontSize} leading-6 font-medium text-gray-900`)
+const name_class = computed(() => `text-${props.nameFontSize} leading-6 font-medium text-content`)
 
 const hasSubtext = computed(() => {
     if(!props.withSubText)
@@ -108,7 +119,7 @@ const sub_text_class = computed(() => {
     switch (props.nameFontSize) {
         case 'xs':
         case 'sm':
-        case 'text-base':
+        case 'base':
             size = 'xs';
             break;
         case 'lg':
@@ -118,7 +129,7 @@ const sub_text_class = computed(() => {
             size = 'sm';
     }
 
-    return `text-${size} text-gray-500 truncate`
+    return `text-${size} text-content-muted truncate`
 })
 </script>
 

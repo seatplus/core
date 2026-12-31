@@ -17,7 +17,7 @@ These parts stay stable for all 5.x releases:
 - the default layout around a page
 
 Everything else is internal and can change in any release. This includes the models, the config
-files and the Vue components below `@/`, such as the `PageHeader` in the example. Build your plugin against every minor release before you support it.
+files and everything below `@/`, such as `PageHeader` and `useTranslations` in the example. Build your plugin against every minor release before you support it.
 
 ## Package
 
@@ -74,6 +74,7 @@ class ExamplePluginServiceProvider extends ServiceProvider
     {
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+        $this->loadJsonTranslationsFrom(__DIR__.'/../resources/lang');
         $this->commands([Uninstall::class]);
 
         $sidebar->add(
@@ -137,7 +138,7 @@ class ExampleController
 {
     public function __invoke(): Response
     {
-        return Inertia::render('acme/example-plugin::Example/Index', ['greeting' => 'Hello from the plugin']);
+        return Inertia::render('acme/example-plugin::Example/Index', ['greeting' => __('Hello from the plugin')]);
     }
 }
 ```
@@ -160,11 +161,15 @@ class ExampleController
   <div class="p-[37px]">
     <PageHeader>Example Plugin</PageHeader>
     <p>{{ greeting }}</p>
+    <p>{{ trans_choice(':count fleet|:count fleets', 2) }}</p>
   </div>
 </template>
 
 <script setup>
 import PageHeader from '@/Shared/Layout/PageHeader.vue';
+import { useTranslations } from '@/composables/useTranslations';
+
+const { trans_choice } = useTranslations();
 
 defineProps({
     greeting: {
@@ -179,6 +184,48 @@ Pages get the default layout with the sidebar unless they declare their own `lay
 files below `resources/js`. A plugin can only use the npm packages that Seatplus ships.
 
 Pages are compiled into the frontend build. Run `npm run build` after you install or update a plugin.
+
+### Colours and dark mode
+
+Every user chooses between light, dark and system in the user settings, so a page must be readable in both modes. Use the
+colour tokens of Seatplus instead of fixed colours such as `bg-white` or `text-gray-900`. They change with the mode:
+
+| Class | Use |
+|-------|-----|
+| `bg-surface`, `bg-surface-raised`, `bg-surface-overlay` | page, cards, dialogs and menus |
+| `text-content`, `text-content-secondary`, `text-content-muted` | text, from strong to quiet |
+| `border-line`, `border-line-strong` | separators, borders of form fields |
+| `text-accent`, `bg-accent-solid` with `text-solid-content` | links, primary buttons |
+| `bg-warning-surface` with `text-warning-content` | notices, also with `danger` and `success` |
+
+`resources/css/app.css` of Seatplus lists all tokens. Tailwind's `dark:` variant works too. A page with fixed light
+backgrounds needs fixed text colours as well, because the inherited text colour is light in dark mode. The same holds for
+its form fields: Seatplus gives them a dark background in dark mode, so set both colours on the field itself.
+
+## Texts and languages
+
+Write every text in English and translate it with JSON files. The English text is the key, and `loadJsonTranslationsFrom()`
+in the service provider registers the directory.
+
+`resources/lang/de.json`:
+
+```json
+{
+    "Hello from the plugin": "Hallo vom Plugin",
+    ":count fleet|:count fleets": ":count Flotte|:count Flotten"
+}
+```
+
+- In PHP use `__()` and `trans_choice()`, in Vue `trans()` and `trans_choice()` of `useTranslations()`. Both take values
+  for placeholders such as `:name` as an array or object. `:count` is filled in by itself.
+- A text without an entry is shown in English.
+- All plugins and Seatplus share the texts of a language. If two files contain the same text, only one translation is used,
+  so do not translate a text differently from Seatplus.
+- In Vue the plural follows the rule of English and German. For other languages, state the numbers in the text:
+  `{0,1} :count flotte|[2,*] :count flottes`.
+- A file for another language, e.g. `fr.json`, adds this language to the user settings. Texts of Seatplus stay English
+  there. Relative times do too, but numbers follow the language.
+- Reload the page after you change a JSON file. The browser keeps the texts of a language while the app is open.
 
 ## Migrations and permissions
 

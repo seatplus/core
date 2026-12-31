@@ -12,6 +12,7 @@ class ExamplePluginServiceProvider extends ServiceProvider
     {
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+        $this->loadJsonTranslationsFrom(__DIR__.'/../resources/lang');
         $this->commands([Uninstall::class]);
 
         $sidebar->add(

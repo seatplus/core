@@ -40,4 +40,15 @@ class PostSchedulesValidation extends FormRequest
             'expression' => ['required', 'string'],
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'job.required' => __('The job field is required.'),
+            'expression.required' => __('The expression field is required.'),
+        ];
+    }
 }

@@ -4,18 +4,18 @@
       <EntityBlock :entity="character" />
     </template>
     <div
-      class="px-4 py-5 sm:px-6"
+      class="sm:px-6 sm:py-5"
       role="status"
     >
-      <p class="text-sm text-gray-500">
-        Loading character data
+      <p class="text-sm text-content-muted">
+        {{ trans('Loading character data') }}
       </p>
       <div
         class="mt-4 space-y-3 animate-pulse"
         aria-hidden="true"
       >
-        <div class="h-4 w-3/4 rounded-sm bg-gray-200" />
-        <div class="h-4 w-1/2 rounded-sm bg-gray-200" />
+        <div class="h-4 w-3/4 rounded-sm bg-surface-strong" />
+        <div class="h-4 w-1/2 rounded-sm bg-surface-strong" />
       </div>
     </div>
   </LeftAligned>
@@ -26,6 +26,9 @@ import { computed, onMounted, ref } from "vue";
 import LeftAligned from "@/Shared/Layout/DataDisplay/LeftAligned.vue";
 import EntityBlock from "@/Shared/Layout/Eve/EntityBlock.vue";
 import { useResolveEntity } from "@/Functions/useResolveEntity";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 const props = defineProps({
     characterId: {
@@ -36,9 +39,9 @@ const props = defineProps({
 
 const resolveEntity = useResolveEntity();
 
-const name = ref('New character');
+const name = ref('');
 
-const character = computed(() => ({ character_id: props.characterId, name: name.value }));
+const character = computed(() => ({ character_id: props.characterId, name: name.value || trans('New character') }));
 
 onMounted(async () => {
     const entity = await resolveEntity(props.characterId);

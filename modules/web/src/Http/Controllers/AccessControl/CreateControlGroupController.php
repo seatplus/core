@@ -66,6 +66,6 @@ class CreateControlGroupController extends Controller
             return $role;
         });
 
-        return to_route('acl.hub.show', $role->id)->with('success', 'Group created');
+        return to_route('acl.hub.show', $role->id)->with('success', __('Group created'));
     }
 }

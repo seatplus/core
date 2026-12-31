@@ -9,6 +9,158 @@
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+
+  --surface: var(--color-gray-100);
+  --surface-raised: var(--color-white);
+  --surface-overlay: var(--color-white);
+  --surface-muted: var(--color-gray-50);
+  --surface-strong: var(--color-gray-200);
+  --scrim: var(--color-gray-500);
+
+  --content: var(--color-gray-900);
+  --content-secondary: var(--color-gray-700);
+  --content-muted: color-mix(in oklab, var(--color-gray-500) 60%, var(--color-gray-600));
+  --content-subtle: color-mix(in oklab, var(--color-gray-400) 50%, var(--color-gray-500));
+
+  --line: var(--color-gray-200);
+  --line-strong: var(--color-gray-300);
+
+  --accent: var(--color-indigo-600);
+  --accent-hover: var(--color-indigo-500);
+  --accent-solid: var(--color-indigo-600);
+  --accent-solid-hover: var(--color-indigo-500);
+  --accent-soft: var(--color-indigo-100);
+  --accent-soft-hover: var(--color-indigo-200);
+  --accent-soft-content: var(--color-indigo-700);
+  --accent-soft-icon: var(--color-indigo-400);
+  --solid-content: var(--color-white);
+  --focus: var(--color-indigo-500);
+
+  --warning-surface: var(--color-amber-100);
+  --warning-surface-strong: var(--color-amber-200);
+  --warning-line: var(--color-amber-400);
+  --warning-content: var(--color-amber-900);
+  --warning-content-muted: var(--color-amber-800);
+  --warning-icon: color-mix(in oklab, var(--color-amber-600) 70%, var(--color-amber-700));
+
+  --danger-surface: var(--color-red-50);
+  --danger-line: var(--color-red-300);
+  --danger-content: var(--color-red-800);
+  --danger-icon: var(--color-red-600);
+  --danger-solid: var(--color-red-600);
+  --danger-solid-hover: var(--color-red-700);
+
+  --success-surface: var(--color-emerald-50);
+  --success-line: var(--color-emerald-300);
+  --success-content: var(--color-emerald-800);
+  --success-icon: var(--color-emerald-600);
+
+  --sidebar: var(--color-gray-800);
+  --sidebar-active: var(--color-gray-900);
+  --sidebar-raised: var(--color-gray-700);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --surface: var(--color-gray-900);
+  --surface-raised: var(--color-gray-800);
+  --surface-overlay: color-mix(in oklab, var(--color-gray-700) 45%, var(--color-gray-800));
+  --surface-muted: color-mix(in oklab, var(--color-gray-900) 45%, var(--color-gray-800));
+  --surface-strong: var(--color-gray-600);
+  --scrim: var(--color-black);
+
+  --content: var(--color-gray-200);
+  --content-secondary: var(--color-gray-300);
+  --content-muted: var(--color-gray-400);
+  --content-subtle: color-mix(in oklab, var(--color-gray-400) 50%, var(--color-gray-500));
+
+  --line: color-mix(in oklab, var(--color-white) 12%, transparent);
+  --line-strong: var(--color-gray-500);
+
+  --accent: color-mix(in oklab, var(--color-indigo-400) 60%, var(--color-indigo-300));
+  --accent-hover: var(--color-indigo-300);
+  --accent-solid: var(--color-indigo-600);
+  --accent-solid-hover: var(--color-indigo-700);
+  --accent-soft: var(--color-indigo-950);
+  --accent-soft-hover: var(--color-indigo-900);
+  --accent-soft-content: var(--color-indigo-300);
+  --accent-soft-icon: var(--color-indigo-400);
+  --solid-content: var(--color-white);
+  --focus: var(--color-indigo-400);
+
+  --warning-surface: color-mix(in oklab, var(--color-amber-950) 45%, var(--color-gray-800));
+  --warning-surface-strong: color-mix(in oklab, var(--color-amber-900) 45%, var(--color-gray-800));
+  --warning-line: var(--color-amber-700);
+  --warning-content: var(--color-amber-100);
+  --warning-content-muted: var(--color-amber-300);
+  --warning-icon: var(--color-amber-400);
+
+  --danger-surface: color-mix(in oklab, var(--color-red-950) 45%, var(--color-gray-800));
+  --danger-line: var(--color-red-700);
+  --danger-content: var(--color-red-300);
+  --danger-icon: var(--color-red-400);
+  --danger-solid: var(--color-red-600);
+  --danger-solid-hover: var(--color-red-700);
+
+  --success-surface: color-mix(in oklab, var(--color-emerald-950) 45%, var(--color-gray-800));
+  --success-line: var(--color-emerald-700);
+  --success-content: var(--color-emerald-300);
+  --success-icon: var(--color-emerald-400);
+
+  --sidebar: color-mix(in oklab, var(--color-gray-950) 50%, var(--color-gray-900));
+  --sidebar-active: var(--color-gray-700);
+  --sidebar-raised: var(--color-gray-800);
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-overlay: var(--surface-overlay);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-strong: var(--surface-strong);
+  --color-scrim: var(--scrim);
+  --color-content: var(--content);
+  --color-content-secondary: var(--content-secondary);
+  --color-content-muted: var(--content-muted);
+  --color-content-subtle: var(--content-subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-solid: var(--accent-solid);
+  --color-accent-solid-hover: var(--accent-solid-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-hover: var(--accent-soft-hover);
+  --color-accent-soft-content: var(--accent-soft-content);
+  --color-accent-soft-icon: var(--accent-soft-icon);
+  --color-solid-content: var(--solid-content);
+  --color-focus: var(--focus);
+  --color-warning-surface: var(--warning-surface);
+  --color-warning-surface-strong: var(--warning-surface-strong);
+  --color-warning-line: var(--warning-line);
+  --color-warning-content: var(--warning-content);
+  --color-warning-content-muted: var(--warning-content-muted);
+  --color-warning-icon: var(--warning-icon);
+  --color-danger-surface: var(--danger-surface);
+  --color-danger-line: var(--danger-line);
+  --color-danger-content: var(--danger-content);
+  --color-danger-icon: var(--danger-icon);
+  --color-danger-solid: var(--danger-solid);
+  --color-danger-solid-hover: var(--danger-solid-hover);
+  --color-success-surface: var(--success-surface);
+  --color-success-line: var(--success-line);
+  --color-success-content: var(--success-content);
+  --color-success-icon: var(--success-icon);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-raised: var(--sidebar-raised);
+}
+
 @theme {
   --font-sans:
     Inter var, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
@@ -29,7 +181,21 @@
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
+    border-color: var(--line, currentcolor);
+  }
+
+  /* Browsers default to pure white text in a dark colour scheme, which glares. */
+  .dark body {
+    color: var(--content);
+  }
+
+  /* The forms plugin hardcodes a white background, on which the light text would vanish. */
+  .dark :where(input:not([type='file'], [type='range'], [type='color'], [type='image'], [type='button'], [type='submit'], [type='reset']), textarea, select) {
+    background-color: var(--surface);
+  }
+
+  .dark :is(input, textarea)::placeholder {
+    color: var(--content-muted);
   }
 }
 

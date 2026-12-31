@@ -39,6 +39,16 @@ class Translations
     }
 
     /**
+     * The texts of every JSON file for a locale, plugins included, keyed by the English text.
+     *
+     * @return array<string, string>
+     */
+    public static function json(string $locale): array
+    {
+        return Lang::getLoader()->load($locale, '*', '*');
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private static function lines(string $group, string $locale, string $fallback): array
@@ -49,7 +59,7 @@ class Translations
             return $current;
         }
 
-        return array_merge(self::raw($group, $fallback), $current);
+        return array_replace_recursive(self::raw($group, $fallback), $current);
     }
 
     /**

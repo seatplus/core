@@ -1,13 +1,15 @@
 <template>
-  <div class="divide-y divide-gray-200">
+  <div>
     <CompactAssetListComponent
       v-if="compact"
       :items="items"
     />
-    <WideAssetListComponent
+    <ul
       v-else
-      :items="items"
-    />
+      class="divide-y divide-line"
+    >
+      <WideAssetListComponent :items="items" />
+    </ul>
   </div>
 </template>
 
@@ -27,7 +29,3 @@
     }
   })
 </script>
-
-<style scoped>
-
-</style>

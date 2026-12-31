@@ -1,41 +1,41 @@
 <template>
-  <div class="space-y-4 divide-y divide-gray-200 sm:space-y-3">
-    <div class="sm:grid sm:grid-cols-3 sm:gap-4 sm:items-start sm:border-t sm:border-gray-200 sm:pt-5">
-      <div class="block text-sm font-medium text-gray-700 sm:mt-px sm:pt-2">
-        Unit Price
+  <div class="space-y-4 divide-y divide-line sm:space-y-3">
+    <div class="sm:grid sm:grid-cols-3 sm:gap-4 sm:items-start sm:border-t sm:border-line sm:pt-5">
+      <div class="block text-sm font-medium text-content-muted sm:mt-px sm:pt-2">
+        {{ trans('Unit Price') }}
       </div>
       <div class="mt-1 sm:mt-0 sm:col-span-2">
-        <p class="mt-2 text-sm whitespace-normal text-gray-500">
-          {{ entry.unit_price.toLocaleString() }}
+        <p class="mt-2 text-sm whitespace-normal text-content-secondary">
+          {{ formatNumber(entry.unit_price) }}
         </p>
       </div>
     </div>
 
-    <div class="sm:grid sm:grid-cols-3 sm:gap-4 sm:items-start sm:border-t sm:border-gray-200 sm:pt-5">
-      <div class="block text-sm font-medium text-gray-700 sm:mt-px sm:pt-2">
-        Quantity
+    <div class="sm:grid sm:grid-cols-3 sm:gap-4 sm:items-start sm:border-t sm:border-line sm:pt-5">
+      <div class="block text-sm font-medium text-content-muted sm:mt-px sm:pt-2">
+        {{ trans('Quantity') }}
       </div>
       <div class="mt-1 sm:mt-0 sm:col-span-2">
-        <p class="mt-2 text-sm whitespace-normal text-gray-500">
-          {{ entry.quantity.toLocaleString() }}
+        <p class="mt-2 text-sm whitespace-normal text-content-secondary">
+          {{ formatNumber(entry.quantity) }}
         </p>
       </div>
     </div>
 
-    <div class="sm:grid sm:grid-cols-3 sm:gap-4 sm:items-start sm:border-t sm:border-gray-200 sm:pt-5">
-      <div class="block text-sm font-medium text-gray-700 sm:mt-px sm:pt-2">
-        Is personal
+    <div class="sm:grid sm:grid-cols-3 sm:gap-4 sm:items-start sm:border-t sm:border-line sm:pt-5">
+      <div class="block text-sm font-medium text-content-muted sm:mt-px sm:pt-2">
+        {{ trans('Is personal') }}
       </div>
       <div class="mt-1 sm:mt-0 sm:col-span-2">
-        <p class="mt-2 text-sm whitespace-normal text-gray-500">
-          {{ entry.is_personal ? 'true' : 'false' }}
+        <p class="mt-2 text-sm whitespace-normal text-content-secondary">
+          {{ entry.is_personal ? trans('true') : trans('false') }}
         </p>
       </div>
     </div>
 
-    <div class="sm:grid sm:grid-cols-3 sm:gap-4 sm:items-center sm:border-t sm:border-gray-200 sm:pt-5">
-      <div class="block text-sm font-medium text-gray-700">
-        Location
+    <div class="sm:grid sm:grid-cols-3 sm:gap-4 sm:items-center sm:border-t sm:border-line sm:pt-5">
+      <div class="block text-sm font-medium text-content-muted">
+        {{ trans('Location') }}
       </div>
       <div class="mt-1 sm:mt-0 sm:col-span-2">
         <div
@@ -50,18 +50,20 @@
             />
           </div>
           <div class="ml-4">
-            <h3 class="text-lg leading-6 font-medium text-gray-900 whitespace-normal">
+            <SectionHeading
+              :level="3"
+              class="whitespace-normal"
+            >
               {{ entry.location.locatable.name }}
-            </h3>
+            </SectionHeading>
           </div>
         </div>
       </div>
     </div>
 
-
-    <div class="sm:grid sm:grid-cols-3 sm:gap-4 sm:items-center sm:border-t sm:border-gray-200 sm:py-5">
-      <div class="block text-sm font-medium text-gray-700">
-        Client
+    <div class="sm:grid sm:grid-cols-3 sm:gap-4 sm:items-center sm:border-t sm:border-line sm:py-5">
+      <div class="block text-sm font-medium text-content-muted">
+        {{ trans('Client') }}
       </div>
       <div class="mt-1 sm:mt-0 sm:col-span-2">
         <EntityByIdBlock :id="entry.client_id" />
@@ -71,8 +73,14 @@
 </template>
 
 <script setup>
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
 import EveImage from "@/Shared/EveImage.vue"
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { formatNumber } = useLocaleFormat()
+const { trans } = useTranslations()
 
 defineProps({
     entry: {
@@ -81,7 +89,3 @@ defineProps({
     }
 });
 </script>
-
-<style scoped>
-
-</style>

@@ -1,56 +1,45 @@
 <template>
   <Card>
-    <div class="space-y-2">
-      <label
-        for="wallet-ref-type-filter"
-        class="block text-sm font-medium text-gray-700"
-      >
-        Wallet Journal entries
-      </label>
-      <input
-        id="wallet-ref-type-filter"
-        v-model="query"
-        type="text"
-        name="wallet-ref-type-filter"
-        placeholder="Filter journal by ref type…"
-        :disabled="disabled"
-        class="disabled:bg-gray-50 shadow-xs focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md"
-      >
+    <ComboboxField
+      id="wallet-ref-type-filter"
+      v-model:query="query"
+      :label="trans('Filter journal entries')"
+      name="wallet-ref-type-filter"
+      :placeholder="trans('Search entry types…')"
+      :button-label="trans('Show entry types')"
+      :empty-text="trans('No matching entry types')"
+      :options="options"
+      :disabled="disabled"
+      @update:model-value="add"
+    />
 
-      <ul
-        v-if="query.length && filteredOptions.length"
-        class="max-h-40 overflow-auto rounded-md border border-gray-200 divide-y divide-gray-100 text-sm"
-      >
-        <li
-          v-for="option in filteredOptions"
-          :key="option"
-          class="px-3 py-2 cursor-pointer hover:bg-indigo-600 hover:text-white"
-          @click="select(option)"
-        >
-          {{ option }}
-        </li>
-      </ul>
-
-      <div
-        v-if="selected.length"
-        class="flex flex-wrap gap-1"
-      >
-        <DismissibleButton
-          v-for="name in selected"
-          :id="name"
-          :key="name"
-          :name="name"
-          @remove="remove"
-        />
-      </div>
+    <div
+      v-if="modelValue.length"
+      class="mt-2 flex flex-wrap gap-1"
+    >
+      <DismissibleButton
+        v-for="name in modelValue"
+        :id="name"
+        :key="name"
+        :name="typeName(name)"
+        @remove="remove"
+      />
     </div>
   </Card>
 </template>
 
 <script setup>
 import { computed, ref } from "vue";
-import Card from "../../Layout/Cards/Card.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import ComboboxField from "@/Shared/Layout/Forms/ComboboxField.vue";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
+import { useWalletJournalTypes } from "@/composables/useWalletJournalTypes";
 import DismissibleButton from "@/Shared/Layout/Buttons/DismissibleButton.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { typeName } = useWalletJournalTypes()
+const { numberLocale } = useLocaleFormat()
+const { trans } = useTranslations()
 
 const props = defineProps({
     // Selected ref_type strings (v-model).
@@ -58,8 +47,6 @@ const props = defineProps({
         required: true,
         type: Array
     },
-    // Available ref_type options, provided by the controller (no autosuggest
-    // endpoint — hence no axios / Ziggy on this page).
     refTypes: {
         required: false,
         type: Array,
@@ -76,27 +63,24 @@ const emit = defineEmits(['update:modelValue']);
 
 const query = ref('')
 
-const selected = computed(() => props.modelValue)
+const normalize = (text) => text.toLowerCase().replaceAll('_', ' ')
 
-const filteredOptions = computed(() => {
-    const q = query.value.toLowerCase()
+const options = computed(() => {
+    const needle = normalize(query.value.trim())
 
     return props.refTypes
-        .filter((type) => !selected.value.includes(type))
-        .filter((type) => type.toLowerCase().includes(q))
-        .slice(0, 20)
+        .filter((type) => ! props.modelValue.includes(type))
+        .map((type) => ({ id: type, name: typeName(type) }))
+        .filter(({ id, name }) => [id, name].some((text) => normalize(text).includes(needle)))
+        .sort((a, b) => a.name.localeCompare(b.name, numberLocale()))
 })
 
-function select(option) {
-    emit('update:modelValue', [...selected.value, option])
+function add(option) {
+    emit('update:modelValue', [...props.modelValue, option.id])
     query.value = ''
 }
 
 function remove(name) {
-    emit('update:modelValue', selected.value.filter((type) => type !== name))
+    emit('update:modelValue', props.modelValue.filter((type) => type !== name))
 }
 </script>
-
-<style scoped>
-
-</style>

@@ -1,12 +1,14 @@
 <template>
-  <section class="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5">
-    <h3 class="text-sm font-semibold text-gray-900">
-      {{ trans('web::access_control.sections.applications') }}
-    </h3>
+  <CardWithHeader as="section">
+    <template #header>
+      <SectionHeading size="medium">
+        {{ trans('web::access_control.sections.applications') }}
+      </SectionHeading>
+    </template>
 
     <ul
       v-if="applicants.length"
-      class="mt-2 divide-y divide-gray-100"
+      class="divide-y divide-line"
     >
       <MemberRow
         v-for="applicant in applicants"
@@ -14,32 +16,33 @@
         :member="applicant"
         :badge="trans('web::access_control.status.pending')"
       >
-        <button
-          type="button"
-          class="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"
+        <Button
+          variant="primary"
+          button-size="small"
           @click="actions.approve(roleId, applicant.user_id)"
         >
           {{ trans('web::access_control.actions.approve') }}
-        </button>
-        <button
-          type="button"
-          class="rounded-md px-3 py-1.5 text-sm font-medium text-gray-700 ring-1 ring-gray-300 hover:bg-gray-50"
+        </Button>
+        <Button
+          button-size="small"
           @click="actions.deny(roleId, applicant.user_id)"
         >
           {{ trans('web::access_control.actions.deny') }}
-        </button>
+        </Button>
       </MemberRow>
     </ul>
-    <p
+    <EmptyState
       v-else
-      class="mt-3 text-sm text-gray-400"
-    >
-      {{ trans('web::access_control.moderate.no_applications') }}
-    </p>
-  </section>
+      :title="trans('web::access_control.moderate.no_applications')"
+    />
+  </CardWithHeader>
 </template>
 
 <script setup>
+import Button from "@/Shared/Layout/Button.vue";
+import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import MemberRow from "./MemberRow.vue";
 import { useRoleActions } from "@/composables/useRoleActions";
 import { useTranslations } from "@/composables/useTranslations";

@@ -36,7 +36,7 @@ class EnableEsiSearchController
             'characters' => $user->characters->map(fn (CharacterInfo $character) => [
                 'character_id' => $character->character_id,
                 'name' => $character->name,
-                'corporation' => $character->corporation->name ?? 'Unknown Corporation',
+                'corporation' => $character->corporation->name ?? __('Unknown Corporation'),
                 'upgrade_url' => route('auth.eve.step_up', [
                     'character_id' => $character->character_id,
                     'add_scopes' => 'esi-search.search_structures.v1',

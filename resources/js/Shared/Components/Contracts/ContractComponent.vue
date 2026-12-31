@@ -1,33 +1,36 @@
 <template>
   <CardWithHeader>
     <template #header>
-      <div class="flex">
+      <div class="flex gap-4">
         <EntityByIdBlock
           :id="id"
-          class="grow"
+          class="min-w-0 grow"
         />
-        <div class="flex-none text-right text-sm text-gray-500">
-          Contract
+        <div class="shrink-0 text-right text-sm text-content-muted">
+          {{ trans('Contracts') }}
         </div>
       </div>
     </template>
 
-    <!-- scroll-region lets Inertia track/restore this custom scroll container so
-         <InfiniteScroll> merges the next page without jumping to top. Contracts are delivered as a
-         page scroll prop (the character page's contracts_<id>, or the recruitment/observation
-         watchlist_contracts_<id>) — see the scrollKey the parent passes. -->
+    <!-- scroll-region keeps the position of this container when the next page merges in. -->
     <div
-      class="relative max-h-96 overflow-y-auto"
+      class="@container relative max-h-96 overflow-y-auto"
       scroll-region=""
     >
       <DeferredContent :data="scrollKey">
+        <EmptyState
+          v-if="scrollEntries.length === 0"
+          :title="trans('No contracts')"
+        />
         <InfiniteScroll
+          v-else
           :data="scrollKey"
           :items-element="`#${scrollBodyId}`"
           preserve-url
         >
           <StickyHeaderTable
             :header-titles="headerTitles"
+            :grid-class="gridClass"
             :body-id="scrollBodyId"
           >
             <template #default="slotProps">
@@ -36,7 +39,7 @@
                 :key="contract.contract_id"
                 :contract="contract"
                 :columns="slotProps.columns"
-                :count-columns="slotProps.countColumns"
+                :grid-class="gridClass"
                 :character-id="id"
               />
             </template>
@@ -48,6 +51,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import DeferredContent from "@/Shared/Components/DeferredContent.vue";
 import { computed } from "vue";
 import { InfiniteScroll, usePage } from "@inertiajs/vue3";
@@ -55,6 +59,9 @@ import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
 import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
 import StickyHeaderTable from "@/Shared/Layout/Table/StickyHeaderTable.vue";
 import ContractRowComponent from "./ContractRowComponent.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     id: {
@@ -66,8 +73,6 @@ const props = defineProps({
         type: String,
         default: 'character'
     },
-    // The page scroll prop this card renders — contracts_<id> (all) on the character page and
-    // the "All" recruitment sub-tab, or watchlist_contracts_<id> on the "Watchlisted" sub-tab.
     scrollKey: {
         required: true,
         type: String,
@@ -77,12 +82,14 @@ const props = defineProps({
 const page = usePage();
 
 const headerTitles = computed(() => [
-    {title: 'Issuer', columnSpan: 2},
-    {title: 'Assignee', columnSpan: 2},
-    {title: 'Type', columnSpan: 2},
-    {title: 'Details', columnSpan: 4},
-    {title: 'Content', columnSpan: 1, srOnly: true},
+    {title: trans('Issuer')},
+    {title: trans('Assignee')},
+    {title: trans('Details'), singleRowElement: true},
+    {title: trans('Content'), singleRowElement: true, srOnly: true},
 ])
+
+// Percentages keep the names on one line without taking the width that the stations need.
+const gridClass = '@3xl:grid-cols-[min(25%,18rem)_min(25%,18rem)_minmax(0,1fr)_3.5rem]'
 
 const scrollBodyId = computed(() => `contracts-body-${props.id}`)
 

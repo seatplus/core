@@ -21,8 +21,20 @@ class ManageRoleRequest extends RoleRequest
     public function rules(): array
     {
         return array_merge(parent::rules(), [
+            // The actions skip an empty name, so the page would report a success and keep the old one.
+            'name' => ['sometimes', 'required', 'string'],
             'permissions' => 'nullable|array',
             'permissions.*' => ['string', Rule::in(AssignablePermissions::all()->all())],
         ]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'name.required' => __('The name field is required.'),
+        ];
     }
 }

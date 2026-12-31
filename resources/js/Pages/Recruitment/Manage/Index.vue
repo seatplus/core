@@ -1,92 +1,93 @@
 <template>
-  <div class="space-y-3">
-    <PageHeader page-title="Manage Recruitment">
+  <Disclosure
+    v-slot="{ open, close }"
+    as="div"
+    class="space-y-3"
+  >
+    <PageHeader :page-title="trans('Manage Recruitment')">
       <template #primary>
-        <HeaderButton @click="showOpenForm = !showOpenForm">
-          Open posting
-        </HeaderButton>
+        <DisclosureButton
+          :as="HeaderButton"
+          :secondary="open || postings.length > 0"
+        >
+          {{ trans('Open posting') }}
+        </DisclosureButton>
       </template>
     </PageHeader>
 
-    <div
-      v-if="showOpenForm"
-      class="bg-white border border-gray-200 rounded-lg shadow-sm p-4 space-y-4"
+    <DisclosurePanel
+      :as="Card"
+      class="space-y-6"
     >
-      <h3 class="text-base font-semibold text-gray-900">
-        Open a corporation for recruitment
-      </h3>
+      <SectionHeading>
+        {{ trans('Open a corporation for recruitment') }}
+      </SectionHeading>
 
       <div class="sm:grid sm:grid-cols-3 sm:gap-4 sm:items-start">
-        <label class="block text-sm font-medium text-gray-700 sm:mt-px sm:pt-2">
-          Corporation
-        </label>
+        <p
+          class="text-sm font-medium text-content-secondary sm:pt-3"
+          aria-hidden="true"
+        >
+          {{ trans('Corporation') }}
+        </p>
         <div class="mt-1 sm:mt-0 sm:col-span-2">
           <EsiAutosuggest
             :categories="['corporation']"
-            label="Corporation"
+            :label="trans('Corporation')"
             :show-label="false"
-            placeholder="Search any corporation"
+            :placeholder="trans('Search any corporation')"
+            :error="openForm.errors.corporation_id"
             @selected-object="selection => openForm.corporation = selection"
           />
-          <div
-            v-if="openForm.errors.corporation_id"
-            class="mt-2 text-sm text-red-600"
-          >
-            {{ openForm.errors.corporation_id }}
-          </div>
         </div>
       </div>
 
-      <div class="sm:grid sm:grid-cols-3 sm:gap-4 sm:items-start">
-        <label class="block text-sm font-medium text-gray-700 sm:mt-px sm:pt-2">
-          Type
-        </label>
-        <div class="mt-1 sm:mt-0 sm:col-span-2 space-y-1">
-          <label class="flex items-center space-x-2 text-sm text-gray-900">
-            <input
-              v-model="openForm.type"
-              type="radio"
-              value="user"
-              class="text-indigo-600 focus:ring-indigo-500"
-            >
-            <span>Whole account (every character must meet the scope requirements)</span>
-          </label>
-          <label class="flex items-center space-x-2 text-sm text-gray-900">
-            <input
-              v-model="openForm.type"
-              type="radio"
-              value="character"
-              class="text-indigo-600 focus:ring-indigo-500"
-            >
-            <span>Single character</span>
-          </label>
+      <div
+        role="radiogroup"
+        aria-labelledby="posting-type"
+        class="sm:grid sm:grid-cols-3 sm:gap-4 sm:items-start"
+      >
+        <p
+          id="posting-type"
+          class="text-sm font-medium text-content-secondary"
+        >
+          {{ trans('Type') }}
+        </p>
+        <div class="mt-2 sm:mt-0 sm:col-span-2 space-y-3">
+          <ChoiceField
+            v-model="openForm.type"
+            type="radio"
+            name="posting-type"
+            value="user"
+            :label="trans('Whole account (every character must meet the scope requirements)')"
+          />
+          <ChoiceField
+            v-model="openForm.type"
+            type="radio"
+            name="posting-type"
+            value="character"
+            :label="trans('Single character')"
+          />
         </div>
       </div>
 
       <div class="flex justify-end">
-        <button
-          type="button"
+        <Button
+          variant="primary"
           :disabled="openForm.processing || !openForm.corporation"
-          class="inline-flex items-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-50"
-          @click="submitOpen"
+          @click="submitOpen(close)"
         >
-          Open posting
-        </button>
+          {{ trans('Open posting') }}
+        </Button>
       </div>
-    </div>
+    </DisclosurePanel>
 
-    <div
+    <EmptyState
       v-if="postings.length === 0"
-      class="text-center py-12"
-    >
-      <ClipboardDocumentListIcon class="mx-auto h-12 w-12 text-gray-400" />
-      <h3 class="mt-2 text-sm font-semibold text-gray-900">
-        No postings yet
-      </h3>
-      <p class="mt-1 text-sm text-gray-500">
-        Open a corporation for recruitment to start receiving applications.
-      </p>
-    </div>
+      :icon="ClipboardDocumentListIcon"
+      :title="trans('No postings yet')"
+      :description="trans('Open a corporation for recruitment to start receiving applications.')"
+    />
 
     <ManagePostingCard
       v-for="posting in postings"
@@ -95,17 +96,23 @@
       :control-groups="controlGroups"
       :available-scopes="availableScopes"
     />
-  </div>
+  </Disclosure>
 </template>
 
 <script setup>
-import { ref } from "vue";
 import { useForm } from "@inertiajs/vue3";
+import { Disclosure, DisclosureButton, DisclosurePanel } from "@headlessui/vue";
 import { ClipboardDocumentListIcon } from "@heroicons/vue/24/outline";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
+import Button from "@/Shared/Layout/Button.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import ChoiceField from "@/Shared/Layout/Forms/ChoiceField.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import HeaderButton from "@/Shared/Layout/HeaderButton.vue";
 import EsiAutosuggest from "@/Shared/Components/EsiAutosuggest.vue";
 import ManagePostingCard from "./ManagePostingCard.vue";
+import { useTranslations } from "@/composables/useTranslations";
 
 const props = defineProps({
   postings: {
@@ -126,14 +133,14 @@ const props = defineProps({
   },
 });
 
-const showOpenForm = ref(false);
+const { trans } = useTranslations();
 
 const openForm = useForm({
   corporation: null,
   type: "user",
 });
 
-function submitOpen() {
+function submitOpen(closeForm) {
   openForm
     .transform((data) => ({
       // EsiAutosuggest returns the ESI entity as { id, name, category }.
@@ -144,7 +151,7 @@ function submitOpen() {
       preserveScroll: true,
       onSuccess: () => {
         openForm.reset();
-        showOpenForm.value = false;
+        closeForm();
       },
     });
 }

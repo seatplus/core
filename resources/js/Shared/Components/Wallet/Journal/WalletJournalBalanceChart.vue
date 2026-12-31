@@ -1,13 +1,13 @@
 <template>
   <CardWithHeader>
     <template #header>
-      <div class="flex">
+      <div class="flex gap-4">
         <EntityByIdBlock
           :id="id"
-          class="grow"
+          class="min-w-0 grow"
         />
-        <div class="flex-none text-right text-sm text-gray-500">
-          Balance
+        <div class="shrink-0 text-right text-sm text-content-muted">
+          {{ trans('Balance') }}
         </div>
       </div>
     </template>
@@ -26,10 +26,13 @@
 import DeferredContent from "@/Shared/Components/DeferredContent.vue";
 import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
 import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
 import {Line} from 'vue-chartjs'
-import {computed} from "vue";
+import {computed, ref} from "vue";
+import {useMutationObserver} from "@vueuse/core";
 import {usePage} from "@inertiajs/vue3";
 import {CategoryScale, Chart, Colors, LinearScale, LineElement, PointElement, Tooltip} from 'chart.js';
+import { useTranslations } from "@/composables/useTranslations";
 
 Chart.register(
     CategoryScale,
@@ -39,6 +42,9 @@ Chart.register(
     Tooltip,
     Colors
 );
+
+const { formatNumber, numberLocale } = useLocaleFormat()
+const { trans } = useTranslations()
 
 const props = defineProps({
   id: {
@@ -63,30 +69,54 @@ const balanceKey = computed(() => props.division
 
 const results = computed(() => page.props[balanceKey.value] ?? [])
 
-const chartOptions = {
+// A canvas cannot resolve CSS variables, so read them again whenever the theme class changes.
+const readColors = () => {
+  const styles = getComputedStyle(document.documentElement)
+
+  return {
+    line: styles.getPropertyValue('--accent'),
+    grid: styles.getPropertyValue('--line'),
+    ticks: styles.getPropertyValue('--content-muted'),
+  }
+}
+
+const colors = ref(readColors())
+
+useMutationObserver(document.documentElement, () => colors.value = readColors(), {attributeFilter: ['class']})
+
+const chartOptions = computed(() => ({
   responsive: true,
   maintainAspectRatio: false,
   animation: false,
+  locale: numberLocale(),
   legend: {
     display: false
   },
   scales: {
     x: {
+      grid: {
+        color: colors.value.grid
+      },
       ticks: {
+        color: colors.value.ticks,
         source: 'auto',
         autoSkip: true,
       }
     },
     y: {
+      grid: {
+        color: colors.value.grid
+      },
       ticks: {
+        color: colors.value.ticks,
         beginAtZero: true,
         callback: function(value) {
-          return 'ISK ' + value.toLocaleString();
+          return 'ISK ' + formatNumber(value);
         }
       }
     },
   }
-}
+}))
 
 const chartData = computed(() => {
   return {
@@ -96,7 +126,7 @@ const chartData = computed(() => {
       data: _.map(results.value, (result) => result.y),
       borderWidth: 3,
       fill: false,
-      borderColor: '#4f46e5'
+      borderColor: colors.value.line
     }]
   }
 })

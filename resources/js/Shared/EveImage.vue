@@ -10,7 +10,7 @@
     <svg
       v-else
       :class="tailwind_class"
-      class="text-indigo-600"
+      class="text-accent"
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 20 20"
       fill="currentColor"
@@ -113,7 +113,3 @@ const imageUrl = computed(() => {
 
 const isReady = computed(() => Boolean(resourceType.value && resourceId.value && resourceVariant.value))
 </script>
-
-<style scoped>
-
-</style>

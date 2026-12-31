@@ -1,57 +1,71 @@
 <template>
   <CardWithHeader>
     <template #header>
-      <div class="flex">
+      <div class="flex flex-col gap-4 sm:flex-row">
         <EntityBlock
           class="grow"
           :entity="character"
         />
         <div>
-          <div class="flex-none text-right text-sm text-gray-500">
-            Contacts
+          <div class="text-sm text-content-muted sm:text-right">
+            {{ trans('Contacts') }}
           </div>
           <SimpleInlineList
+            v-if="contacts.length > 0"
             :key="character.character_id"
             v-model="selected_filter"
-            legend="Filter contacts"
+            :legend="trans('Filter contacts')"
             :options="options"
           />
         </div>
       </div>
     </template>
     <div class="relative max-h-96 overflow-y-auto">
-      <p
+      <EmptyState
         v-if="filteredContacts.length === 0"
-        class="py-12 text-center text-sm text-gray-500"
-      >
-        No contacts
-      </p>
+        :title="trans('No contacts')"
+      />
 
-      <StickyHeaderTable
-        v-else
-        :header-titles="headerTitles"
-      >
-        <template #default="{ countColumns, columns }">
+      <template v-else>
+        <div class="sticky top-0 z-10 hidden grid-cols-12 items-end border-b border-line bg-surface-muted px-3 text-sm font-medium text-content-muted sm:grid">
+          <div class="col-span-4 px-3 py-1">
+            {{ trans('Contact') }}
+          </div>
+          <div class="col-span-2 px-3 py-1">
+            {{ trans('Labels') }}
+          </div>
+          <div class="col-span-2 px-3 py-1 text-right">
+            {{ trans('Standing') }}
+          </div>
+          <div class="col-span-2 px-3 py-1 text-right">
+            {{ trans('Corporation standing') }}
+          </div>
+          <div class="col-span-2 px-3 py-1 text-right">
+            {{ trans('Alliance standing') }}
+          </div>
+        </div>
+        <ul class="divide-y divide-line">
           <CharacterContactsRowComponent
             v-for="entry in filteredContacts"
             :key="entry.contact_id"
             :entry="entry"
-            :columns="columns"
-            :number-columns="countColumns"
           />
-        </template>
-      </StickyHeaderTable>
+        </ul>
+      </template>
     </div>
   </CardWithHeader>
 </template>
 
 <script setup>
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import EntityBlock from "@/Shared/Layout/Eve/EntityBlock.vue";
 import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
 import CharacterContactsRowComponent from "./CharacterContactsRowComponent.vue";
-import StickyHeaderTable from "@/Shared/Layout/Table/StickyHeaderTable.vue";
 import SimpleInlineList from "../../Layout/SimpleInlineList.vue";
 import { computed, ref } from "vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     character: {
@@ -64,29 +78,17 @@ const props = defineProps({
     },
 });
 
-const selected_filter = ref('')
-const options = [
-    {id: 'all', title: 'All contacts'},
-    {id: 'standing', title: 'Only With Standing Offset'},
-]
-
-const headerTitles = [
-    {title: 'Contact', columnSpan: 2},
-    {title: 'Labels', columnSpan: 1},
-    {title: 'Standing', columnSpan: 1},
-    {title: 'Corporation standing', columnSpan: 1},
-    {title: 'Alliance standing', columnSpan: 1},
-]
+const selected_filter = ref('all')
+const options = computed(() => [
+    {id: 'all', title: trans('All contacts')},
+    {id: 'standing', title: trans('Only With Standing Offset')},
+])
 
 const diff = (a,b) => a > b ? a - b : b - a
 
 const filteredContacts = computed(() => {
 
     let unsortedContacts = props.contacts
-
-    if(selected_filter.value === 'wofaction') {
-        unsortedContacts = _.filter(props.contacts, {contact_type: 'faction'})
-    }
 
     if(selected_filter.value === 'standing') {
         unsortedContacts =  _.filter(props.contacts, (contact) => {
@@ -114,7 +116,3 @@ const filteredContacts = computed(() => {
         .value()
 })
 </script>
-
-<style scoped>
-
-</style>

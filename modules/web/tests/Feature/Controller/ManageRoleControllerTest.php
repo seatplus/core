@@ -107,3 +107,14 @@ it('updates on-request role with affiliated alliances', function () {
         'affiliatable_id' => $alliance->alliance_id,
     ]);
 });
+
+it('rejects an empty name', function () {
+    assignPermission($this->test_user, 'administrate access control groups');
+    $name = $this->role->name;
+
+    $this->actingAs($this->test_user)
+        ->postJson(route('acl.update.manual', $this->role->id), ['name' => ''])
+        ->assertJsonValidationErrorFor('name');
+
+    expect($this->role->refresh()->name)->toBe($name);
+});

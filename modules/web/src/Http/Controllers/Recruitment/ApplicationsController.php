@@ -52,6 +52,7 @@ use Seatplus\Web\Http\Controllers\Controller;
 use Seatplus\Web\Http\Controllers\Request\ApplicationRequest;
 use Seatplus\Web\Http\Resources\AssetResource;
 use Seatplus\Web\Services\CharacterInspectionScrollProps;
+use Seatplus\Web\Services\ImpersonateService;
 use Seatplus\Web\Services\Recruitment\ApplicationGroupService;
 use Seatplus\Web\Support\Translations;
 
@@ -61,7 +62,7 @@ class ApplicationsController extends Controller
     {
         $action->execute($application_request->all());
 
-        return back()->with('success', 'Application submitted');
+        return back()->with('success', __('Application submitted'));
     }
 
     public function pullCharacterApplication(int $character_id, DeleteCharacterApplicationAction $action): RedirectResponse
@@ -77,11 +78,11 @@ class ApplicationsController extends Controller
     private function withdrawalResponse(bool $isWithdrawn): RedirectResponse
     {
         return $isWithdrawn
-            ? back()->with('success', 'Application deleted')
+            ? back()->with('success', __('Application deleted'))
             : back()->with('warning', trans('web::recruitment.withdraw_locked'));
     }
 
-    public function getApplication(string $application_id, WatchlistArrayAction $action, CharacterInspectionScrollProps $inspectionProps, ApplicationGroupService $groupService): Response
+    public function getApplication(string $application_id, WatchlistArrayAction $action, CharacterInspectionScrollProps $inspectionProps, ApplicationGroupService $groupService, ImpersonateService $impersonateService): Response
     {
         $application = Application::query()
             ->with([
@@ -116,9 +117,10 @@ class ApplicationsController extends Controller
         return inertia('Recruitment/Review/Application', array_merge([
             'recruit' => $recruit->toArray(),
             'application' => $application,
+            'can_impersonate' => $application->status === 'open' && $applicationable instanceof User && $impersonateService->mayBeImpersonatedByRecruiters($applicationable),
             'watchlist' => $watchlist,
             'activeSidebarElement' => 'recruitment.reviews',
-            'pageTranslations' => Translations::gather(['web::wallet_journal']),
+            'pageTranslations' => Translations::gather(['web::recruitment', 'web::wallet_journal']),
         ], $inspectionProps->build($this->characterIds($characters), request(), $watchlist)));
     }
 
@@ -164,6 +166,13 @@ class ApplicationsController extends Controller
         };
     }
 
+    private function abortUnlessInspected(string $application_id, int $character_id, ApplicationGroupService $groupService): void
+    {
+        $characters = $this->inspectedCharacters(Application::findOrFail($application_id), $groupService);
+
+        abort_unless(in_array($character_id, $this->characterIds($characters), true), 404);
+    }
+
     /**
      * @param  Collection<int, CharacterInfo>  $characters
      * @return array<int, int>
@@ -178,6 +187,8 @@ class ApplicationsController extends Controller
         $request->validate([
             'decision' => ['required', Rule::in(['rejected', 'accepted'])],
             'explanation' => ['required_if:decision,rejected'],
+        ], [
+            'explanation.required_if' => __('The explanation field is required when decision is rejected.'),
         ]);
 
         $application = Application::findOrFail($application_id);
@@ -190,27 +201,34 @@ class ApplicationsController extends Controller
         );
 
         return to_route('recruitment.reviews')
-            ->with('success', sprintf('%s %s', match ($application->applicationable_type) {
-                User::class => 'User',
-                CharacterInfo::class => 'Character',
-                default => 'Applicant',
-            }, $request->input('decision')));
+            ->with('success', $this->decisionMessage($application, $request->input('decision') === 'accepted'));
+    }
+
+    private function decisionMessage(Application $application, bool $isAccepted): string
+    {
+        return match ($application->applicationable_type) {
+            User::class => $isAccepted ? __('User accepted') : __('User rejected'),
+            CharacterInfo::class => $isAccepted ? __('Character accepted') : __('Character rejected'),
+            default => $isAccepted ? __('Applicant accepted') : __('Applicant rejected'),
+        };
     }
 
     public function addComment(string $application_id, Request $request, CreateApplicationLogEntryAction $action): RedirectResponse
     {
-        $request->validate(['comment' => ['required', 'string']]);
+        $request->validate(['comment' => ['required', 'string']], ['comment.required' => __('The comment field is required.')]);
 
         $action->setApplicationId($application_id)
             ->setType('comment')
             ->setComment($request->input('comment'))
             ->execute();
 
-        return back()->with('success', 'comment created');
+        return back()->with('success', __('comment created'));
     }
 
-    public function dispatchBatchUpdate(int $character_id): JsonResponse
+    public function dispatchBatchUpdate(string $application_id, int $character_id, ApplicationGroupService $groupService): JsonResponse
     {
+        $this->abortUnlessInspected($application_id, $character_id, $groupService);
+
         $refresh_token = RefreshToken::find($character_id);
 
         abort_if(is_null($refresh_token), 500, 'refresh_token could not be found');
@@ -220,11 +238,15 @@ class ApplicationsController extends Controller
         return response()->json();
     }
 
-    public function getBatchUpdate(int $character_id): string
+    public function getBatchUpdate(string $application_id, int $character_id, ApplicationGroupService $groupService): JsonResponse
     {
-        return BatchUpdate::query()
+        $this->abortUnlessInspected($application_id, $character_id, $groupService);
+
+        $batchUpdate = BatchUpdate::query()
             ->where('batchable_id', $character_id)
-            ->first()
-            ->toJson();
+            ->first();
+
+        // response()->json(null) would send {}.
+        return JsonResponse::fromJsonString($batchUpdate?->toJson() ?? 'null');
     }
 }

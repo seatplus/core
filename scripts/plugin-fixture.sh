@@ -33,7 +33,7 @@ echo '{"name": "acme/library", "type": "library"}' >"$work/library/composer.json
 echo '<template><p>Not a plugin</p></template>' >"$work/library/resources/js/Pages/Index.vue"
 
 # Composer derives the root version from the branch name, which no plugin constraint would match.
-export COMPOSER_ROOT_VERSION=5.2.x-dev
+export COMPOSER_ROOT_VERSION=5.3.x-dev
 composer config repositories.fixture \
   '{"type": "path", "url": "../*", "options": {"symlink": false, "versions": {"acme/example-plugin": "1.0.0", "acme/library": "1.0.0"}}}'
 composer require acme/example-plugin:1.0.0 acme/library:1.0.0 --no-interaction --no-progress --no-audit

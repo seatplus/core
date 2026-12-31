@@ -27,4 +27,9 @@
 return [
     'sso_config_warning' => 'SSO does not appear to have been configured yet. Please check your .env file.',
     'login_welcome' => 'Welcome, please login using EVE Online SSO',
+    'login_failed' => 'Login failed. Please contact your administrator.',
+    'character_updated' => 'Character added/updated successfully',
+    'scopes_changed' => 'Something might have gone wrong. You might have changed the requested scopes on esi, please refer from doing so.',
+    'wrong_character' => 'Please make sure to select the same character to step up on CCP as on seatplus.',
+    'foreign_character' => 'character must belong to your account',
 ];

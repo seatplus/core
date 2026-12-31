@@ -1,74 +1,82 @@
 <template>
-  <div
+  <p
+    v-if="http.processing"
+    role="status"
+    class="p-4 text-sm text-content-muted"
+  >
+    {{ trans('Loading…') }}
+  </p>
+  <Card
     v-for="message in messages"
     :key="message.timestamp"
-    class="bg-white shadow-sm overflow-hidden sm:rounded-lg"
+    as="article"
+    :padded="false"
+    class="divide-y divide-line"
   >
-    <div class="px-4 py-5 sm:px-6">
-      <h3 class="text-lg leading-6 font-medium text-gray-900">
+    <div class="space-y-4 px-4 py-5 sm:px-6">
+      <SectionHeading :level="3">
         {{ message.subject }}
-      </h3>
-    </div>
-    <div class="border-t border-gray-200 px-4 py-5 sm:px-6">
-      <dl class="grid grid-cols-1 gap-x-4 gap-y-8 sm:grid-cols-2">
-        <div class="sm:col-span-1">
-          <dt class="text-sm font-medium text-gray-500">
-            From
+      </SectionHeading>
+      <dl class="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+        <div>
+          <dt class="text-content-muted">
+            {{ trans('From') }}
           </dt>
-          <dd class="mt-1 text-sm text-gray-900">
+          <dd class="mt-1">
             <EntityByIdBlock
               :id="message.from.id"
-              name-font-size="md"
+              name-font-size="sm"
               :image-size="8"
             />
           </dd>
         </div>
-        <div class="sm:col-span-1">
-          <dt class="text-sm font-medium text-gray-500">
-            Received
+        <div>
+          <dt class="text-content-muted">
+            {{ trans('Received') }}
           </dt>
-          <dd class="mt-1 text-sm text-gray-900">
-            {{ new Date(message.timestamp).toLocaleString('en-GB', { timeZone: 'UTC' }) }} - <Time :timestamp="message.timestamp" />
+          <dd class="mt-1 text-content">
+            {{ formatEveTime(message.timestamp) }} - <Time :timestamp="message.timestamp" />
           </dd>
         </div>
         <div class="sm:col-span-2">
-          <dt class="text-sm font-medium text-gray-500">
-            Recipients
+          <dt class="text-content-muted">
+            {{ trans('Recipients') }}
           </dt>
-          <dd class="mt-1 text-sm text-gray-900">
-            <div class="grid grid-cols-4 gap-1">
-              <EntityByIdBlock
-                v-for="recipient in message.recipients"
-                :id="recipient.id"
-                :key="recipient.id"
-                name-font-size="md"
-                :image-size="8"
-              />
-            </div>
+          <dd class="mt-1 flex flex-wrap gap-x-6 gap-y-2">
+            <EntityByIdBlock
+              v-for="recipient in message.recipients"
+              :id="recipient.id"
+              :key="recipient.id"
+              name-font-size="sm"
+              :image-size="8"
+            />
           </dd>
-        </div>
-        <div class="sm:col-span-2">
-          <dt class="text-sm font-medium text-gray-500">
-            Message
-          </dt>
-          <!-- eslint-disable vue/no-v-html -- mail body is server-rendered EVE mail HTML -->
-          <dd
-            class="mt-1 text-sm text-gray-900"
-            v-html="message.body"
-          />
-          <!-- eslint-enable vue/no-v-html -->
         </div>
       </dl>
     </div>
-  </div>
+    <!-- EveMailService strips every tag except <br>, so the text takes the colour set here. -->
+    <!-- eslint-disable vue/no-v-html -->
+    <div
+      class="px-4 py-5 text-sm leading-6 text-content wrap-break-word sm:px-6"
+      v-html="message.body"
+    />
+    <!-- eslint-enable vue/no-v-html -->
+  </Card>
 </template>
 
 <script setup>
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import {onBeforeMount, ref} from "vue";
 import { useHttp } from "@inertiajs/vue3";
 import { getMail } from "@/actions/Seatplus/Web/Http/Controllers/Character/MailsController";
 import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
 import Time from "@/Shared/Time.vue";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { formatEveTime } = useLocaleFormat()
+const { trans } = useTranslations()
 
 const props = defineProps({
     mailId: {
@@ -91,7 +99,3 @@ const fetchMails = async () => {
 
 onBeforeMount(() => fetchMails())
 </script>
-
-<style scoped>
-
-</style>

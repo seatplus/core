@@ -30,6 +30,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Session;
 use Inertia\Inertia;
 use Inertia\Middleware;
+use Inertia\OnceProp;
 use Seatplus\Auth\Models\User;
 use Seatplus\Web\Http\Actions\Shared\GetAffiliatedEntitiesAction;
 use Seatplus\Web\Http\Resources\UserRessource;
@@ -100,7 +101,7 @@ class HandleInertiaRequests extends Middleware
                 'logo' => asset(config('web.images.logo')),
                 'icon' => asset(config('web.images.icon')),
             ],
-            // Server-settings navigation tabs. Static config (name/logo/route per tab), so it is
+            // Server-settings navigation tabs. Static config (name/icon/route per tab), so it is
             // shared eagerly as page chrome rather than fetched post-mount by Settings.vue — which
             // removes an axios + Ziggy round-trip and the flash of empty tabs.
             // Each entry's target URL is resolved server-side so the settings tabs need no Ziggy route().
@@ -121,6 +122,20 @@ class HandleInertiaRequests extends Middleware
             // ordinary page loads — replacing the former axios poll of the /queue/status endpoint.
             'queueStats' => Inertia::optional(fn () => resolve(QueueStatsService::class)->get()),
         ]);
+    }
+
+    /**
+     * @return array<string, OnceProp>
+     */
+    public function shareOnce(Request $request): array
+    {
+        $locale = app()->getLocale();
+
+        return [
+            // The key contains the locale, so that a language change sends the new texts.
+            'jsonTranslations' => Inertia::once(fn (): object => (object) Translations::json($locale))
+                ->as("jsonTranslations:{$locale}"),
+        ];
     }
 
     /**

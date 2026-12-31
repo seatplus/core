@@ -1,63 +1,66 @@
 <template>
-  <li
-    :class="['px-6 py-5 relative', {'cursor-pointer': status === 'ready'}]"
+  <ListRow
+    button
+    class="px-6 py-5"
+    :aria-disabled="! canDispatch"
     @click="dispatchJob"
   >
-    <div class="group flex justify-between items-center space-x-2">
-      <div class="-m-1 p-1 block">
-        <span class="absolute inset-0 group-hover:bg-gray-50" />
-        <div class="flex-1 flex items-center min-w-0 relative">
-          <EveImage
-            :object="entry"
-            :size="256"
-            tailwind_class="h-10 w-10 rounded-full"
-          />
-          <div class="ml-4 truncate">
-            <div class="text-sm leading-5 font-medium text-gray-900 truncate">
-              {{ entry.name }}
-            </div>
-            <div class="text-sm leading-5 text-gray-500 truncate">
-              <span v-if="status === 'ready'">job can be dispatched</span>
-              <span v-if="['pending', 'finished', 'failures'].includes(status)">
-                <Time
-                  v-if="time"
-                  :timestamp="time"
-                />
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="relative inline-block text-left">
-        <PlayIcon
-          v-if="status === 'ready'"
-          class="h-8 w-8 text-gray-400"
-        />
-        <ArrowPathIcon
-          v-if="status === 'pending'"
-          class="h-8 w-8 text-amber-400 animate-spin"
-        />
-        <CheckCircleIcon
-          v-if="status === 'finished'"
-          class="h-8 w-8 text-emerald-400"
-        />
-        <XCircleIcon
-          v-if="status === 'failures'"
-          class="h-8 w-8 text-red-400"
-        />
-      </div>
-    </div>
-  </li>
+    <template #leading>
+      <EveImage
+        :object="entry"
+        :size="256"
+        class="shrink-0"
+        tailwind_class="h-10 w-10 rounded-full"
+      />
+    </template>
+    <span class="block truncate font-medium text-content">{{ entry.name }}</span>
+    <span
+      class="block truncate"
+      aria-live="polite"
+    >{{ statusText }}</span>
+    <Time
+      v-if="time && status !== 'ready'"
+      class="block truncate"
+      :timestamp="time"
+    />
+    <template #trailing>
+      <PlayIcon
+        v-if="status === 'ready'"
+        class="h-8 w-8 shrink-0 text-content-subtle"
+        aria-hidden="true"
+      />
+      <ArrowPathIcon
+        v-else-if="status === 'pending'"
+        class="h-8 w-8 shrink-0 text-warning-icon animate-spin"
+        aria-hidden="true"
+      />
+      <span
+        v-else-if="status === 'finished'"
+        class="shrink-0"
+        data-test="job-finished"
+      >
+        <CheckCircleIcon class="h-8 w-8 text-success-icon" />
+      </span>
+      <XCircleIcon
+        v-else-if="status === 'failures'"
+        class="h-8 w-8 shrink-0 text-danger-icon"
+        aria-hidden="true"
+      />
+    </template>
+  </ListRow>
 </template>
 
 <script setup>
+import ListRow from "@/Shared/Layout/ListRow.vue";
 import EveImage from "@/Shared/EveImage.vue"
 import Time from "@/Shared/Time.vue";
 import { PlayIcon, ArrowPathIcon, CheckCircleIcon, XCircleIcon} from "@heroicons/vue/24/outline"
 import { computed, onBeforeMount, onUnmounted, ref, watch } from "vue";
 import { useHttp, usePage } from "@inertiajs/vue3";
 import { getBatchStatus, dispatch } from "@/actions/Seatplus/Web/Http/Controllers/Queue/DispatchJobController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     entry: {
@@ -74,6 +77,13 @@ const batch_id = ref(_.get(props.entry, 'batch.batch_id'))
 const updateStatus = ref()
 const dispatch_transfer_object = computed(() => usePage().props.dispatchTransferObject)
 const time = computed(() => _.get(props.entry, 'batch.time'))
+const canDispatch = computed(() => status.value === 'ready' && ! dispatchRequest.processing)
+const statusText = computed(() => ({
+    ready: trans('job can be dispatched'),
+    pending: trans('update is running'),
+    finished: trans('update finished'),
+    failures: trans('update failed'),
+})[status.value] ?? trans('status unknown'))
 
 async function getStatus() {
     const result = await statusRequest.get(getBatchStatus.url(batch_id.value))
@@ -90,7 +100,7 @@ watch(status, (newValue, oldValue) => {
         updateStatus.value = setInterval(getStatus,1000);
     if(oldValue === 'pending')
         clearInterval(updateStatus.value)
-})
+}, { immediate: true })
 
 onUnmounted(() => {
     if (updateStatus.value)
@@ -98,6 +108,10 @@ onUnmounted(() => {
 })
 
 const dispatchJob = async () => {
+    if (! canDispatch.value) {
+        return
+    }
+
     try {
         const batchId = await dispatchRequest.transform(() => ({
             character_id: props.entry.character_id,
@@ -118,7 +132,3 @@ const dispatchJob = async () => {
     }
 }
 </script>
-
-<style scoped>
-
-</style>

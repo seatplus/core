@@ -1,99 +1,78 @@
 <template>
   <div>
-    <!-- Mobile: compact indicator (the full stepper is too tall on small screens). -->
-    <div class="md:hidden">
+    <div class="xl:hidden">
       <div class="flex items-baseline justify-between">
-        <p class="text-sm font-medium text-indigo-600">
+        <p class="text-sm font-medium text-accent">
           {{ steps[current]?.label }}
         </p>
-        <p class="text-xs text-gray-500">
+        <p class="text-xs text-content-muted tabular-nums">
           {{ current + 1 }} / {{ steps.length }}
         </p>
       </div>
-      <div class="mt-2 overflow-hidden rounded-full bg-gray-200">
+      <div class="mt-2 overflow-hidden rounded-full bg-surface-strong">
         <div
-          class="h-1.5 rounded-full bg-indigo-600 transition-all duration-300 ease-out"
+          class="h-1.5 rounded-full bg-accent-solid transition-all duration-300 ease-out"
           :style="{ width: `${pct}%` }"
         />
       </div>
     </div>
 
-    <!-- md+ : full bordered stepper -->
     <nav
-      aria-label="Progress"
-      class="hidden md:block"
+      :aria-label="trans('Progress')"
+      class="hidden xl:block"
     >
       <ol
         role="list"
-        class="rounded-md border border-gray-300 md:flex md:divide-y-0"
+        class="rounded-md border border-line-strong xl:flex"
       >
         <li
           v-for="(step, stepIdx) in steps"
           :key="step.key"
-          class="relative md:flex md:flex-1"
+          class="relative flex flex-1"
         >
-          <!-- Complete -->
           <span
             v-if="statusOf(stepIdx) === 'complete'"
             class="flex w-full items-center"
           >
-            <span class="flex items-center px-6 py-4 text-sm font-medium">
-              <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-indigo-600">
+            <span class="flex items-center px-4 py-4 text-sm font-medium">
+              <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-solid">
                 <CheckIcon
-                  class="size-6 text-white"
+                  class="size-5 text-solid-content"
                   aria-hidden="true"
                 />
               </span>
-              <span class="ml-4 text-sm font-medium text-gray-900">{{ step.label }}</span>
+              <span class="ml-3 text-sm font-medium text-content">{{ step.label }}</span>
             </span>
           </span>
 
-          <!-- Current -->
           <span
             v-else-if="statusOf(stepIdx) === 'current'"
-            class="flex items-center px-6 py-4 text-sm font-medium"
+            class="flex items-center px-4 py-4 text-sm font-medium"
             aria-current="step"
           >
-            <span class="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-indigo-600">
-              <span class="text-indigo-600">{{ stepNumber(stepIdx) }}</span>
+            <span class="flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-accent-solid">
+              <span class="text-accent">{{ stepNumber(stepIdx) }}</span>
             </span>
-            <span class="ml-4 text-sm font-medium text-indigo-600">{{ step.label }}</span>
+            <span class="ml-3 text-sm font-medium text-accent">{{ step.label }}</span>
           </span>
 
-          <!-- Upcoming -->
           <span
             v-else
             class="flex items-center"
           >
-            <span class="flex items-center px-6 py-4 text-sm font-medium">
-              <span class="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-gray-300">
-                <span class="text-gray-500">{{ stepNumber(stepIdx) }}</span>
+            <span class="flex items-center px-4 py-4 text-sm font-medium">
+              <span class="flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-line-strong">
+                <span class="text-content-muted">{{ stepNumber(stepIdx) }}</span>
               </span>
-              <span class="ml-4 text-sm font-medium text-gray-500">{{ step.label }}</span>
+              <span class="ml-3 text-sm font-medium text-content-muted">{{ step.label }}</span>
             </span>
           </span>
 
-          <!-- Arrow separator for md screens and up -->
-          <template v-if="stepIdx !== steps.length - 1">
-            <div
-              class="absolute top-0 right-0 hidden h-full w-5 md:block"
-              aria-hidden="true"
-            >
-              <svg
-                class="size-full text-gray-300"
-                viewBox="0 0 22 80"
-                fill="none"
-                preserveAspectRatio="none"
-              >
-                <path
-                  d="M0 -2L20 40L0 82"
-                  vector-effect="non-scaling-stroke"
-                  stroke="currentcolor"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </div>
-          </template>
+          <ChevronRightIcon
+            v-if="stepIdx !== steps.length - 1"
+            class="absolute top-1/2 right-0 size-5 -translate-y-1/2 text-content-subtle"
+            aria-hidden="true"
+          />
         </li>
       </ol>
     </nav>
@@ -102,13 +81,16 @@
 
 <script setup>
 import { computed } from "vue";
-import { CheckIcon } from "@heroicons/vue/24/solid";
+import { CheckIcon, ChevronRightIcon } from "@heroicons/vue/20/solid";
+import { useTranslations } from "@/composables/useTranslations";
 
 const props = defineProps({
     // [{ key, label }]
     steps: { type: Array, required: true },
     current: { type: Number, default: 0 },
 });
+
+const { trans } = useTranslations();
 
 const pct = computed(() => (props.steps.length ? ((props.current + 1) / props.steps.length) * 100 : 0));
 

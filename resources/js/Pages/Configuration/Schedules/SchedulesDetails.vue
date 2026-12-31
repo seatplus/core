@@ -1,70 +1,77 @@
 <template>
-  <div>
-    <AppHead app-title="Edit Schedule" />
+  <div class="space-y-6">
+    <PageHeader
+      :page-title="trans('Edit Schedule')"
+      :breadcrumbs="breadcrumbs"
+    />
 
-    <div class="bg-white overflow-hidden shadow-sm rounded-lg">
-      <div class="px-4 py-5 sm:p-6">
-        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <InputGroup
-            for="schedule"
-            label="schedule"
+    <Card :padded="false">
+      <div class="grid grid-cols-1 gap-5 p-4 sm:grid-cols-2 sm:p-6">
+        <SelectField
+          id="expression"
+          v-model="form.expression"
+          :label="trans('Schedule')"
+          :error="form.errors.expression"
+        >
+          <option
+            v-if="!isListed"
+            :value="schedule.expression"
           >
-            <SeatPlusSelect
-              id="schedule"
-              v-model="expression"
-            >
-              <option
-                v-for="(cronExpression, description, index) in cron"
-                :key="index"
-                :value="cronExpression"
-              >
-                {{ description }}
-              </option>
-            </SeatPlusSelect>
-          </InputGroup>
-          <InputGroup
-            for="job"
-            label="Job"
+            {{ schedule.expression }}
+          </option>
+          <option
+            v-for="(cronExpression, description) in cron"
+            :key="cronExpression"
+            :value="cronExpression"
           >
-            {{ schedule.job }}
-          </InputGroup>
+            {{ intervalLabel(description) }}
+          </option>
+        </SelectField>
+        <div>
+          <p class="text-sm leading-5 font-medium text-content-secondary">
+            {{ trans('Job') }}
+          </p>
+          <p
+            class="mt-1 py-2 text-sm text-content"
+            :title="schedule.job"
+          >
+            {{ readableJobName(schedule.job) }}
+          </p>
         </div>
       </div>
-      <div class="px-4 py-3 bg-gray-50 text-right sm:px-6">
-        <span class="flex-1 flex justify-between rounded-md  shadow-xs">
-          <Link
-            method="delete"
-            as="button"
-            :href="deleteUrl"
-            class="text-right inline-flex justify-center py-2 px-4 border border-transparent text-sm leading-5 font-medium rounded-md text-white bg-red-600 hover:bg-red-500 focus:outline-hidden focus:border-red-700 focus:ring-indigo active:bg-red-700 transition duration-150 ease-in-out"
-          >
-            Delete
-          </Link>
-
-          <Link
-            method="post"
-            as="button"
-            :data="{ expression, job }"
-            preserve-state
-            :href="storeUrl"
-            class="inline-flex justify-center py-2 px-4 border border-transparent text-sm leading-5 font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-500 focus:outline-hidden focus:border-indigo-700 focus:ring-indigo active:bg-indigo-700 transition duration-150 ease-in-out"
-          >
-            Save
-          </Link>
-        </span>
+      <div class="flex justify-between gap-3 bg-surface-muted px-4 py-3 sm:px-6">
+        <Button
+          variant="danger-secondary"
+          method="delete"
+          :href="SchedulesDelete.url(schedule.id)"
+        >
+          {{ trans('Delete') }}
+        </Button>
+        <Button
+          variant="primary"
+          :disabled="!form.expression || form.processing"
+          @click="form.post(SchedulesPost.url())"
+        >
+          {{ trans('Save') }}
+        </Button>
       </div>
-    </div>
+    </Card>
   </div>
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, ref } from "vue";
-import { Link } from '@inertiajs/vue3';
-import InputGroup from "@/Shared/InputGroup.vue"
-import SeatPlusSelect from "@/Shared/SeatPlusSelect.vue"
-import AppHead from "@/Shared/AppHead.vue";
+import { computed } from "vue";
+import { useForm } from '@inertiajs/vue3';
+import Button from "@/Shared/Layout/Button.vue";
+import PageHeader from "@/Shared/Layout/PageHeader.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import SelectField from "@/Shared/Layout/Forms/SelectField.vue";
+import { useIntervalLabel } from "@/composables/useIntervalLabel";
+import { readableJobName } from "@/Functions/readableJobName";
 import SchedulesDelete from "@/actions/Seatplus/Web/Http/Controllers/Configuration/Schedules/SchedulesDelete";
+import SchedulesIndex from "@/actions/Seatplus/Web/Http/Controllers/Configuration/Schedules/SchedulesIndex";
 import SchedulesPost from "@/actions/Seatplus/Web/Http/Controllers/Configuration/Schedules/SchedulesPost";
+import { useTranslations } from "@/composables/useTranslations";
 
 const props = defineProps({
     schedule: {
@@ -81,20 +88,15 @@ const props = defineProps({
     }
 });
 
-const expression = ref('')
-const job = ref(props.schedule.job)
+const { trans } = useTranslations()
+const intervalLabel = useIntervalLabel()
 
-const deleteUrl = computed(() => SchedulesDelete.url(props.schedule.id))
-
-const storeUrl = computed(() => SchedulesPost.url())
-
-onMounted(() => {
-    nextTick(function () {
-        expression.value = props.schedule.expression
-    })
+const form = useForm({
+    expression: props.schedule.expression,
+    job: props.schedule.job,
 })
+
+const isListed = computed(() => Object.values(props.cron).includes(props.schedule.expression))
+
+const breadcrumbs = computed(() => [{ name: trans('Schedules'), route: SchedulesIndex.url() }])
 </script>
-
-<style scoped>
-
-</style>

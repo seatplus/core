@@ -173,6 +173,9 @@ migrate || { cat "$work/migrate" >&2; fail 'second migrate'; }
 migrate_says "Seatplus is already on $installed."
 pass 'a second migrate does nothing'
 
+# The queued import of the static data would make this test depend on CCP.
+docker exec "$name-redis" redis-cli -a smoke flushall >/dev/null 2>&1
+
 run_role web --detach --publish 127.0.0.1::8080 >/dev/null
 run_role horizon --detach >/dev/null
 run_role scheduler --detach >/dev/null

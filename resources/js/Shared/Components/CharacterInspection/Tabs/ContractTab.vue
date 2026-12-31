@@ -16,6 +16,9 @@
 import BarWithUnderline from "@/Shared/Layout/Tabs/BarWithUnderline.vue";
 import {computed, ref} from "vue";
 import ContractComponent from "@/Shared/Components/Contracts/ContractComponent.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     characterIds: {
@@ -28,10 +31,10 @@ const props = defineProps({
     }
 });
 
-const tabs = [
-    {id: 1, name: 'Watchlisted Contracts'},
-    {id: 2, name: 'All Contracts'},
-]
+const tabs = computed(() => [
+    {id: 1, name: trans('Watchlisted Contracts')},
+    {id: 2, name: trans('All Contracts')},
+])
 
 const changeActiveTab = (tab) => activeTabId.value = tab.id;
 

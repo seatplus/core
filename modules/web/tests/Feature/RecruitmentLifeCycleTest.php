@@ -368,12 +368,17 @@ test('junior hr can dispatch update batch and get status', function () {
         'status' => 'open',
     ]);
 
+    $parameters = [
+        'application_id' => Application::query()->where('applicationable_id', $this->secondary_character->character_id)->value('id'),
+        'character_id' => $this->secondary_character->character_id,
+    ];
+
     Queue::fake();
     Queue::assertNothingPushed();
 
     // first dispatch a update batch
     $this->actingAs($this->test_user)
-        ->post(route('dispatch.batch_update', $this->secondary_character->character_id))
+        ->post(route('dispatch.batch_update', $parameters))
         ->assertOk();
 
     Queue::assertPushedOn('high', UpdateCharacter::class);
@@ -385,8 +390,23 @@ test('junior hr can dispatch update batch and get status', function () {
 
     // then get update job information
     $this->actingAs($this->test_user)
-        ->get(route('get.batch_update', $this->secondary_character->character_id))
+        ->get(route('get.batch_update', $parameters))
         ->assertJsonFragment(['batchable_id' => $this->secondary_character->character_id]);
+});
+
+test('junior hr gets null as long as the update job has not started', function () {
+    createEnlistment($this, $this->superuser);
+    $this->test_user = $this->test_user->refresh();
+    applySecondary($this, false);
+
+    $response = $this->actingAs($this->test_user)
+        ->get(route('get.batch_update', [
+            'application_id' => Application::query()->where('applicationable_id', $this->secondary_character->character_id)->value('id'),
+            'character_id' => $this->secondary_character->character_id,
+        ]))
+        ->assertOk();
+
+    expect($response->getContent())->toBe('null');
 });
 
 // Helpers

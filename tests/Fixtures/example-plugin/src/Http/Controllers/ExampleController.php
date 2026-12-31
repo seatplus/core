@@ -9,6 +9,6 @@ class ExampleController
 {
     public function __invoke(): Response
     {
-        return Inertia::render('acme/example-plugin::Example/Index', ['greeting' => 'Hello from the plugin']);
+        return Inertia::render('acme/example-plugin::Example/Index', ['greeting' => __('Hello from the plugin')]);
     }
 }

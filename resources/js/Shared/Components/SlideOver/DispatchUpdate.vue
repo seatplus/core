@@ -1,48 +1,54 @@
 <template>
-  <div class="divide-y divide-gray-200 overflow-y-auto">
+  <div
+    class="divide-y divide-line overflow-y-auto"
+    data-below-heading
+  >
     <!-- Owned: the user's own characters/corps, loaded immediately -->
     <section>
-      <h3 class="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
-        {{ isCorporationScope ? 'Your corporations' : 'Your characters' }}
-      </h3>
+      <SectionHeading
+        :level="3"
+        size="small"
+        class="px-6 py-3"
+      >
+        {{ isCorporationScope ? trans('Your corporations') : trans('Your characters') }}
+      </SectionHeading>
       <DispatchEntityList
         :params="ownedParams"
-        label="owned"
-        :empty-text="isCorporationScope ? 'no corporations you own are eligible' : 'no characters you own are eligible'"
+        :empty-text="isCorporationScope ? trans('no corporations you own are eligible') : trans('no characters you own are eligible')"
       />
     </section>
 
     <!-- Affiliated: everything else the user may manage, fetched only when expanded -->
-    <section>
-      <button
-        type="button"
-        class="flex w-full items-center justify-between px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 hover:bg-gray-50"
-        @click="showAffiliated = !showAffiliated"
-      >
-        <span>{{ isCorporationScope ? 'Affiliated corporations' : 'Affiliated characters' }}</span>
+    <Disclosure as="section">
+      <DisclosureButton class="group flex w-full cursor-pointer items-center justify-between px-6 py-3 text-xs font-medium uppercase tracking-wide text-content-muted hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus">
+        {{ isCorporationScope ? trans('Affiliated corporations') : trans('Affiliated characters') }}
         <ChevronDownIcon
-          class="h-4 w-4 transition-transform"
-          :class="{'rotate-180': showAffiliated}"
+          class="h-4 w-4 transition-transform group-aria-expanded:rotate-180"
+          aria-hidden="true"
         />
-      </button>
-      <DispatchEntityList
-        v-if="showAffiliated"
-        :params="affiliatedParams"
-        label="affiliated"
-        empty-text="no affiliated entities"
-      />
-    </section>
+      </DisclosureButton>
+      <DisclosurePanel>
+        <DispatchEntityList
+          :params="affiliatedParams"
+          :empty-text="trans('no affiliated entities')"
+        />
+      </DisclosurePanel>
+    </Disclosure>
   </div>
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { computed } from "vue";
+import { Disclosure, DisclosureButton, DisclosurePanel } from "@headlessui/vue";
 import { usePage } from "@inertiajs/vue3";
 import { ChevronDownIcon } from "@heroicons/vue/24/outline";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import DispatchEntityList from "./DispatchEntityList.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const page = usePage();
-const showAffiliated = ref(false);
 
 const dispatchTransferObject = computed(
     () => page.props.dispatch_transfer_object ?? page.props.dispatchTransferObject

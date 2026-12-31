@@ -159,7 +159,7 @@ class JobPortalController extends Controller
                 'withdraw_url' => route('recruitment.withdraw', $application->id),
                 'current_position' => $position,
                 'current_stage' => $application->status === 'open'
-                    ? ($currentRound instanceof EnlistmentReviewRound ? $currentRound->label : 'Open')
+                    ? ($currentRound instanceof EnlistmentReviewRound ? $currentRound->label : __('web::recruitment.open_stage'))
                     : null,
                 'total_stages' => $rounds->count(),
                 'timeline' => $reviewsByApplication->get($application->id, collect())
@@ -170,9 +170,9 @@ class JobPortalController extends Controller
 
                         return [
                             'position' => $review->position,
-                            'stage_label' => $round instanceof EnlistmentReviewRound ? $round->label : 'Stage '.($review->position + 1),
+                            'stage_label' => $round instanceof EnlistmentReviewRound ? $round->label : __('Stage :number', ['number' => $review->position + 1]),
                             // Whose main character acted; comments are deliberately omitted from the applicant view.
-                            'reviewer' => $mainCharacter instanceof CharacterInfo ? $mainCharacter->name : 'A recruiter',
+                            'reviewer' => $mainCharacter instanceof CharacterInfo ? $mainCharacter->name : __('A recruiter'),
                             'decision' => $review->decision,
                             'at' => $review->created_at?->toDateTimeString(),
                         ];

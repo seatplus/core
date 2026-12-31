@@ -1,8 +1,10 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
-import { defineProps, computed } from 'vue';
+import { computed } from 'vue';
+import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/vue/20/solid';
 import { last } from "lodash";
 import AppHead from "@/Shared/AppHead.vue";
+import { useTranslations } from "@/composables/useTranslations";
 
 const props = defineProps({
     breadcrumbs: {
@@ -14,6 +16,8 @@ const props = defineProps({
         default: ''
     }
 })
+
+const { trans } = useTranslations()
 
 const getBack = computed(() => {
     return last(props.breadcrumbs)
@@ -29,63 +33,55 @@ const getBack = computed(() => {
 
   <div>
     <div v-if="breadcrumbs.length > 0">
-      <nav class="sm:hidden">
+      <nav
+        class="sm:hidden"
+        :aria-label="trans('Breadcrumb')"
+      >
         <Link
           :href="getBack.route"
-          class="flex items-center text-sm leading-5 font-medium text-gray-500 hover:text-gray-700 transition duration-150 ease-in-out"
+          class="flex items-center text-sm leading-5 font-medium text-content-muted hover:text-content-secondary rounded-sm transition duration-150 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
-          <svg
-            class="shrink-0 -ml-1 mr-1 h-5 w-5 text-gray-400"
-            viewBox="0 0 20 20"
-            fill="currentColor"
-          >
-            <path
-              fill-rule="evenodd"
-              d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z"
-              clip-rule="evenodd"
-            />
-          </svg>
+          <ChevronLeftIcon
+            class="shrink-0 -ml-1 mr-1 h-5 w-5 text-content-subtle"
+            aria-hidden="true"
+          />
           {{ getBack.name }}
         </Link>
       </nav>
-      <nav class="hidden sm:flex items-center text-sm leading-5 font-medium">
+      <nav
+        class="hidden sm:flex items-center text-sm leading-5 font-medium"
+        :aria-label="trans('Breadcrumb')"
+      >
         <template
           v-for="breadcrumb of breadcrumbs"
           :key="breadcrumb.route"
         >
           <Link
             :href="breadcrumb.route"
-            class="text-gray-500 hover:text-gray-700 transition duration-150 ease-in-out"
+            class="text-content-muted hover:text-content-secondary rounded-sm transition duration-150 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {{ breadcrumb.name }}
           </Link>
-          <svg
+          <ChevronRightIcon
             v-if="breadcrumb !== getBack"
-            class="shrink-0 mx-2 h-5 w-5 text-gray-400"
-            viewBox="0 0 20 20"
-            fill="currentColor"
-          >
-            <path
-              fill-rule="evenodd"
-              d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-              clip-rule="evenodd"
-            />
-          </svg>
+            class="shrink-0 mx-2 h-5 w-5 text-content-subtle"
+            aria-hidden="true"
+          />
         </template>
       </nav>
     </div>
     <div class="mt-2 md:flex md:items-center md:justify-between">
       <div class="flex-1 min-w-0">
-        <h2 class="text-2xl font-bold leading-7 text-gray-900 sm:text-3xl sm:leading-9 sm:truncate">
+        <h1 class="text-2xl font-bold leading-7 text-content sm:text-3xl sm:leading-9 sm:truncate">
           {{ pageTitle }}
-          <!--Page Header-->
           <slot />
-        </h2>
+        </h1>
       </div>
-      <div class="mt-4 shrink-0 flex md:mt-0 md:ml-4 space-x-3">
-        <slot name="secondary">
-          <span class="shadow-xs rounded-md" />
-        </slot>
+      <div
+        v-if="$slots.secondary || $slots.primary"
+        class="mt-4 shrink-0 flex flex-wrap gap-3 md:mt-0 md:ml-4"
+      >
+        <slot name="secondary" />
         <slot name="primary" />
       </div>
     </div>

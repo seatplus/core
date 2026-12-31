@@ -2,6 +2,8 @@
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Seatplus\Auth\Models\Permissions\Permission;
+use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
+use Seatplus\Eveapi\Models\SsoScopes;
 use Seatplus\Web\Models\Onboarding;
 
 require_once __DIR__.'/helpers.php';
@@ -59,6 +61,25 @@ it('a recruiter impersonates an applicant from the application review and stops 
     waitUntil($page, "location.pathname === '{$applicationPath}' && document.querySelector('[data-test=impersonating-banner]') === null");
     $page->assertSee('User Application');
 })->with(['desktop', 'iphone']);
+
+it('a decision brings the recruiter back to the reviews', function () {
+    $character = actingAsCharacter();
+    makeRecruiterOfCorporation($character, 'can accept or deny applications');
+    openPostingWithStages($character->corporation_id, [['label' => 'Open', 'role' => null]]);
+    $application = seedApplicantAtStage($character->corporation_id, 'Jane Applicant', stage: 0);
+    Onboarding::create(['user_id' => $application->applicationable_id]);
+    cache()->flush();
+
+    $page = visit("/recruitment/application/{$application->id}");
+    $page->click('button:has-text("Impersonate")');
+    waitUntil($page, "location.pathname === '/home' && document.querySelector('[data-test=impersonating-banner]') !== null");
+
+    $application->update(['status' => 'rejected']);
+    $page->script("document.querySelector('a[href$=\"/recruitment\"]').click()");
+
+    waitUntil($page, "location.pathname === '/recruitment/reviews' && document.querySelector('[data-test=impersonating-banner]') === null");
+    $page->assertSee('This application is no longer open');
+});
 
 it('stops impersonating while the success toast is still visible', function (string $device) {
     $character = actingAsCharacter();
@@ -125,3 +146,76 @@ it('navigating to the stop url does not end impersonation', function () {
     $page->assertVisible('@impersonating-banner');
     $page->assertScript("document.querySelector('[data-test=impersonating-banner]').textContent.includes('Jane Target')");
 });
+
+it('offers no login with EVE while impersonating', function (string $device) {
+    config(['web.config.ONBOARDING' => true]);
+    $character = actingAsCharacter();
+    userOfCharacter($character->character_id)->givePermissionTo(Permission::findOrCreate('superuser'));
+    $target = makeOnboardedUser('Jane Target');
+    cache()->flush();
+
+    $loginLinks = "document.querySelectorAll('a[href*=\"/auth/eve\"]').length";
+    $assets = route('character.assets', absolute: false);
+    $search = route('enable_esi_search', absolute: false);
+
+    $page = deviceVisit($device, '/home');
+    $page->waitForText('Add characters');
+    $page->assertScript("{$loginLinks} > 0");
+    $page->navigate($assets);
+    $page->waitForText('1 character is missing permissions');
+    $page->assertScript("{$loginLinks} > 0");
+    $page->navigate('/onboarding?step=3');
+    $page->waitForText('Add another character');
+
+    $page->navigate(route('server.settings', absolute: false));
+    $page->click('li:has-text("Jane Target") button:has-text("Impersonate")');
+    waitUntil($page, "location.pathname === '/home' && document.querySelector('[data-test=impersonating-banner]') !== null");
+    $page->waitForText('Below you find all characters');
+    $page->assertScript("{$loginLinks} === 0");
+    $page->assertDontSee('Add characters');
+    snap($page, "impersonation-home-{$device}");
+
+    $page->navigate($assets);
+    $page->waitForText('1 character is missing permissions');
+    $page->assertScript("{$loginLinks} === 0");
+
+    // Several characters get their links only in the details.
+    $targetCharacter = $target->characters()->firstOrFail();
+    attachOwnedCharacter($targetCharacter);
+    $page->navigate($assets);
+    $page->waitForText('2 characters are missing permissions');
+    $page->click('Show details');
+    $page->waitForText('Hide details');
+    $page->assertSeeIn('[data-test="scope-warning"]', 'Jane Target');
+    $page->assertScript("{$loginLinks} === 0");
+    snap($page, "impersonation-scope-warning-{$device}");
+
+    $page->navigate('/onboarding?step=3');
+    $page->waitForText('Please add all characters');
+    $page->assertScript("{$loginLinks} === 0");
+    snap($page, "impersonation-onboarding-{$device}");
+
+    $page->navigate($search);
+    $page->waitForText('Update characters ESI scopes');
+    $page->assertSee('Jane Target');
+    $page->assertSee('Only the owner of the account can update the scopes.');
+    $page->assertScript("{$loginLinks} === 0");
+    snap($page, "impersonation-enable-esi-search-{$device}");
+
+    updateRefreshTokenWithScopes($targetCharacter->refreshToken, ['publicData']);
+    SsoScopes::query()->create([
+        'morphable_id' => $targetCharacter->corporation->corporation_id,
+        'morphable_type' => CorporationInfo::class,
+        'type' => 'default',
+        'selected_scopes' => ['esi-skills.read_skills.v1'],
+    ]);
+    cache()->flush();
+    // Only production enforces the scopes.
+    app()->detectEnvironment(fn (): string => 'production');
+    $page->navigate('/home');
+    $page->waitForText('The characters listed below');
+    $page->assertSee('Jane Target');
+    $page->assertSee('Only the owner of the account can update the scopes.');
+    $page->assertScript("{$loginLinks} === 0");
+    snap($page, "impersonation-missing-scopes-{$device}");
+})->with(['desktop', 'iphone']);

@@ -1,21 +1,25 @@
 <template>
   <div class="space-y-3">
     <PageHeader
-      :page-title="pageTitle"
+      :page-title="trans('Contract Details')"
       :breadcrumbs="breadcrumbs"
     />
 
-    <ContractDetailsComponent
-      v-if="contract.items.length > 0"
-      :contract="contract"
-    />
+    <Card v-if="contract.items.length > 0">
+      <ContractDetailsComponent :contract="contract" />
+    </Card>
   </div>
 </template>
 
 <script setup>
+import { computed } from "vue";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
 import ContractDetailsComponent from "@/Shared/Components/Contracts/ContractDetailsComponent.vue";
 import { index as characterContracts } from "@/actions/Seatplus/Web/Http/Controllers/Character/ContractsController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 defineProps({
     contract: {
@@ -28,15 +32,10 @@ defineProps({
     }
 });
 
-const pageTitle = 'Contract Details'
-const breadcrumbs = [
+const breadcrumbs = computed(() => [
     {
-        name: 'Character Contracts',
+        name: trans('Character Contracts'),
         route: characterContracts.url()
     }
-]
+])
 </script>
-
-<style scoped>
-
-</style>

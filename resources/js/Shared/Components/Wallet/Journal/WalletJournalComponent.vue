@@ -1,37 +1,37 @@
 <template>
   <CardWithHeader>
     <template #header>
-      <div class="flex">
+      <div class="flex gap-4">
         <EntityByIdBlock
           :id="id"
-          class="grow"
+          class="min-w-0 grow"
         />
-        <div class="flex-none text-right text-sm text-gray-500">
-          Journal
+        <div class="shrink-0 text-right text-sm text-content-muted">
+          {{ trans('Journal') }}
         </div>
       </div>
     </template>
     <!-- scroll-region: lets Inertia track/restore this custom scroll container's
          position, so <InfiniteScroll> merges the next page without jumping to top. -->
     <div
-      class="relative max-h-96 overflow-y-auto"
+      class="@container relative max-h-96 overflow-y-auto"
       scroll-region=""
     >
-      <div class="hidden sm:grid sm:grid-cols-12 sm:gap-x-0 sm:gap-y-0.5 grid-flow-row z-10 sticky top-0 border-t border-b border-gray-200 bg-gray-50 text-sm font-medium text-gray-500">
-        <div class="px-6 sm:px-3 py-1 col-span-2">
-          Date
+      <div class="hidden @min-[34rem]:grid @min-[34rem]:grid-cols-[6.5rem_minmax(0,1fr)_11rem_2.75rem] z-10 sticky top-0 border-t border-b border-line bg-surface-muted text-sm font-medium text-content-muted">
+        <div class="px-3 py-1">
+          {{ trans('Date') }}
         </div>
-        <div class="px-6 sm:px-3 py-1 col-span-2">
-          Type
+        <div class="px-3 py-1">
+          {{ trans('Type') }}
         </div>
-        <div class="px-6 sm:px-3 py-1 col-span-3">
-          Amount
+        <div class="px-3 py-1 text-right">
+          <div>{{ trans('Amount') }}</div>
+          <div class="font-normal">
+            {{ trans('Balance') }}
+          </div>
         </div>
-        <div class="px-6 sm:px-3 py-1 col-span-3">
-          Balance
-        </div>
-        <div class="px-6 sm:px-3 py-1 col-span-2">
-          <span class="sr-only">Expand</span>
+        <div class="px-3 py-1">
+          <span class="sr-only">{{ trans('Expand') }}</span>
         </div>
       </div>
 
@@ -45,7 +45,7 @@
         >
           <ul
             :id="scrollBodyId"
-            class="relative z-0 divide-y divide-gray-200"
+            class="relative z-0"
           >
             <WalletJournalRowComponent
               v-for="(entry, index) in journalEntries"
@@ -67,6 +67,9 @@ import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
 import WalletJournalRowComponent from "./WalletJournalRowComponent.vue";
 import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
 import { InfiniteScroll, usePage } from "@inertiajs/vue3";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     id: {
@@ -101,7 +104,3 @@ const scrollBodyId = computed(() => props.division
 
 const journalEntries = computed(() => page.props[scrollKey.value]?.data ?? [])
 </script>
-
-<style scoped>
-
-</style>

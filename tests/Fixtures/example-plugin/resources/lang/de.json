@@ -1,0 +1,4 @@
+{
+    "Hello from the plugin": "Hallo vom Plugin",
+    ":count fleet|:count fleets": ":count Flotte|:count Flotten"
+}

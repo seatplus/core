@@ -7,13 +7,13 @@
         :tailwind_class="image_class"
       />
     </div>
-    <div class="ml-4">
+    <div class="ml-4 min-w-0">
       <h3 :class="name_class">
         {{ name }}
       </h3>
       <p
         v-if="entity.corporation || entity.alliance"
-        class="text-sm text-gray-500 truncate"
+        class="text-sm text-content-muted truncate"
       >
         {{ subText }}
       </p>
@@ -24,6 +24,9 @@
 <script setup>
 import { computed } from "vue"
 import EveImage from "@/Shared/EveImage.vue"
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 const props = defineProps({
     entity: {
@@ -47,11 +50,11 @@ const props = defineProps({
     }
 });
 
-const name = computed(() => _.get(props.entity, 'name', 'missing name'))
+const name = computed(() => _.get(props.entity, 'name', trans('missing name')))
 
 const image_class = computed(() => `h-${props.imageSize} w-${props.imageSize} rounded-full`)
 
-const name_class = computed(() => props.nameClass ? props.nameClass : `text-${props.nameFontSize} leading-6 font-medium text-gray-900`)
+const name_class = computed(() => props.nameClass ? props.nameClass : `text-${props.nameFontSize} leading-6 font-medium text-content`)
 
 const subText = computed(() => {
     let alliance = _.get(props.entity, 'alliance', null)

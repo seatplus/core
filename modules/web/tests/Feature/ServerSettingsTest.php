@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia as Assert;
 use Seatplus\Auth\Models\Permissions\Permission;
 use Seatplus\Auth\Models\User;
+use Seatplus\Eveapi\Models\Application;
 use Seatplus\Eveapi\Services\SeatplusVersion;
 
 beforeEach(function () {
@@ -43,6 +44,8 @@ it('shares the settings navigation as a prop', function () {
     $response->assertInertia(fn (Assert $page) => $page
         ->has('settingsNavigation', count(config('web.settings')))
         ->where('settingsNavigation.0.route', 'server.settings')
+        ->where('settingsNavigation.0.icon', 'UserCircleIcon')
+        ->missing('settingsNavigation.0.logo')
     );
 });
 
@@ -130,4 +133,18 @@ test('impersonating an unknown user is not found', function () {
         ->assertSessionMissing('impersonation_origin');
 
     $this->assertAuthenticatedAs($this->test_user);
+});
+
+test('an impersonation from the user list does not depend on an application', function () {
+    $user_two = Event::fakeFor(fn () => User::factory()->create());
+    Application::factory()->create([
+        'applicationable_type' => User::class,
+        'applicationable_id' => $user_two->getKey(),
+        'status' => 'rejected',
+    ]);
+
+    $this->actingAs($this->test_user)->post(route('impersonate.start', $user_two->id));
+    $this->get(route('home'));
+
+    $this->assertAuthenticatedAs($user_two);
 });

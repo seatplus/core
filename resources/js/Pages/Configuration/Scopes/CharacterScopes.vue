@@ -1,22 +1,26 @@
 <template>
   <div>
-    <h3 class="text-lg font-medium leading-6 text-gray-900">
-      Character Scopes
-    </h3>
-    <div class="space-y-1">
+    <SectionHeading :level="3">
+      {{ trans('Character Scopes') }}
+    </SectionHeading>
+    <div class="mt-2 space-y-2">
       <ScopeToggle
         v-for="flavour in flavours"
-        :key="`${flavour.text}:${scopesAsString}`"
-        v-model:selected="selected"
+        :key="flavour.key"
+        :selected="selectedScopes"
         :scope="flavour"
+        @update:selected="(selected) => emit('update:selectedScopes', selected)"
       />
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import ScopeToggle from "./ScopeToggle.vue";
+import { useScopeLabel } from "@/composables/useScopeLabel";
+import { useTranslations } from "@/composables/useTranslations";
 
 const props = defineProps({
     scopes: {
@@ -32,20 +36,12 @@ const props = defineProps({
 
 const emit = defineEmits(['update:selectedScopes']);
 
-const selected = ref(props.selectedScopes)
+const { trans } = useTranslations()
+const scopeLabel = useScopeLabel()
 
 const flavours = computed(() => _.map(props.scopes, (value, prop) => ({
-    text: _.capitalize(prop),
+    key: prop,
+    text: scopeLabel(prop),
     value: value
 })))
-
-const scopesAsString = computed(() => _.toString(props.selectedScopes))
-
-watch(selected, (newValue) => {
-    emit('update:selectedScopes', newValue)
-})
 </script>
-
-<style scoped>
-
-</style>

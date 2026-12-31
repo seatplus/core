@@ -1,0 +1,137 @@
+<?php
+
+use Symfony\Component\Finder\Finder;
+
+const FIXED_COLOR_PATTERN = <<<'REGEX'
+    ~(?<![\w$/-])
+    (?:[^\s"'`]+:)?
+    !?
+    (?:bg|text|text-shadow|border(?:-(?:[trblxyse]|bs|be))?|divide|ring|ring-offset|inset-ring|outline|fill|stroke|from|via|to|placeholder|shadow|inset-shadow|drop-shadow|accent|caret|decoration)
+    -(?:white|black|(?:slate|gray|zinc|neutral|stone|mauve|olive|mist|taupe|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)(?:-\d+)?)
+    (?:/(?:[\d.]+|\[[^\]\s]+\]|\([^)\s]+\)))?
+    !?
+    (?![\w-])
+    |-\[(?:\#[\da-f]{3,8}|(?:rgb|hsl|oklch|oklab)a?\()[^\]\s]*\]
+    |--color-(?:white|black|(?:slate|gray|zinc|neutral|stone|mauve|olive|mist|taupe|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d+)~x
+    REGEX;
+
+// Every page uses the semantic colours, so this list stays empty.
+const FILES_WITH_FIXED_COLORS = [];
+
+/** @return list<string> */
+function fixedColors(string $code): array
+{
+    preg_match_all(FIXED_COLOR_PATTERN, $code, $matches, PREG_OFFSET_CAPTURE);
+
+    return array_map(
+        fn (array $match): string => (substr_count($code, "\n", 0, $match[1]) + 1).": {$match[0]}",
+        $matches[0],
+    );
+}
+
+/** @return array<string, list<string>> */
+function fixedColorsByFile(): array
+{
+    $files = Finder::create()
+        ->files()
+        ->in(resource_path('js'))
+        ->exclude(['actions', 'routes', 'wayfinder'])
+        ->name(['*.vue', '*.js'])
+        ->sortByName();
+
+    return collect($files)
+        ->mapWithKeys(fn (SplFileInfo $file): array => [
+            str_replace(base_path().'/', '', $file->getPathname()) => fixedColors(file_get_contents($file->getPathname())),
+        ])
+        ->all();
+}
+
+/**
+ * @param  array<string, list<string>>  $colorsByFile
+ * @param  list<string>  $openFiles
+ * @return list<string>
+ */
+function themeColorProblems(array $colorsByFile, array $openFiles): array
+{
+    $problems = [];
+
+    foreach (array_diff_key($colorsByFile, array_flip($openFiles)) as $file => $colors) {
+        foreach ($colors as $color) {
+            $problems[] = "{$file}:{$color} is a fixed colour, use a token of resources/css/app.css";
+        }
+    }
+
+    foreach ($openFiles as $file) {
+        if (($colorsByFile[$file] ?? []) === []) {
+            $problems[] = "{$file} has no fixed colours or is gone, remove it from FILES_WITH_FIXED_COLORS";
+        }
+    }
+
+    return $problems;
+}
+
+it('uses the semantic colours in every converted file', function () {
+    $colorsByFile = fixedColorsByFile();
+    $problems = themeColorProblems($colorsByFile, FILES_WITH_FIXED_COLORS);
+
+    expect($colorsByFile)->not->toBeEmpty()
+        ->and($problems)->toBeEmpty(implode("\n", $problems));
+});
+
+it('detects a fixed colour', function (string $class) {
+    expect(fixedColors("<div\n  class=\"flex {$class} p-4\">"))->toBe(["2: {$class}"]);
+})->with([
+    'bg-gray-100', 'text-red-600', 'border-gray-200', 'border-t-gray-200', 'border-x-gray-200', 'divide-gray-200',
+    'ring-rose-500', 'ring-offset-gray-800', 'outline-blue-500', 'fill-gray-400', 'stroke-teal-500', 'from-sky-50',
+    'via-sky-100', 'to-sky-200', 'placeholder-gray-400', 'shadow-gray-900', 'accent-indigo-600', 'caret-pink-500',
+    'decoration-lime-500', 'text-gray-950',
+    'white' => 'bg-white',
+    'black' => 'text-black',
+    'no shade' => 'ring-blue',
+    'no shade in a variant' => 'focus:ring-indigo',
+    'opacity' => 'bg-gray-500/75',
+    'opacity of black' => 'ring-black/5',
+    'arbitrary opacity' => 'bg-white/[0.08]',
+    'variant' => 'hover:bg-gray-50',
+    'dark variant' => 'dark:text-gray-100',
+    'stacked variants' => 'dark:group-hover:text-white',
+    'arbitrary variant' => '[&>li]:border-gray-200',
+    'leading important' => '!text-white',
+    'important after a variant' => 'sm:!text-white',
+    'trailing important' => 'hover:text-gray-500!',
+]);
+
+it('detects a fixed colour outside the palette classes', function (string $code, string $color) {
+    expect(fixedColors($code))->toBe(["1: {$color}"]);
+})->with([
+    'hex' => ['bg-[#fff]', '-[#fff]'],
+    'function' => ['text-[rgb(0,0,0)]', '-[rgb(0,0,0)]'],
+    'palette variable' => ['bg-(--color-gray-100)', '--color-gray-100'],
+    'palette variable in a script' => ["'var(--color-white)'", '--color-white'],
+]);
+
+it('detects fixed colours in bindings and scripts', function () {
+    expect(fixedColors("<p :class=\"[isOpen ? 'text-white' : 'hover:bg-gray-50', {'ring-blue': isOpen}]\" />\nconst color = `bg-red-500`;"))
+        ->toBe(['1: text-white', '1: hover:bg-gray-50', '1: ring-blue', '2: bg-red-500']);
+});
+
+it('accepts everything else', function (string $class) {
+    expect(fixedColors("<div class=\"{$class}\">"))->toBe([]);
+})->with([
+    'bg-surface', 'text-accent', 'bg-warning-surface', 'text-solid-content', 'bg-sidebar', 'hover:bg-accent-solid-hover',
+    'ring-focus', 'border-line-strong', 'bg-surface/75',
+    'text-sm', 'border-t', 'ring-2', 'shadow-xs', 'outline-hidden', 'text-current', 'bg-transparent',
+    'token that starts like a palette' => 'bg-white-label',
+    'CSS variable' => '--bg-white',
+    'whitespace utility' => 'whitespace-nowrap',
+]);
+
+it('lets the list of open files only shrink', function (array $colorsByFile, array $openFiles, array $problems) {
+    expect(themeColorProblems($colorsByFile, $openFiles))->toBe($problems);
+})->with([
+    'violation in a listed file' => [['A.vue' => ['3: bg-white']], ['A.vue'], []],
+    'violation in an unlisted file' => [['A.vue' => ['3: bg-white']], [], ['A.vue:3: bg-white is a fixed colour, use a token of resources/css/app.css']],
+    'clean unlisted file' => [['A.vue' => []], [], []],
+    'clean listed file' => [['A.vue' => []], ['A.vue'], ['A.vue has no fixed colours or is gone, remove it from FILES_WITH_FIXED_COLORS']],
+    'listed file that is gone' => [[], ['A.vue'], ['A.vue has no fixed colours or is gone, remove it from FILES_WITH_FIXED_COLORS']],
+]);

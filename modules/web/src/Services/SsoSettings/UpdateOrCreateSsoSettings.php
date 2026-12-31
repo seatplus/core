@@ -151,7 +151,7 @@ class UpdateOrCreateSsoSettings
             'label' => match (true) {
                 is_string($name) && $name !== '' => $name,
                 is_string($category) && $category !== '' => $category,
-                default => 'unknown entity',
+                default => __('unknown entity'),
             },
             'reason' => $reason,
         ];
