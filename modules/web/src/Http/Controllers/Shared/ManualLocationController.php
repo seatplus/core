@@ -107,7 +107,7 @@ class ManualLocationController extends Controller
 
         if ($entries->isEmpty()) {
             return collect([
-                'name' => sprintf('Unknown Structure (%s)', $location_id),
+                'name' => __('Unknown Structure (:id)', ['id' => $location_id]),
             ]);
         }
 

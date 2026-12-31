@@ -27,6 +27,15 @@ it('resolves unknown location', function () {
         ->assertJson(['name' => $expected_name]);
 });
 
+it('names an unknown location in the language of the user', function () {
+    $this->test_user->update(['locale' => 'de']);
+
+    $this->actingAs($this->test_user)
+        ->get(route('get.manual_location', 424242))
+        ->assertOk()
+        ->assertJson(['name' => 'Unbekannte Struktur (424242)']);
+});
+
 test('an unresolved location is flagged as a manual location', function () {
     // A location with no locatable (eager-loaded to null) must still be flagged manual so the
     // assets view offers "add location information"; a resolved station must not be.

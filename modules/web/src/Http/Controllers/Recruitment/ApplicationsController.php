@@ -206,7 +206,7 @@ class ApplicationsController extends Controller
             ->setComment($request->input('comment'))
             ->execute();
 
-        return back()->with('success', 'comment created');
+        return back()->with('success', __('comment created'));
     }
 
     public function dispatchBatchUpdate(int $character_id): JsonResponse

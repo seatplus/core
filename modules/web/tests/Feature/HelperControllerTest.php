@@ -42,6 +42,22 @@ it('has auttosuggest for types, groups and categories', function () {
     }
 });
 
+it('names the kind of a suggestion in the language of the user', function (string $locale, array $names) {
+    $category = Category::factory()->create(['name' => 'Same Name']);
+    $group = Group::factory()->create(['name' => 'Same Name', 'category_id' => $category]);
+    Type::factory()->create(['name' => 'Same Name', 'group_id' => $group]);
+    $this->test_user->update(['locale' => $locale]);
+
+    $result = $this->actingAs($this->test_user)
+        ->get(route('autosuggestion.typesOrGroupOrCategories', ['search' => 'Same']))
+        ->assertOk();
+
+    expect($result->original->pluck('name')->all())->toEqualCanonicalizing($names);
+})->with([
+    'English' => ['en', ['Same Name (type)', 'Same Name (group)', 'Same Name (category)']],
+    'German' => ['de', ['Same Name (Typ)', 'Same Name (Gruppe)', 'Same Name (Kategorie)']],
+]);
+
 function esiAnswersWith(mixed $result): void
 {
     $esi = Mockery::mock(EsiClient::class);

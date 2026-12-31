@@ -424,3 +424,16 @@ test('lists a corporation only if a character has one of the required roles', fu
     'another role' => [['Trader'], 0],
     'no roles loaded yet' => [null, 0],
 ]);
+
+it('answers a second dispatch in the language of the user', function () {
+    Bus::fake();
+    $this->test_user->update(['locale' => 'de']);
+
+    $requestUpdate = fn () => $this->actingAs($this->test_user)->post(route('dispatch.job'), [
+        'character_id' => $this->test_character->character_id,
+        'dispatch_transfer_object' => $this->dispatch_transfer_object,
+    ]);
+
+    $requestUpdate()->assertOk();
+    $requestUpdate()->assertSessionHas('error', 'Der Job ist schon in der Warteschlange.');
+});
