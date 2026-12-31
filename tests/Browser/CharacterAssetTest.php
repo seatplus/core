@@ -279,7 +279,8 @@ it('counts the items of a location in the singular and the plural', function (st
     $character = actingAsCharacter();
     foreach ([1, 2] as $count) {
         $location = Location::factory()->for(Station::factory(), 'locatable')->create();
-        collect(range(1, $count))->each(fn () => makeCharacterAsset($character, $location->location_id, $location->location_id));
+        // A random name that starts with an s would follow "1 item" and read as "1 items".
+        collect(range(1, $count))->each(fn () => makeCharacterAsset($character, $location->location_id, $location->location_id, ['name' => 'Praetor Bay']));
     }
 
     $page = deviceVisit($device, '/character/assets');
