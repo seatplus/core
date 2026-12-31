@@ -79,6 +79,13 @@ test('one can not request another scope for a character not associated to the us
     $response->assertSessionHas('error', 'character must belong to your account');
 });
 
+test('the refusal of a foreign character is German for a German user', function () {
+    app()->setLocale('de');
+
+    $this->actingAs($this->test_user)->get(route('auth.eve.step_up', ['character_id' => 123]))
+        ->assertSessionHas('error', 'Der Charakter muss zu deinem Account gehören.');
+});
+
 test('step-up stores the explicit redirect origin as the return url', function () {
     createRefreshTokenWithScopes(['a', 'b']);
 

@@ -27,6 +27,7 @@
 namespace Seatplus\Web\Services;
 
 use Seatplus\Auth\Models\User;
+use Seatplus\Web\Http\Middleware\SetLocale;
 
 class ImpersonateService
 {
@@ -42,5 +43,7 @@ class ImpersonateService
         ]);
 
         auth()->login($user);
+        // The next page and its message speak the language of the new user.
+        resolve(SetLocale::class)->apply(request());
     }
 }

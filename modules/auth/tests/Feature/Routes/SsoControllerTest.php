@@ -25,6 +25,7 @@
  */
 
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
@@ -113,4 +114,38 @@ test('one can add another character', function () {
     expect(session('success'))->toBe('Character added/updated successfully');
 
     expect($this->test_user->refresh()->characterUsers)->toHaveCount(2);
+});
+
+it('greets a returning user in the language of the account', function () {
+    $this->test_user->update(['locale' => 'de']);
+    $abstractUser = createSocialiteUser($this->test_character->character_id);
+    $abstractUser->attributes['character_owner_hash'] = $this->test_user->characterUsers->first()->character_owner_hash;
+
+    $provider = Mockery::mock(Provider::class);
+    $provider->shouldReceive('user')->andReturn($abstractUser);
+    Socialite::shouldReceive('driver')->with('eveonline')->andReturn($provider);
+
+    Event::fakeFor(fn () => $this->get(route('auth.eve.callback')));
+
+    $this->assertAuthenticatedAs($this->test_user);
+    expect(session('success'))->toBe('Charakter hinzugefügt oder aktualisiert');
+});
+
+it('explains a refused callback in German', function (array $session, string $message) {
+    app()->setLocale('de');
+    $provider = Mockery::mock(Provider::class);
+    $provider->shouldReceive('user')->andReturn(createSocialiteUser());
+    Socialite::shouldReceive('driver')->with('eveonline')->andReturn($provider);
+
+    $this->actingAs($this->test_user)->withSession($session)->get(route('auth.eve.callback'));
+
+    expect(session('error'))->toBe($message);
+})->with([
+    'changed scopes' => [['sso_scopes' => ['test']], 'Da ist etwas schiefgegangen. Vielleicht hast du bei ESI die angeforderten Scopes geändert. Bitte lass sie unverändert.'],
+    'another character' => [['sso_scopes' => [], 'step_up' => 1], 'Bitte wähle bei CCP denselben Charakter wie in Seatplus.'],
+]);
+
+it('has a German text for every English one', function () {
+    expect(array_keys(Lang::get('auth::auth', [], 'de', false)))->toBe(array_keys(trans('auth::auth', [], 'en')))
+        ->and(trans('auth::auth.login_failed', [], 'de'))->toBe('Anmeldung fehlgeschlagen. Bitte wende dich an deinen Administrator.');
 });

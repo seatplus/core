@@ -71,10 +71,11 @@ class CallbackController
 
         if (! $this->authenticationService->loginUser($user)) {
             return back()
-                ->with('error', 'Login failed. Please contact your administrator.');
+                ->with('error', __('auth::auth.login_failed'));
         }
 
-        $this->authenticationService->flashMessage('success', 'Character added/updated successfully');
+        // The request still has the language of the guest.
+        $this->authenticationService->flashMessage('success', __('auth::auth.character_updated', locale: $user->locale));
 
         UserRoleSync::dispatch($user)->onQueue('high');
 
@@ -87,7 +88,7 @@ class CallbackController
         $missing_scopes = array_diff($sso_scopes, $user->getScopes());
 
         if (! empty($missing_scopes)) {
-            $this->authenticationService->flashMessage('error', 'Something might have gone wrong. You might have changed the requested scopes on esi, please refer from doing so.');
+            $this->authenticationService->flashMessage('error', __('auth::auth.scopes_changed'));
 
             return true;
         }
@@ -101,7 +102,7 @@ class CallbackController
             return false;
         }
 
-        $this->authenticationService->flashMessage('error', 'Please make sure to select the same character to step up on CCP as on seatplus.');
+        $this->authenticationService->flashMessage('error', __('auth::auth.wrong_character'));
 
         return true;
     }

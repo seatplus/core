@@ -8,6 +8,8 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Lang;
+use ReflectionClass;
+use Seatplus\Auth\AuthenticationServiceProvider;
 use Seatplus\Web\Support\Locales;
 use Seatplus\Web\Support\TranslatableTexts;
 
@@ -26,7 +28,7 @@ class CheckTranslationKeys extends Command
      *
      * @var string
      */
-    protected $description = 'Report web translation keys and texts that a locale is missing';
+    protected $description = 'Report translation keys and texts that a locale is missing';
 
     public function handle(): int
     {
@@ -39,7 +41,13 @@ class CheckTranslationKeys extends Command
             return self::FAILURE;
         }
 
-        $fallbackKeys = $this->keysFor("{$langPath}/{$fallback}");
+        $authPath = Lang::getLoader()->namespaces()['auth'];
+        $keysOf = fn (string $locale): array => [
+            ...$this->keysFor("{$langPath}/{$locale}"),
+            ...$this->keysFor("{$authPath}/{$locale}", 'auth::'),
+        ];
+
+        $fallbackKeys = $keysOf($fallback);
         $texts = array_values(array_unique([...$this->textsWithoutGroup($fallback), ...$this->sidebarTexts()]));
         $hasGaps = false;
 
@@ -48,14 +56,10 @@ class CheckTranslationKeys extends Command
                 continue;
             }
 
-            $localeKeys = is_dir("{$langPath}/{$locale}")
-                ? $this->keysFor("{$langPath}/{$locale}")
-                : [];
-
             $jsonFile = "{$langPath}/{$locale}.json";
             $localeTexts = File::exists($jsonFile) ? array_keys(File::json($jsonFile, JSON_THROW_ON_ERROR)) : [];
 
-            $missing = [...array_diff($fallbackKeys, $localeKeys), ...array_diff($texts, $localeTexts)];
+            $missing = [...array_diff($fallbackKeys, $keysOf($locale)), ...array_diff($texts, $localeTexts)];
             $total = count($fallbackKeys) + count($texts);
 
             if ($missing === []) {
@@ -86,7 +90,11 @@ class CheckTranslationKeys extends Command
      */
     private function textsWithoutGroup(string $fallback): array
     {
-        $texts = TranslatableTexts::inDirectories([resource_path('js'), dirname(__DIR__, 2)]);
+        $texts = TranslatableTexts::inDirectories([
+            resource_path('js'),
+            dirname(__DIR__, 2),
+            dirname((string) new ReflectionClass(AuthenticationServiceProvider::class)->getFileName()),
+        ]);
 
         return array_values(array_filter(
             $texts,
@@ -117,7 +125,7 @@ class CheckTranslationKeys extends Command
      *
      * @return list<string>
      */
-    private function keysFor(string $dir): array
+    private function keysFor(string $dir, string $namespace = ''): array
     {
         $keys = [];
 
@@ -130,7 +138,7 @@ class CheckTranslationKeys extends Command
             }
 
             foreach (array_keys(Arr::dot($translations)) as $key) {
-                $keys[] = "{$group}.{$key}";
+                $keys[] = "{$namespace}{$group}.{$key}";
             }
         }
 
