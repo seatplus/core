@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 return [
     'group' => 'Gruppe',
-    'groups' => 'Gruppen',
     'members_count' => '{0} Keine Mitglieder|{1} :count Mitglied|[2,*] :count Mitglieder',
     'moderate' => [
         'no_applications' => 'Keine ausstehenden Anträge.',
         'no_members' => 'Noch keine Mitglieder.',
         'no_moderators' => 'Noch keine Moderatoren.',
         'search_users' => 'Nach Charaktername suchen…',
+        'no_results' => 'Keine Ergebnisse gefunden',
     ],
     'delete_confirm' => 'Gruppe ":name" endgültig löschen? Dies kann nicht rückgängig gemacht werden.',
 

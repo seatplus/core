@@ -4,9 +4,10 @@
     class="flex items-center"
   >
     <Switch
-      v-model="enabled"
+      :model-value="enabled"
       class="inline-flex shrink-0 items-center h-6 w-11 border-2 rounded-full cursor-pointer transition-colors ease-in-out duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       :class="enabled ? 'border-transparent bg-accent-solid' : 'border-content-muted bg-surface'"
+      @update:model-value="toggle"
     >
       <span
         aria-hidden="true"
@@ -24,7 +25,7 @@
 </template>
 
 <script setup>
-import { ref, watch} from 'vue'
+import { computed } from 'vue'
 import { Switch, SwitchGroup, SwitchLabel } from '@headlessui/vue'
 
 const props = defineProps({
@@ -41,23 +42,11 @@ const props = defineProps({
 
 const emit = defineEmits(['update:selected']);
 
-const intersection = _.intersection(props.selected, props.scope.value)
+const enabled = computed(() => props.scope.value.every(scope => props.selected.includes(scope)))
 
-const enabled = ref(_.isEqual([...props.scope.value].sort(), intersection.sort()))
-const selected = ref(props.selected)
-
-watch(enabled,() => {
-
-    if(enabled.value) {
-
-        emit('update:selected', _.uniq([...selected.value, ...props.scope.value]))
-
-    } else {
-
-        // 1. remove scope props
-        selected.value = selected.value.filter( (el) => !props.scope.value.includes(el))
-
-        emit('update:selected', selected.value)
-    }
-})
+function toggle(isEnabled) {
+    emit('update:selected', isEnabled
+        ? _.union(props.selected, props.scope.value)
+        : _.uniq(_.difference(props.selected, props.scope.value)))
+}
 </script>

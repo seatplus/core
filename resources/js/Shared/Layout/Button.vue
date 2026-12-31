@@ -66,9 +66,9 @@ const props = defineProps({
 defineEmits(['click']);
 
 const variantClasses = {
-    primary: 'border-transparent text-solid-content bg-accent-solid enabled:hover:bg-accent-solid-hover',
-    secondary: 'border-line-strong text-content-secondary bg-surface-raised enabled:hover:bg-surface-muted',
-    danger: 'border-transparent text-solid-content bg-danger-solid enabled:hover:bg-danger-solid-hover',
+    primary: 'border-transparent text-solid-content bg-accent-solid not-disabled:hover:bg-accent-solid-hover',
+    secondary: 'border-line-strong text-content-secondary bg-surface-raised not-disabled:hover:bg-surface-muted',
+    danger: 'border-transparent text-solid-content bg-danger-solid not-disabled:hover:bg-danger-solid-hover',
 };
 
 const sizeClasses = {

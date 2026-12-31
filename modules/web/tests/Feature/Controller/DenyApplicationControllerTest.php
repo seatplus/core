@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Queue;
 use Seatplus\Auth\Enums\RoleMembershipStatus;
+use Seatplus\Auth\Enums\RoleType;
 use Seatplus\Auth\Models\Permissions\Role;
 use Seatplus\Auth\Models\User;
 
@@ -68,4 +69,21 @@ it('moderator can deny an applicant', function () {
             ->where('status', RoleMembershipStatus::PENDING->value)
             ->exists()
     )->toBeFalse();
+});
+
+it('an admin of the groups can deny an applicant without being a moderator', function () {
+    $this->role->update(['type' => RoleType::ON_REQUEST]);
+    $this->role->roleMemberships()->create([
+        'entity_type' => User::class,
+        'entity_id' => $this->test_user->id,
+        'status' => 'pending',
+    ]);
+    $admin = User::factory()->create();
+    assignPermission($admin, ['administrate access control groups']);
+
+    $this->actingAs($admin)
+        ->delete(route('acl.deny', [$this->role->id, $this->test_user->id]))
+        ->assertRedirect();
+
+    expect($this->role->roleMemberships()->where('status', 'pending')->exists())->toBeFalse();
 });

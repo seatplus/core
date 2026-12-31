@@ -37,8 +37,13 @@ class OnboardingController extends Controller
                 $applications->get($enlistment->corporation_id, collect())->values(),
             ));
 
+        $step = $request->integer('step', 1);
+
+        // Adding a character leaves the onboarding, and the middleware leads back to this step.
+        $request->session()->put('onboarding_step', $step);
+
         return inertia('Onboarding/Index', [
-            'step' => intval($request->query('step', 1)),
+            'step' => $step,
             'characters' => $user->characterUsers,
             'mainCharacterId' => $user->main_character_id,
             'enlistments' => $enlistments,

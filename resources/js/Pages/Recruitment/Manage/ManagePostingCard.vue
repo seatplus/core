@@ -216,14 +216,11 @@
           </p>
         </div>
 
-        <!-- Both pickers copy their props, so without a new key one would write back stale scopes of the other. -->
         <CharacterScopes
-          :key="`character ${scopesAsString}`"
           v-model:selected-scopes="form.selected_scopes"
           :scopes="availableScopes.character"
         />
         <CorporationScopes
-          :key="`corporation ${scopesAsString}`"
           v-model:selected-scopes="form.selected_scopes"
           :scopes="availableScopes.corporation"
         />
@@ -332,9 +329,6 @@ const confirmScopeClearing = ref(false);
 
 // Surfaced on the (collapsed) toggle so a configured watchlist is visible at a glance.
 const watchlistCount = computed(() => form.systems.length + form.regions.length + form.items.length);
-
-// Re-key for the two scope pickers (see the template).
-const scopesAsString = computed(() => form.selected_scopes.join(","));
 
 const scopeTypeLabel = computed(
   () => SCOPE_TYPE_LABELS[props.posting.required_scopes_type] ?? "nothing yet — no requirement is configured",

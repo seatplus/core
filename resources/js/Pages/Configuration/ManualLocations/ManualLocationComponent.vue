@@ -1,72 +1,58 @@
 <template>
-  <div>
-    <div :class="{'mt-10 sm:mt-0' : index>0}">
-      <div class="md:grid md:grid-cols-3 md:gap-6">
-        <div class="md:col-span-1">
-          <div class="px-4 sm:px-0">
-            <h3 class="text-lg font-medium leading-6 text-gray-900">
-              {{ currentSelected }}
-            </h3>
-            <p class="mt-1 text-sm text-gray-600">
-              This location could not be resolved (yet) via ESI available data. For such unknown structures
-              users are free to submit suggestions. Please review the suggestions to the right and
-            </p>
-          </div>
-        </div>
-
-        <div class="mt-5 md:mt-0 md:col-span-2">
-          <div class="shadow-sm sm:rounded-md sm:overflow-hidden">
-            <div class="px-4 py-5 bg-white space-y-6 sm:p-6">
-              <RadioListWithDescription
-                :key="location.location_id"
-                v-model="form.id"
-                :options="options"
-              />
-            </div>
-            <div class="px-4 py-3 bg-gray-50 text-right sm:px-6">
-              <button
-                :disabled="form.processing"
-                type="submit"
-                class="inline-flex justify-center py-2 px-4 border border-transparent shadow-xs text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-                @click="submit"
-              >
-                Save
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+  <div class="md:grid md:grid-cols-3 md:gap-6">
+    <div>
+      <h2 class="text-lg font-medium leading-6 text-content wrap-break-word">
+        {{ heading }}
+      </h2>
+      <p class="mt-1 text-sm text-content-muted">
+        This location could not be resolved via ESI. Choose the suggestion that fits best.
+      </p>
     </div>
 
-    <!--     border -->
-    <div
-      class="hidden sm:block"
-      aria-hidden="true"
-    >
-      <div class="py-5">
-        <div class="border-t border-gray-200" />
+    <div class="mt-4 overflow-hidden rounded-lg bg-surface-raised shadow-sm dark:ring-1 dark:ring-line md:col-span-2 md:mt-0">
+      <div class="p-4 sm:p-6">
+        <RadioListWithDescription
+          :key="listVersion"
+          :model-value="chosenIndex"
+          :options="options"
+          :title="`Suggestions for ${heading}`"
+          @update:model-value="(index) => form.id = options[index].id"
+        />
+        <p
+          v-if="form.errors.id"
+          class="mt-2 text-sm text-danger-content"
+          role="alert"
+        >
+          {{ firstError(form.errors.id) }}
+        </p>
+      </div>
+      <div class="bg-surface-muted px-4 py-3 text-right sm:px-6">
+        <Button
+          variant="primary"
+          :is-inertia-button="false"
+          :disabled="chosenIndex === null || form.processing"
+          @click="submit"
+        >
+          Save
+        </Button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
+import Button from "@/Shared/Layout/Button.vue";
 import RadioListWithDescription from "@/Shared/Layout/RadioListWithDescription.vue";
 import dayjs from "dayjs"
-import customParseFormat from "dayjs/plugin/customParseFormat"
 import relativeTime from "dayjs/plugin/relativeTime"
-import {useForm} from "@inertiajs/vue3";
-import {computed, watchEffect} from "vue";
+import { useForm } from "@inertiajs/vue3";
+import { computed, ref, watch } from "vue";
+import { firstError } from "@/Functions/firstError";
 import { acceptSuggestion } from "@/actions/Seatplus/Web/Http/Controllers/Shared/ManualLocationController";
 
-dayjs.extend(customParseFormat);
 dayjs.extend(relativeTime)
 
 const props = defineProps({
-    index: {
-        required: true,
-        type: Number
-    },
     location: {
         required: true,
         type: Object
@@ -76,59 +62,51 @@ const props = defineProps({
 const emit = defineEmits(['onSubmittedSuggestion'])
 
 const form = useForm({
-  // if location is already selected, preselect it by getting the index of the selected location inside the options
-  //id: props.location.selected.length > 0 ? _.findIndex(options.value, {id: props.location.selected[0].id}) : null,
   id: null,
   location_id: props.location.location_id
 })
 
-const submit = () => {
-  form.transform((data) => ({
-    ...data,
-    id: options.value[form.id].id
-  })).post(acceptSuggestion.url(), {
+function submit() {
+  form.post(acceptSuggestion.url(), {
     onSuccess: () => emit('onSubmittedSuggestion')
   })
 }
 
-const options = computed( () => {
-  return _.map(props.location.data, suggestion => {
-    let main_character = _.get(suggestion, 'user.main_character.name')
-    let characters = _.map(
-        (main_character
-                ? _.filter(_.get(suggestion, 'user.characters', []), character => character.name !== main_character)
-                : _.get(suggestion, 'user.characters', [])
-        ) , character => character.name).join(', ')
-    let timeFromNow = dayjs(suggestion.created_at).fromNow()
+const options = computed(() => props.location.data.map((suggestion) => ({
+  id: suggestion.id,
+  title: nameWithSystem(suggestion),
+  description: `Submitted by ${submitter(suggestion.user)} ${dayjs(suggestion.created_at).fromNow()}`
+})))
 
-    return {
-      id: suggestion.id,
-      title: _.get(suggestion, 'system.name', '?') + ' - ' + suggestion.name,
-      description: `Submitted by ${main_character} (${characters}) ${timeFromNow}`
-    }
-  })
+const chosenIndex = computed(() => {
+  const index = _.findIndex(options.value, { id: form.id })
+
+  return index === -1 ? null : index
 })
 
-// watch for changes in theoptions and update the form id if the selected location is already in the options
-watchEffect(() => {
-  if (props.location.selected.length > 0) {
-    const selected = _.head(props.location.selected)
-    const index = _.findIndex(options.value, {id: selected.id})
+const heading = computed(() => {
+  const { selected, location_id } = props.location
 
-    if (index > -1)
-      form.id = index
-  }
+  return `${selected ? nameWithSystem(selected) : 'Unknown'} (${location_id})`
 })
 
-const currentSelected = computed(() =>  {
-  const current = _.head(_.filter(props.location.data, 'selected'))
+function nameWithSystem(suggestion) {
+  return _.compact([suggestion.system?.name, suggestion.name]).join(' - ')
+}
 
-  if (_.isUndefined(current))
-    return `Unknown (${form.location_id})`
+function submitter(user) {
+  const mainCharacter = user?.main_character?.name
+  const otherCharacters = _.map(user?.characters, 'name').filter((name) => name !== mainCharacter)
 
-  let current_system = _.get(current, 'system.name', '?');
+  return (mainCharacter ?? 'an unknown user') + (otherCharacters.length > 0 ? ` (${otherCharacters.join(', ')})` : '')
+}
 
-  return `${current_system} - ${current.name} (${current.location_id})`
-})
+watch(() => props.location.selected?.id, (selectedId) => {
+  if (selectedId)
+    form.id = selectedId
+}, { immediate: true })
 
+// The radio list copies its choice once, so new options need a new list.
+const listVersion = ref(0)
+watch(options, () => listVersion.value++)
 </script>

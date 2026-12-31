@@ -120,3 +120,33 @@ it('creates an open-to-all group through the wizard (admin)', function (string $
 
     snap($page, "acl-create-wizard-everyone-{$device}");
 })->with(['desktop', 'iphone']);
+
+it('shows what the server refuses in the wizard', function () {
+    $character = actingAsCharacter();
+    grantAclAdmin($character->character_id);
+    $toReview = function (mixed $page, string $visibleText): void {
+        foreach (range(1, 4) as $step) {
+            $page->click('Next');
+        }
+        $page->waitForText($visibleText);
+    };
+
+    $page = visit('/acl/create');
+    $page->waitForText('New group');
+    $page->type('role-name', 'Logistics');
+    $toReview($page, 'Review the group before creating it.');
+
+    rewriteNextRequest($page, '"permissions":[]', '"permissions":["no-such-permission"]');
+    $page->click('Create group');
+    $page->waitForText('The selected permissions.0 is invalid.');
+
+    rewriteNextRequest($page, '"name":"Logistics"', '"name":""');
+    $page->click('Create group');
+    waitUntil($page, "document.getElementById('role-name') !== null");
+    $page->waitForText('The name field is required.');
+    $page->assertScript("document.getElementById('role-name').getAttribute('aria-invalid')", 'true');
+    $page->assertScript("document.getElementById(document.getElementById('role-name').getAttribute('aria-describedby'))?.textContent.trim()", 'The name field is required.');
+    $page->assertNoJavaScriptErrors();
+
+    expect(Role::query()->where('name', 'Logistics')->exists())->toBeFalse();
+});
