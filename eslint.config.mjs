@@ -9,7 +9,7 @@ const bareStringOptions = {
     // Punctuation, symbols and names that are the same in every language.
     allowlist: [
         "(", ")", ",", ".", "…", "&", "+", "-", "=", "*", "/", "#", "%", "!", "?", ":", "[", "]", "{", "}", "<", ">",
-        "·", "•", "‐", "–", "—", "−", "|", "×", "SeAT plus", "Seat Plus", "ISK", "N/A",
+        "·", "•", "‐", "–", "—", "−", "|", "×", "→", "SeAT plus", "Seat Plus", "ISK", "N/A",
     ],
     attributes: {
         "/.+/": [
@@ -23,8 +23,6 @@ const bareStringOptions = {
 // Files whose texts are not translated yet. The list only shrinks: a file without bare strings must leave it.
 const filesWithBareStrings = [
     "resources/js/Pages/AccessControl/RoleHub.vue",
-    "resources/js/Pages/Auth/Login.vue",
-    "resources/js/Pages/Auth/MissingRequiredScopes.vue",
     "resources/js/Pages/Character/Assets.vue",
     "resources/js/Pages/Character/Mail/Index.vue",
     "resources/js/Pages/Configuration/Commands.vue",
@@ -43,21 +41,6 @@ const filesWithBareStrings = [
     "resources/js/Pages/Configuration/UserList.vue",
     "resources/js/Pages/Configuration/UserListElement.vue",
     "resources/js/Pages/Configuration/UserSettings.vue",
-    "resources/js/Pages/Corporation/MemberTracking/MemberTrackingComponent.vue",
-    "resources/js/Pages/Corporation/MemberTracking/MemberTrackingListElementForSmallDevices.vue",
-    "resources/js/Pages/Dashboard/CharacterApplication.vue",
-    "resources/js/Pages/Dashboard/Characters.vue",
-    "resources/js/Pages/Dashboard/Enlistment.vue",
-    "resources/js/Pages/Dashboard/PendingCharacter.vue",
-    "resources/js/Pages/Employment/Index.vue",
-    "resources/js/Pages/Employment/Inspect.vue",
-    "resources/js/Pages/Employment/ObservationComponent.vue",
-    "resources/js/Pages/EnableEsiSearch.vue",
-    "resources/js/Pages/Error.vue",
-    "resources/js/Pages/Onboarding/AddCharacters.vue",
-    "resources/js/Pages/Onboarding/Index.vue",
-    "resources/js/Pages/Onboarding/Introduction.vue",
-    "resources/js/Pages/Onboarding/OnboardingEnlistment.vue",
     "resources/js/Pages/Recruitment/Manage/Index.vue",
     "resources/js/Pages/Recruitment/Manage/ManagePostingCard.vue",
     "resources/js/Pages/Recruitment/Portal/Index.vue",
@@ -107,15 +90,6 @@ const filesWithBareStrings = [
     "resources/js/Shared/Components/Wallet/Transaction/WalletTransactionComponent.vue",
     "resources/js/Shared/Components/Wallet/Transaction/WalletTransactionRowComponent.vue",
     "resources/js/Shared/Components/Wallet/WalletFilter.vue",
-    "resources/js/Shared/Layout/Tabs/BarWithUnderline.vue",
-    "resources/js/Shared/Modals/ModalWithFooter.vue",
-    "resources/js/Shared/Modals/WithDismissButtonModal.vue",
-    "resources/js/Shared/Pagination.vue",
-    "resources/js/Shared/SeatPlusSelect.vue",
-    "resources/js/Shared/SidebarLayout/DarkSidebar.vue",
-    "resources/js/Shared/SidebarLayout/ImpersonatingBanner.vue",
-    "resources/js/Shared/SidebarLayout/RequiredScopesWarning.vue",
-    "resources/js/Shared/Toasts/Toast.vue",
 ];
 
 const missingFiles = filesWithBareStrings.filter((file) => ! existsSync(new URL(file, import.meta.url)));
