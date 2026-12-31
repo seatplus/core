@@ -233,6 +233,35 @@ test('the message for an impersonated applicant speaks the language of the appli
         ->assertSessionHas('success', "Impersonating {$applicant->mainCharacter->name}");
 });
 
+test('the end of an impersonation after the decision is explained in the language of the recruiter', function (string $recruiterLocale, string $applicantLocale, string $message) {
+    assignPermissionToTestUser(['superuser']);
+    $this->test_user->update(['locale' => $recruiterLocale]);
+    $applicant = Event::fakeFor(fn () => User::factory()->create(['locale' => $applicantLocale]));
+    $application = $applicant->application()->create(['corporation_id' => $this->test_character->corporation_id]);
+
+    $this->actingAs($this->test_user)->post(route('impersonate.recruit', ['application_id' => $application->id]));
+    $application->update(['status' => 'rejected']);
+
+    $this->get(route('home'))
+        ->assertRedirect(route('recruitment.reviews'))
+        ->assertSessionHas('warning', $message);
+    $this->assertAuthenticatedAs($this->test_user);
+})->with([
+    'German recruiter' => ['de', 'en', 'Diese Bewerbung ist nicht mehr offen. Die Nutzeransicht wurde deshalb beendet.'],
+    'English recruiter' => ['en', 'de', 'This application is no longer open, so the impersonation has ended.'],
+]);
+
+test('a refused EVE login during an impersonation is explained in German', function () {
+    assignPermissionToTestUser(['superuser']);
+    $user = Event::fakeFor(fn () => User::factory()->create(['locale' => 'de']));
+
+    $this->actingAs($this->test_user)->post(route('impersonate.start', $user->id));
+
+    $this->get(route('auth.eve'))
+        ->assertRedirect(route('home'))
+        ->assertSessionHas('error', 'Beende die Nutzeransicht, bevor du dich mit einem Charakter anmeldest.');
+});
+
 test('an unresolved id is called unknown in the language of the user', function (array $entity, string $name) {
     $this->test_user->update(['locale' => 'de']);
     cache(['entityById:98000123' => ['id' => 98000123, ...$entity]]);

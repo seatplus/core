@@ -215,3 +215,48 @@ it('names the impersonated user in German', function (string $device) {
     $page->navigate('/home')->waitForText($device === 'iphone' ? 'Angemeldet als Jane Target' : 'Du siehst alles genau so wie Jane Target.');
     assertGerman($page, "de-c-impersonation-{$device}");
 })->with(['desktop', 'iphone']);
+
+it('explains in German why an impersonated user gets no login with EVE', function (string $device) {
+    config(['web.config.ONBOARDING' => true]);
+    actingAsSuperuser();
+    $target = makeOnboardedUser('Jane Target');
+    $target->update(['locale' => 'de']);
+    $character = $target->characters()->firstOrFail();
+    attachOwnedCharacter($character);
+    cache()->flush();
+    $loginLinks = "document.querySelectorAll('a[href*=\"/auth/eve\"]').length";
+
+    $page = deviceVisit($device, route('server.settings', absolute: false));
+    $page->click('li:has-text("Jane Target") button:has-text("Impersonate")');
+    waitUntil($page, "location.pathname === '/home' && document.querySelector('[data-test=impersonating-banner]') !== null");
+
+    $page->navigate(route('character.assets', absolute: false))->waitForText('2 Charakteren fehlen Berechtigungen');
+    $page->click('Details anzeigen');
+    $page->waitForText('Details ausblenden');
+    $page->assertScript("{$loginLinks} === 0");
+    assertGerman($page, "de-e-scope-warning-{$device}");
+
+    $page->navigate('/onboarding?step=3')->waitForText('Charaktere hinzufügen');
+    $page->assertScript("{$loginLinks} === 0");
+    assertGerman($page, "de-e-onboarding-{$device}");
+
+    $page->navigate(route('enable_esi_search', absolute: false))->waitForText('Jane Target');
+    $page->assertSee('Nur der Inhaber des Accounts kann die Scopes aktualisieren.');
+    $page->assertScript("{$loginLinks} === 0");
+    assertGerman($page, "de-e-enable-esi-search-{$device}");
+
+    SsoScopes::query()->create([
+        'morphable_id' => $character->corporation->corporation_id,
+        'morphable_type' => CorporationInfo::class,
+        'type' => 'default',
+        'selected_scopes' => ['esi-skills.read_skills.v1'],
+    ]);
+    updateRefreshTokenWithScopes($character->refreshToken, ['publicData']);
+    cache()->flush();
+    // Only production enforces the scopes.
+    app()->detectEnvironment(fn (): string => 'production');
+    $page->navigate('/home')->waitForText('Diesen Charakteren fehlen ESI-Scopes.');
+    $page->assertSee('Nur der Inhaber des Accounts kann die Scopes aktualisieren.');
+    $page->assertScript("{$loginLinks} === 0");
+    assertGerman($page, "de-e-missing-scopes-{$device}");
+})->with(['desktop', 'iphone']);
