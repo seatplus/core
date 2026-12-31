@@ -17,20 +17,20 @@
           <div
             v-for="character in characters"
             :key="character.character_id"
-            class="rounded-lg border border-gray-300 bg-white p-4 shadow-xs space-y-4"
+            class="rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line space-y-4"
           >
             <div class="flex items-center space-x-3">
-              <div class="h-10 w-10 rounded-full bg-gray-200 animate-pulse" />
+              <div class="h-10 w-10 rounded-full bg-surface-strong animate-pulse" />
               <div class="flex-1 space-y-2">
-                <div class="h-3 w-1/3 rounded bg-gray-200 animate-pulse" />
-                <div class="h-3 w-1/4 rounded bg-gray-100 animate-pulse" />
+                <div class="h-3 w-1/3 rounded bg-surface-strong animate-pulse" />
+                <div class="h-3 w-1/4 rounded bg-surface-strong animate-pulse" />
               </div>
             </div>
             <div class="space-y-2">
               <div
                 v-for="n in 3"
                 :key="n"
-                class="h-3 w-full rounded bg-gray-100 animate-pulse"
+                class="h-3 w-full rounded bg-surface-strong animate-pulse"
               />
             </div>
           </div>
@@ -74,7 +74,3 @@ defineProps({
 
 const pageTitle = 'Character Contacts'
 </script>
-
-<style scoped>
-
-</style>

@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Seatplus\Auth\Models\Permissions\Permission;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
+use Seatplus\Eveapi\Models\Wallet\Balance;
 use Seatplus\Eveapi\Models\Wallet\WalletJournal;
 use Seatplus\Eveapi\Models\Wallet\WalletTransaction;
 
@@ -34,11 +35,7 @@ it('does not scroll sideways on a phone', function (string $routeName, string $t
     $page->waitForText($text);
     $page->waitForEvent('networkidle');
 
-    // The layout clips the document, so a page that is too wide scrolls inside <main>.
-    $overflow = $page->script(<<<'JS'
-        [document.documentElement, document.querySelector('main')].map((element) => Math.max(0, element.scrollWidth - element.clientWidth))
-        JS);
-    expect($overflow)->toBe([0, 0]);
+    expect(sidewaysOverflow($page))->toBe([0, 0]);
 })->with([
     'wallets' => ['character.wallets', 'Character Wallets'],
     'dashboard' => ['home', 'Home'],
@@ -57,4 +54,53 @@ it('has the page title as its only first-level heading', function (string $devic
     'dashboard' => ['home', 'Home'],
     'mails' => ['character.mails', 'Character Mails'],
     'user settings' => ['user.settings', 'User Settings'],
+]);
+
+it('does not scroll sideways on a phone with long values', function (string $url, string $text) {
+    $character = actingAsCharacter();
+    $character->forceFill(['name' => 'Bartholomew Featherstonehaugh Wolfe I'])->save();
+    $character->corporation->forceFill(['name' => 'The Honourable Corporation Of Interstellar Merchants'])->save();
+    Balance::factory()->create([
+        'balanceable_id' => $character->character_id,
+        'balanceable_type' => CharacterInfo::class,
+        'balance' => 123_456_789_012.34,
+    ]);
+    seedCharacterSkills($character);
+
+    $page = deviceVisit('iphone', $url);
+    $page->waitForText($text);
+    $page->waitForEvent('networkidle');
+
+    expect(sidewaysOverflow($page))->toBe([0, 0]);
+})->with([
+    'skills' => ['/character/skills', 'Small Hybrid Turret'],
+    'dashboard' => ['/home', '123,456,789,012.34'],
+]);
+
+it('shows the label of a card beside a long corporation name', function (string $device, string $url, string $label) {
+    $character = actingAsSuperuserWithWallet();
+    $character->forceFill(['name' => 'Bartholomew Featherstonehaugh Wolfe I'])->save();
+    $character->corporation->forceFill(['name' => str_repeat('The Honourable Corporation Of Interstellar Merchants ', 3)])->save();
+    makeCharacterContracts($character, 1);
+    cache()->flush();
+    $labelElement = "[...document.querySelectorAll('main .overflow-hidden > :first-child div')].find((element) => element.children.length === 0 && element.textContent.trim() === '{$label}')";
+    $card = "{$labelElement}.closest('.overflow-hidden')";
+
+    $page = deviceVisit($device, $url);
+    waitUntil($page, "!! {$labelElement} && ({$card}.scrollIntoView(), {$card}.querySelector('h3 + p')?.textContent.includes('Honourable'))");
+
+    expect(cutTexts($page, $card, [$label]))->toBe([]);
+    expect($page->script(<<<JS
+        (() => {
+            const label = {$labelElement}.getBoundingClientRect();
+            const name = {$card}.querySelector('h3 + p').getBoundingClientRect();
+
+            return label.top >= name.bottom || label.bottom <= name.top || label.left - name.right >= 8;
+        })()
+        JS))->toBeTrue();
+})->with(['desktop', 'iphone'])->with([
+    'contracts' => ['/character/contracts', 'Contracts'],
+    'journal' => ['/character/wallets', 'Journal'],
+    'transactions' => ['/character/wallets', 'Transaction'],
+    'balance' => ['/character/wallets', 'Balance'],
 ]);

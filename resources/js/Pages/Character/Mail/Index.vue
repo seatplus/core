@@ -4,7 +4,6 @@
       <div class="space-y-3">
         <RequiredScopesWarning :dispatch-transfer-object="dispatchTransferObject" />
 
-
         <PageHeader :page-title="pageTitle">
           <template #primary>
             <DispatchUpdateButton />
@@ -14,16 +13,23 @@
           </template>
         </PageHeader>
 
-        <div class="block lg:hidden">
-          <MobileMailList v-model:selected-id="selectedId" />
+        <!-- MultiColumnLayout shows the aside from xl on, so the list has to stay until then. -->
+        <div class="xl:hidden">
+          <MobileMailList />
         </div>
 
-        <div class="hidden md:block space-y-3">
+        <div class="hidden space-y-3 xl:block">
           <MailRepresentation
             v-if="selectedId"
             :key="selectedId"
             :mail-id="selectedId"
           />
+          <p
+            v-else-if="hasMails"
+            class="py-24 text-center text-sm text-content-muted"
+          >
+            Select a mail to read it
+          </p>
         </div>
       </div>
     </div>
@@ -40,7 +46,8 @@ export default {
 </script>
 
 <script setup>
-import {ref} from "vue";
+import { computed, ref } from "vue";
+import { usePage } from "@inertiajs/vue3";
 import RequiredScopesWarning from "@/Shared/SidebarLayout/RequiredScopesWarning.vue";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
 import DispatchUpdateButton from "@/Shared/Components/SlideOver/DispatchUpdateButton.vue";
@@ -61,12 +68,10 @@ defineProps({
     }
 });
 
+const page = usePage()
+
 const selectedId = ref(null)
+const hasMails = computed(() => page.props.mailHeaders?.data?.length > 0)
 
 const pageTitle = 'Character Mails'
 </script>
-
-<style scoped>
-
-</style>
-

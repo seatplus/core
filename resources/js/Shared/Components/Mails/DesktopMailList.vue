@@ -1,8 +1,7 @@
 <template>
-  <!-- scroll-region: lets Inertia preserve this container's scroll position so
-       <InfiniteScroll> merges the next page in place instead of jumping to top. -->
+  <!-- scroll-region: Inertia keeps the scroll position when the next page is merged in. -->
   <div
-    class="absolute inset-0 overflow-y-auto"
+    class="absolute inset-0 overflow-y-auto bg-surface-raised"
     scroll-region=""
   >
     <InfiniteScroll
@@ -12,38 +11,55 @@
     >
       <ul
         id="desktop-mail-list"
-        class="divide-y divide-gray-200"
+        class="divide-y divide-line"
       >
         <li
           v-for="mail in mails"
           :key="mail.id"
-          :class="[mail.current ? 'bg-gray-200 text-gray-900' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900', 'flex space-x-3 cursor-pointer' ,'py-6 px-4 sm:px-6 lg:px-8 rounded-md ml-1 mr-1']"
-          @click="emitSelection(mail.id)"
         >
-          <EveImage
-            :object="{character_id: mail.from}"
-            tailwind_class="h-6 w-6 rounded-full"
-          />
-          <div class="flex-1 space-y-1">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-medium">
+          <button
+            type="button"
+            class="flex w-full cursor-pointer gap-3 px-6 py-4 text-left text-sm transition-colors duration-150 ease-in-out focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+            :class="mail.current ? 'bg-accent-soft' : 'hover:bg-surface-muted'"
+            :aria-current="mail.current ? 'true' : undefined"
+            @click="emitSelection(mail.id)"
+          >
+            <EveImage
+              :object="{character_id: mail.from}"
+              tailwind_class="h-6 w-6 rounded-full"
+              class="shrink-0"
+            />
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex items-baseline justify-between gap-3">
                 <ResolveIdToName
                   :id="mail.from"
-                  :tailwind-class="mail.current ? 'text-gray-900 text-sm font-medium' : 'text-gray-600 text-sm font-medium'"
+                  class="min-w-0"
+                  :tailwind-class="mail.current ? 'truncate font-semibold text-accent-soft-content' : 'truncate font-semibold text-content'"
                 />
-              </h3>
-              <Time
-                :timestamp="mail.timestamp"
-                :class="['text-sm', mail.current ? 'text-gray-800' : 'text-gray-500']"
-              />
+                <Time
+                  :timestamp="mail.timestamp"
+                  class="shrink-0 text-xs"
+                  :class="mail.current ? 'text-accent-soft-content' : 'text-content-muted'"
+                />
+              </div>
+              <p
+                class="wrap-break-word"
+                :class="mail.current ? 'text-accent-soft-content' : 'text-content-secondary'"
+              >
+                {{ mail.subject }}
+              </p>
             </div>
-            <p :class="['text-sm', mail.current ? 'text-gray-800' : 'text-gray-500']">
-              {{ mail.subject }}
-            </p>
-          </div>
+          </button>
         </li>
       </ul>
     </InfiniteScroll>
+
+    <p
+      v-if="! mails.length"
+      class="px-6 py-4 text-sm text-content-muted"
+    >
+      No mails
+    </p>
   </div>
 </template>
 
@@ -74,7 +90,3 @@ const mails = computed(() => _.map(page.props.mailHeaders?.data ?? [], result =>
     current: _.isEqual(props.selectedId, result.id),
 })))
 </script>
-
-<style scoped>
-
-</style>

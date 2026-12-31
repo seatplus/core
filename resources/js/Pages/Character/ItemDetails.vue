@@ -1,6 +1,6 @@
 <template>
   <div>
-    <AppHead :app-title="object.name" />
+    <AppHead :app-title="name" />
     <PageHeader :breadcrumbs="breadcrumbs">
       <span class="flex items-center gap-4">
         <EveImage
@@ -8,7 +8,7 @@
           :size="256"
           tailwind_class="h-12 w-12 rounded-full"
         />
-        {{ object.name }}
+        {{ name }}
       </span>
     </PageHeader>
 
@@ -32,6 +32,7 @@ const props = defineProps({
 });
 
 const object = _.first(props.item.data)
+const name = object.name ?? object.type?.name ?? ''
 const breadcrumbs = ref([
     {
         name: 'Character Assets',
@@ -45,7 +46,3 @@ if(object.container)
         route: itemRoute.url({character_id: object.owner_id, item_id: object.container.item_id})
     })
 </script>
-
-<style scoped>
-
-</style>

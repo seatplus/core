@@ -103,3 +103,101 @@ it('shows the page when a mail subject contains an opening script tag', function
 
     visit('/character/mails')->assertSee('Fleet <!--<script> tonight');
 });
+
+/** A mail to $character that was sent $hoursAgo. */
+function sendMailTo(CharacterInfo $character, string $subject, string $body, int $hoursAgo): Mail
+{
+    $mail = Mail::factory()->create([
+        'subject' => $subject,
+        'body' => $body,
+        'timestamp' => now()->subHours($hoursAgo)->format('Y-m-d H:i:s'),
+    ]);
+    MailRecipients::factory()->create([
+        'mail_id' => $mail->id,
+        'receivable_id' => $character->character_id,
+        'receivable_type' => CharacterInfo::class,
+    ]);
+
+    return $mail;
+}
+
+/** A JS expression for the texts of the entries of the desktop list that are marked as open. */
+const OPEN_MAIL_ENTRIES = <<<'JS'
+    [...document.querySelectorAll('#desktop-mail-list > li')]
+        .filter((entry) => entry.matches('[aria-current="true"]') || entry.querySelector('[aria-current="true"]') !== null)
+        .map((entry) => entry.textContent)
+    JS;
+
+/** Expects that the entry with $subject is the only one marked as open. */
+function assertOpenMail(mixed $page, string $subject): void
+{
+    waitUntil($page, '((entries) => entries.length === 1 && entries[0].includes('.json_encode($subject).'))('.OPEN_MAIL_ENTRIES.')', 3000);
+}
+
+/** A JS expression for how often the page requested the content of a mail. */
+const MAIL_CONTENT_REQUESTS = "performance.getEntriesByType('resource').filter((entry) => entry.name.includes('/character/mails/content/')).length";
+
+it('opens a mail with the keyboard and marks it as the current one', function () {
+    $character = actingAsCharacter();
+    sendMailTo($character, 'Fleet tonight', 'Bring a logistics ship.', 1);
+    sendMailTo($character, 'Moon mining', 'The extraction is ready.', 2);
+    $entryButton = fn (int $position): string => "document.querySelector('#desktop-mail-list > li:nth-child({$position}) button')";
+
+    $page = visit('/character/mails');
+    $page->waitForText('Moon mining');
+    $page->assertScript('('.OPEN_MAIL_ENTRIES.').length', 0);
+
+    tabToWithVisibleFocus($page, $entryButton(1));
+    pressOnFocused($page, 'Enter');
+    $page->waitForText('Bring a logistics ship.');
+    assertOpenMail($page, 'Fleet tonight');
+
+    tabToWithVisibleFocus($page, $entryButton(2));
+    pressOnFocused($page, 'Space');
+    $page->waitForText('The extraction is ready.');
+    assertOpenMail($page, 'Moon mining');
+    $page->assertScript(MAIL_CONTENT_REQUESTS, 2);
+    $page->assertNoSmoke();
+});
+
+it('opens a mail once when it is clicked', function () {
+    $character = actingAsCharacter();
+    sendMailTo($character, 'Fleet tonight', 'Bring a logistics ship.', 1);
+
+    $page = visit('/character/mails');
+    $page->click('#desktop-mail-list > li');
+    $page->waitForText('Bring a logistics ship.');
+    $page->waitForEvent('networkidle');
+
+    $page->assertScript(MAIL_CONTENT_REQUESTS, 1);
+    $page->assertScript("document.body.innerText.split('Bring a logistics ship.').length - 1", 1);
+});
+
+it('asks to select a mail while none is open', function () {
+    $character = actingAsCharacter();
+    sendMailTo($character, 'Fleet tonight', 'Bring a logistics ship.', 1);
+
+    $page = visit('/character/mails');
+    $page->waitForText('Fleet tonight');
+    waitUntil($page, "document.querySelector('main').innerText.includes('Select a mail')", 3000);
+
+    $page->click('#desktop-mail-list > li');
+    $page->waitForText('Bring a logistics ship.');
+    $page->assertDontSee('Select a mail');
+});
+
+it('does not ask to select a mail where there is nothing to select', function (string $device, bool $hasMail) {
+    $character = actingAsCharacter();
+    if ($hasMail) {
+        sendMailTo($character, 'Fleet tonight', 'Bring a logistics ship.', 1);
+    }
+
+    $page = deviceVisit($device, '/character/mails');
+    $page->waitForText('Character Mails');
+    $page->waitForEvent('networkidle');
+
+    $page->assertDontSee('Select a mail');
+})->with([
+    'phone, where a mail opens in the list' => ['iphone', true],
+    'no mails' => ['desktop', false],
+]);

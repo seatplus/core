@@ -7,7 +7,7 @@
     >
       <ul
         id="mobile-mail-list"
-        class="divide-y divide-gray-200"
+        class="divide-y divide-line overflow-hidden rounded-lg bg-surface-raised shadow-sm dark:ring-1 dark:ring-line"
       >
         <Disclosure
           v-for="mail in mailHeaders"
@@ -15,36 +15,42 @@
           v-slot="{open}"
           as="li"
         >
-          <DisclosureButton class="flex w-full py-2 hover:bg-violet-200 focus:outline-hidden focus-visible:ring-3 focus-visible:ring-violet-500/75">
-            <div class="flex w-full space-x-3">
-              <EveImage
-                :object="{character_id: mail.from}"
-                tailwind_class="h-6 w-6 rounded-full"
-              />
-              <div class="flex-1 space-y-1">
-                <div class="flex items-center justify-between">
-                  <div class="space-x-1 inline-flex">
-                    <ResolveIdToName
-                      :id="mail.from"
-                      :tailwind-class="isSelected(mail) ? 'text-sm font-medium text-indigo-900' : 'text-sm font-medium'"
-                    />
-                    <Time
-                      :timestamp="mail.timestamp"
-                      :class="['text-sm', isSelected(mail) ? 'text-indigo-500' : 'text-gray-500']"
-                    />
-                  </div>
-                  <ChevronUpIcon
-                    :class="open ? 'transform rotate-180' : ''"
-                    class="w-5 h-5"
-                  />
-                </div>
-                <p class="flex text-sm text-gray-500">
-                  {{ mail.subject }}
-                </p>
+          <DisclosureButton
+            class="flex w-full cursor-pointer gap-3 px-4 py-3 text-left text-sm transition-colors duration-150 ease-in-out focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+            :class="open ? 'bg-accent-soft' : 'hover:bg-surface-muted'"
+          >
+            <EveImage
+              :object="{character_id: mail.from}"
+              tailwind_class="h-6 w-6 rounded-full"
+              class="shrink-0"
+            />
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex items-baseline justify-between gap-3">
+                <ResolveIdToName
+                  :id="mail.from"
+                  class="min-w-0"
+                  :tailwind-class="open ? 'truncate font-semibold text-accent-soft-content' : 'truncate font-semibold text-content'"
+                />
+                <Time
+                  :timestamp="mail.timestamp"
+                  class="shrink-0 text-xs"
+                  :class="open ? 'text-accent-soft-content' : 'text-content-muted'"
+                />
               </div>
+              <p
+                class="wrap-break-word"
+                :class="open ? 'text-accent-soft-content' : 'text-content-secondary'"
+              >
+                {{ mail.subject }}
+              </p>
             </div>
+            <ChevronDownIcon
+              class="h-5 w-5 shrink-0 transition-transform duration-150"
+              :class="open ? 'rotate-180 text-accent-soft-icon' : 'text-content-subtle'"
+              aria-hidden="true"
+            />
           </DisclosureButton>
-          <DisclosurePanel class="space-y-2">
+          <DisclosurePanel class="space-y-2 bg-surface-muted p-2 sm:p-4">
             <MailRepresentation
               v-if="open"
               :key="mail.id"
@@ -54,6 +60,13 @@
         </Disclosure>
       </ul>
     </InfiniteScroll>
+
+    <p
+      v-if="! mailHeaders.length"
+      class="py-4 text-center text-sm text-content-muted"
+    >
+      No mails
+    </p>
   </DeferredContent>
 </template>
 
@@ -65,26 +78,10 @@ import Time from "@/Shared/Time.vue";
 import ResolveIdToName from "../../ResolveIdToName.vue";
 import { InfiniteScroll, usePage } from "@inertiajs/vue3";
 import { computed } from "vue";
-import { ChevronUpIcon } from "@heroicons/vue/20/solid";
+import { ChevronDownIcon } from "@heroicons/vue/20/solid";
 import {Disclosure, DisclosureButton, DisclosurePanel} from "@headlessui/vue";
-
-const props = defineProps({
-    selectedId: {
-        type: Number,
-        required: false,
-        default: null
-    }
-});
-
-defineEmits(['update:selectedId']);
 
 const page = usePage()
 
 const mailHeaders = computed(() => page.props.mailHeaders?.data ?? [])
-
-const isSelected = (mail) => mail.id === props.selectedId
 </script>
-
-<style scoped>
-
-</style>

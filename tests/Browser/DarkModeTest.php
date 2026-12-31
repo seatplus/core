@@ -84,3 +84,13 @@ it('keeps the filter input readable in the dark', function () {
     $page->assertScript(IS_DARK, true);
     $page->assertScript("getComputedStyle(document.getElementById('wallet-ref-type-filter')).backgroundColor !== 'rgb(255, 255, 255)'", true);
 });
+
+it('keeps the asset search readable in the dark', function () {
+    actingAsCharacter();
+
+    $page = visit('/character/assets');
+    storeTheme($page, 'dark', 'Character Assets');
+
+    $page->assertScript(IS_DARK, true);
+    $page->assertScript("getComputedStyle(document.getElementById('search')).backgroundColor !== 'rgb(255, 255, 255)'", true);
+});

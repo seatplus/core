@@ -1,82 +1,62 @@
 <template>
-  <!-- Empty: the character has no trained skills yet. -->
   <div
     v-if="isEmpty"
     class="text-center py-12"
   >
-    <AcademicCapIcon class="mx-auto h-12 w-12 text-gray-400" />
-    <h3 class="mt-2 text-sm font-semibold text-gray-900">
+    <AcademicCapIcon
+      class="mx-auto h-12 w-12 text-content-subtle"
+      aria-hidden="true"
+    />
+    <h3 class="mt-2 text-sm font-semibold text-content">
       No skills found.
     </h3>
-    <p class="mt-1 text-sm text-gray-500">
+    <p class="mt-1 text-sm text-content-muted">
       This character has no trained skills yet, or the data has not been fetched.
     </p>
   </div>
 
-  <!-- One card per skill group, matching the modern SkillQueue card. -->
   <template v-else>
     <CardWithHeader
       v-for="(groupSkills, group) in groupedSkills"
       :key="group"
     >
       <template #header>
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-lg leading-6 font-medium text-gray-900">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h3 class="text-lg leading-6 font-medium text-content">
             {{ group }}
           </h3>
-          <div class="flex items-center space-x-3 text-sm text-gray-500">
-            <span>{{ sumSkillpoints(groupSkills) }} total skillpoints</span>
-            <div class="flex space-x-1.5">
-              <div class="flex">
-                <div class="shrink-0 self-center">
-                  <StarIcon class="h-4 w-4" />
-                </div>
-                <span>active</span>
-              </div>
-              <div class="flex">
-                <div class="shrink-0 self-center">
-                  <StarIconOutline class="h-4 w-4" />
-                </div>
-                <span>trained</span>
-              </div>
-            </div>
-          </div>
+          <span class="text-sm tabular-nums text-content-muted">{{ sumSkillpoints(groupSkills) }} total skillpoints</span>
         </div>
       </template>
-      <dl class="divide-y divide-gray-200 px-4 sm:px-6">
-        <LeftAlignedData
+      <ul class="divide-y divide-line px-4 sm:px-6">
+        <li
           v-for="skill in groupSkills"
           :key="skill.skill_id"
+          class="flex items-center justify-between gap-4 py-3"
         >
-          <template #title>
+          <span class="min-w-0 text-sm font-medium text-content">
             {{ skill.name }}
-          </template>
-          <template #description>
-            <div class="flex justify-end">
-              <div
-                v-for="level in levels(skill)"
-                :key="level.key"
-              >
-                <StarIcon
-                  v-if="level.active"
-                  class="h-4 w-4"
-                />
-                <StarIconOutline
-                  v-else
-                  class="h-4 w-4"
-                />
-              </div>
-            </div>
-          </template>
-        </LeftAlignedData>
-      </dl>
+          </span>
+          <span
+            role="img"
+            :aria-label="levelLabel(skill)"
+            class="flex w-20 shrink-0 text-content-secondary"
+          >
+            <component
+              :is="level <= skill.active_skill_level ? StarIcon : StarIconOutline"
+              v-for="level in skill.trained_skill_level"
+              :key="level"
+              class="h-4 w-4"
+            />
+          </span>
+        </li>
+      </ul>
     </CardWithHeader>
   </template>
 </template>
 
 <script setup>
 import { computed } from "vue";
-import LeftAlignedData from "../../Layout/DataDisplay/LeftAlignedData.vue";
 import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
 import { StarIcon } from "@heroicons/vue/20/solid";
 import { StarIcon as StarIconOutline, AcademicCapIcon } from "@heroicons/vue/24/outline";
@@ -101,20 +81,7 @@ const isEmpty = computed(() => props.skills.length === 0);
 
 const sumSkillpoints = (skillGroup) => _.sumBy(skillGroup, "skillpoints_in_skill").toLocaleString();
 
-const levels = (skill) => {
-    const trainedLevels = [];
-
-    for (let i = 0; i < skill.trained_skill_level; i++) {
-        trainedLevels.push({
-            key: `${skill.skill_id}:${i}`,
-            active: i <= skill.active_skill_level,
-        });
-    }
-
-    return trainedLevels;
-};
+const levelLabel = ({ trained_skill_level, active_skill_level }) => active_skill_level < trained_skill_level
+    ? `Level ${trained_skill_level} of 5, ${active_skill_level} active`
+    : `Level ${trained_skill_level} of 5`;
 </script>
-
-<style scoped>
-
-</style>

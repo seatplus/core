@@ -3,6 +3,7 @@
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Pest\Browser\Api\PendingAwaitablePage;
 use Pest\Browser\Enums\Device;
 use Pest\Browser\Playwright\Playwright;
@@ -68,6 +69,12 @@ function deviceVisit(string $device, string $url, array $options = []): mixed
     return visit($url, $options);
 }
 
+// Views whose pages still have fixed colours. This list may only shrink, together with FILES_WITH_FIXED_COLORS.
+const VIEWS_WITHOUT_DARK_MODE = [
+    'acl-', 'corporation-member-tracking-', 'hub-', 'login-', 'manual-locations-', 'observation', 'onboarding-',
+    'recruitment-', 'scope-settings-', 'settings-',
+];
+
 /**
  * Settle before screenshotting: flip lazy EVE-image portraits/logos to eager so off-screen
  * (full-page) images fetch, wait for the network to go idle, then capture — so screenshots show
@@ -78,6 +85,71 @@ function snap($page, string $name): void
     $page->script("document.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; });");
     $page->waitForEvent('networkidle');
     $page->screenshot(true, $name);
+
+    if (Str::startsWith($name, VIEWS_WITHOUT_DARK_MODE)) {
+        return;
+    }
+
+    $unreadable = ['light' => unreadableElements($page)];
+
+    $page->script("document.documentElement.classList.add('dark')");
+    // Colours fade and the chart redraws.
+    $page->wait(0.4);
+    $page->screenshot(true, "{$name}-dark");
+    $unreadable['dark'] = unreadableElements($page);
+    $page->script("document.documentElement.classList.remove('dark')");
+
+    expect($unreadable)->toBe(['light' => [], 'dark' => []], "{$name} has too little contrast");
+}
+
+/**
+ * Lists visible texts below a contrast of 4.5:1 and icons below 3:1 (WCAG AA).
+ *
+ * @return list<string>
+ */
+function unreadableElements($page): array
+{
+    return $page->script(<<<'JS'
+        (() => {
+            const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+            const rgba = (color) => {
+                context.clearRect(0, 0, 1, 1);
+                context.fillStyle = color;
+                context.fillRect(0, 0, 1, 1);
+                return [...context.getImageData(0, 0, 1, 1).data];
+            };
+            const channel = (value) => value / 255 <= 0.03928 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4;
+            const luminance = ([r, g, b]) => 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+            const blend = (top, bottom) => [0, 1, 2].map((i) => top[i] * top[3] / 255 + bottom[i] * (1 - top[3] / 255));
+            const background = (element) => element
+                ? blend(rgba(getComputedStyle(element).backgroundColor), background(element.parentElement))
+                : [255, 255, 255];
+            const contrast = (element, behind) => {
+                const { color } = getComputedStyle(element, element.matches(':placeholder-shown') ? '::placeholder' : null);
+                const bottom = background(behind);
+                const [dark, light] = [luminance(blend(rgba(color), bottom)), luminance(bottom)].sort((a, b) => a - b);
+                return (light + 0.05) / (dark + 0.05);
+            };
+            const isVisible = (element) => {
+                const { width, height } = element.getBoundingClientRect();
+                return width >= 2 && height >= 2 && element.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+                    && ! element.closest('.sr-only, :disabled, [aria-disabled=true]');
+            };
+            const hasText = (element) => element.matches('input:not([type=checkbox], [type=radio]), textarea, select')
+                || [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+
+            return [...document.querySelectorAll('body *')].filter(isVisible).flatMap((element) => {
+                const isIcon = element.tagName === 'svg';
+                if (! isIcon && (element.closest('svg') || ! hasText(element))) {
+                    return [];
+                }
+                const ratio = contrast(element, isIcon ? element.parentElement : element);
+                return ratio < (isIcon ? 3 : 4.5)
+                    ? [`${ratio.toFixed(2)} ${element.tagName} "${element.textContent.trim().slice(0, 30)}" ${element.getAttribute('class') ?? ''}`]
+                    : [];
+            });
+        })()
+    JS);
 }
 
 /** Counts the rendered columns, implicit ones included, of the closest grid around $element (a JS expression). */
@@ -89,6 +161,61 @@ function gridColumnCount($page, string $element): ?int
             while (grid && getComputedStyle(grid).display !== 'grid') grid = grid.parentElement;
 
             return grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').length : null;
+        })()
+        JS);
+}
+
+/**
+ * How far the document and <main> scroll sideways, because the layout clips a page that is too wide.
+ *
+ * @return list<int>
+ */
+function sidewaysOverflow($page): array
+{
+    return $page->script(<<<'JS'
+        [document.documentElement, document.querySelector('main')].map((element) => Math.max(0, element.scrollWidth - element.clientWidth))
+        JS);
+}
+
+/**
+ * The $texts that $container (a JS expression) does not show in full, also if they are missing.
+ *
+ * @param  list<string>  $texts
+ * @return list<string>
+ */
+function cutTexts($page, string $container, array $texts): array
+{
+    $texts = json_encode($texts);
+
+    return $page->script(<<<JS
+        (() => {
+            const container = {$container};
+            const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+            const nodes = [];
+            while (walker.nextNode()) nodes.push(walker.currentNode);
+
+            const boxOf = (node) => {
+                const range = document.createRange();
+                range.selectNodeContents(node);
+
+                return range.getBoundingClientRect();
+            };
+            const isCut = (node) => {
+                const text = boxOf(node);
+                for (let element = node.parentElement; element; element = element === container ? null : element.parentElement) {
+                    const box = element.getBoundingClientRect();
+                    const clips = element === container || getComputedStyle(element).overflowX !== 'visible';
+                    if (clips && (text.right > box.right + 1 || text.left < box.left - 1 || text.bottom > box.bottom + 1)) return true;
+                }
+
+                return false;
+            };
+
+            return {$texts}.filter((text) => {
+                const shown = nodes.filter((node) => node.textContent.includes(text) && boxOf(node).width > 0);
+
+                return shown.length === 0 || shown.some(isCut);
+            });
         })()
         JS);
 }
@@ -736,7 +863,7 @@ function assertInspectableDetailsOpen(string $device, string $url, string $scree
     assetTextVisible($page, 'Outer Container');
     $page->script("document.querySelector('#assets-body li button').click()");
     $page->waitForText('Inner Container');
-    $page->script("document.querySelector('[role=dialog] button.absolute').click()");
+    $page->script("document.querySelector('[role=dialog] [data-test=asset-contents]').click()");
     $page->waitForText('Hidden Treasure');
     $page->assertScript("[...document.querySelectorAll('[role=dialog] .shadow-xl')].every((dialog) => getComputedStyle(dialog).opacity === '1')");
     snap($page, "{$screenshot}-container-{$device}");

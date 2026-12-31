@@ -5,6 +5,7 @@ use Seatplus\EsiClient\EsiClient;
 use Seatplus\EsiClient\Exceptions\EsiTransportException;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Contacts\Contact;
+use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 
 require_once __DIR__.'/helpers.php';
 
@@ -69,11 +70,11 @@ it('renders a contacts card for every character the user owns', function (string
     // which a below-the-fold card on the short iPhone viewport may never satisfy, so a name wait is
     // flaky. End-to-end name resolution is already covered by the single-card test above. One row
     // per owned character's card → at least two.
-    $page->assertScript("document.querySelectorAll('.max-h-96.overflow-y-auto ul > div').length >= 2");
+    $page->assertScript("document.querySelectorAll('[data-test=\"contact-row\"]').length >= 2");
 
     // Best-effort: bring each card into view so its portraits/names resolve for the screenshot.
     foreach (['0', '1'] as $cardIndex) {
-        $page->script("(document.querySelectorAll('.max-h-96.overflow-y-auto')[{$cardIndex}] ?? document.body).scrollIntoView({ block: 'center' })");
+        $page->script("(document.querySelectorAll('[data-test=\"contact-row\"]')[{$cardIndex}] ?? document.body).scrollIntoView({ block: 'center' })");
         $page->waitForEvent('networkidle');
     }
 
@@ -99,4 +100,41 @@ it('shows the id of a contact while ESI is unavailable', function (string $devic
     $page->assertNoSmoke();
 
     snap($page, "character-contacts-esi-down-{$device}");
+})->with(['desktop', 'iphone']);
+
+it('marks the filter that is active and filters by standing offset', function (string $device) {
+    $character = actingAsCharacter();
+    $contact = makeCharacterContact($character);
+    Contact::query()->update(['standing' => 7.25]);
+
+    // The corporation of the contact has another standing with the own corporation.
+    Contact::factory()->create([
+        'contactable_id' => $character->corporation_id,
+        'contactable_type' => CorporationInfo::class,
+        'contact_id' => $contact->corporation_id,
+        'contact_type' => 'corporation',
+        'standing' => -2.5,
+    ]);
+    Contact::factory()->create([
+        'contactable_id' => $character->character_id,
+        'contactable_type' => CharacterInfo::class,
+        'contact_id' => CharacterInfo::factory()->create()->character_id,
+        'contact_type' => 'character',
+        'standing' => 3.75,
+    ]);
+
+    $checked = "[...document.querySelectorAll('main input[type=radio]:checked')].map((radio) => radio.labels[0].textContent.trim()).join()";
+
+    $page = deviceVisit($device, '/character/contacts');
+    waitUntil($page, "document.body.innerText.includes('7.25') && document.body.innerText.includes('3.75')");
+
+    $page->script("[...document.querySelectorAll('main label')].find((label) => label.textContent.trim() === 'Only With Standing Offset').click()");
+    waitUntil($page, "! document.body.innerText.includes('3.75')", 3000);
+    $page->assertSee('7.25')->assertSee('-2.5');
+    $page->assertScript($checked, 'Only With Standing Offset');
+
+    $page->refresh();
+    waitUntil($page, "document.body.innerText.includes('7.25') && document.body.innerText.includes('3.75')");
+    $page->assertScript($checked, 'All contacts');
+    $page->assertNoSmoke();
 })->with(['desktop', 'iphone']);

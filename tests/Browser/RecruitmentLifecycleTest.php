@@ -205,7 +205,7 @@ it('onboarding — a refused removal shows the notice and keeps the application'
     cache()->flush();
 
     $page = deviceVisit($device, '/onboarding?step=4');
-    $page->click('span.bg-indigo-100');
+    $page->click('[data-test="open-application"]');
     $page->waitForText('Remove Application');
     $page->click('Remove Application');
 
@@ -518,3 +518,31 @@ it('reviews — the character update is a button that works with the keyboard', 
     $page->waitForText('updating');
     $page->assertNoSmoke();
 })->with(['Enter', 'Space']);
+
+it('reviews — the contracts tab breaks the names of the parties only between words', function () {
+    $character = actingAsCharacter();
+    makeRecruiterOfCorporation($character, 'can accept or deny applications');
+    openPostingWithStages($character->corporation_id, [['label' => 'Open', 'role' => null]]);
+    $application = seedApplicantAtStage($character->corporation_id, 'Jane Applicant', stage: 0);
+    makeCharacterContracts(CharacterInfo::query()->firstWhere('name', 'Jane Applicant'), 1);
+    cache()->flush();
+    $names = "[...document.querySelectorAll('[data-test=\"contract-party\"] h3')]";
+
+    $page = visit("/recruitment/application/{$application->id}");
+    $page->waitForText('Jane Applicant');
+    $page->click('[data-tab="Contracts"]');
+    waitUntil($page, "{$names}.length === 2 && {$names}.every((name) => name.textContent.includes('Applicant'))");
+
+    $lines = $page->script(<<<JS
+        {$names}.map((name) => {
+            const text = [...name.childNodes].find((node) => node.textContent.includes('Applicant'));
+            const start = text.textContent.indexOf('Applicant');
+            const range = document.createRange();
+            range.setStart(text, start);
+            range.setEnd(text, start + 'Applicant'.length);
+
+            return new Set([...range.getClientRects()].map((line) => line.top)).size;
+        })
+        JS);
+    expect($lines)->toBe([1, 1]);
+});

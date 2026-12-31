@@ -1,0 +1,59 @@
+<template>
+  <div
+    data-test="contract-party"
+    class="@container space-y-2 text-sm wrap-break-word"
+  >
+    <EntityByIdBlock
+      v-if="id"
+      :id="id"
+      :key="id"
+      :class="blockClass"
+      :image-size="10"
+      name-font-size="sm"
+    />
+    <p
+      v-else
+      class="text-content-muted"
+    >
+      None
+    </p>
+
+    <div v-if="secondaryId">
+      <p class="text-xs text-content-muted">
+        {{ secondaryLabel }}
+      </p>
+      <EntityByIdBlock
+        :id="secondaryId"
+        :key="secondaryId"
+        :class="blockClass"
+        :image-size="6"
+        name-font-size="xs"
+      />
+    </div>
+  </div>
+</template>
+
+<script setup>
+import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
+
+defineProps({
+    id: {
+        required: false,
+        type: Number,
+        default: 0
+    },
+    secondaryId: {
+        required: false,
+        type: Number,
+        default: 0
+    },
+    secondaryLabel: {
+        required: false,
+        type: String,
+        default: ''
+    }
+});
+
+// The block cuts the corporation, a contract needs both names in full.
+const blockClass = '*:first:mr-3 @max-[8rem]:*:first:hidden [&_p]:whitespace-normal'
+</script>

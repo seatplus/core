@@ -76,18 +76,18 @@ it('renders a dashboard card for every character the user owns', function (strin
     // Portraits lazy-load via EveImage's IntersectionObserver — let them attach.
     $page->wait(1);
 
-    // The dashboard renders one card (h-12 w-12 portrait) per owned character, not just
+    // The dashboard renders one card with a portrait per owned character, not just
     // the main. Assert both specific portraits resolve, and that exactly two character
     // portraits render — a main-only dashboard would show a single one.
     foreach ([$mainCharacter, $secondCharacter] as $character) {
         $page->assertAttributeContains(
-            "img.h-12.w-12[src*='characters/{$character->character_id}/portrait']",
+            "[data-test='character-card'] img[src*='characters/{$character->character_id}/portrait']",
             'src',
             "images.evetech.net/characters/{$character->character_id}/portrait",
         );
     }
 
-    $page->assertCount('img.h-12.w-12', 2);
+    $page->assertCount('[data-test="character-card"] img', 2);
 
     snap($page, "dashboard-multiple-characters-{$device}");
 })->with(['desktop', 'iphone']);
@@ -130,19 +130,30 @@ it('wires the character portrait to the EVE image server', function (string $dev
     $page->waitForText('Characters');
     $page->wait(1);
 
-    // Scope to the dashboard character-card portrait (h-12 w-12) so the locator
+    // Scope to the dashboard character-card portrait so the locator
     // resolves to exactly one element — the character also appears as the sidebar
-    // avatar (h-9 w-9), and a multi-match locator trips Playwright's strict mode.
+    // avatar, and a multi-match locator trips Playwright's strict mode.
     // assertAttributeContains waits for the (lazy) element to attach.
     //
     // We assert the *URL wiring* (correct CCP images.evetech.net portrait endpoint),
     // not that the bytes load — the factory character id has no real portrait on
     // Tranquility, so assertNoBrokenImages would be a false negative here.
-    $selector = "img.h-12.w-12[src*='characters/{$character->character_id}/portrait']";
+    $selector = "[data-test='character-card'] img[src*='characters/{$character->character_id}/portrait']";
 
     $page->assertAttributeContains(
         $selector,
         'src',
         "images.evetech.net/characters/{$character->character_id}/portrait",
     );
+})->with(['desktop', 'iphone']);
+
+it('links to the EVE login to add characters', function (string $device) {
+    actingAsCharacter();
+    $link = "[...document.querySelectorAll('main a')].find((link) => link.textContent.trim() === 'Add characters')";
+
+    $page = deviceVisit($device, '/home');
+    $page->waitForText('Add characters');
+
+    $page->assertScript("new URL(({$link}).href).pathname", route('auth.eve', absolute: false));
+    tabToWithVisibleFocus($page, $link);
 })->with(['desktop', 'iphone']);

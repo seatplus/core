@@ -1,20 +1,14 @@
 <template>
-  <!-- "Both": clicking opens the contents in a modal (fetched on demand); the href is the
-       shareable character.item deep link that renders the full ItemDetails page on direct visit.
-       With a slot it wraps that content (e.g. the compact row); without one it renders a
-       stretched-link overlay that fills the nearest positioned ancestor, so the whole row is
-       clickable without nesting a block element inside the anchor. An inspected character has no
-       such page, so there it is a button. -->
+  <!-- The href is the shareable deep link; an inspected character has no such page, so there it is a button. -->
   <component
     :is="inspectionUrls ? 'button' : 'a'"
     :type="inspectionUrls ? 'button' : undefined"
     :href="inspectionUrls ? undefined : itemUrl"
-    :class="$slots.default ? undefined : 'absolute inset-0 z-10 focus:outline-hidden'"
+    data-test="asset-contents"
+    class="absolute inset-0 z-10 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
     @click.stop.prevent="open"
   >
-    <slot>
-      <span class="sr-only">Open contents</span>
-    </slot>
+    <span class="sr-only">Open contents of {{ name }}</span>
   </component>
   <teleport to="#destination">
     <WithDismissButtonModal
@@ -23,7 +17,7 @@
     >
       <DialogTitle
         as="h3"
-        class="text-lg leading-6 font-medium text-gray-900"
+        class="text-lg leading-6 font-medium text-content"
       >
         Contents
       </DialogTitle>
@@ -36,7 +30,7 @@
       />
       <p
         v-else
-        class="mt-4 text-sm text-gray-500"
+        class="mt-4 text-sm text-content-muted"
       >
         Loading…
       </p>
@@ -62,6 +56,10 @@ const props = defineProps({
     },
     itemId: {
         type: Number,
+        required: true,
+    },
+    name: {
+        type: String,
         required: true,
     },
 });

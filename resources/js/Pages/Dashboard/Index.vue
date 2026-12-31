@@ -2,13 +2,11 @@
   <div class="space-y-3">
     <PageHeader :page-title="pageTitle" />
 
-    <div class="divide-y">
-      <Characters
-        :characters="characters"
-        :pending-character-ids="pending_character_ids"
-        class="py-4"
-      />
-    </div>
+    <Characters
+      :characters="characters"
+      :pending-character-ids="pending_character_ids"
+      class="py-4"
+    />
   </div>
 </template>
 
@@ -40,7 +38,3 @@ const isLoading = computed(() => props.pending_character_ids.length > 0
 
 watch(isLoading, (loading) => loading ? start() : stop(), { immediate: true });
 </script>
-
-<style scoped>
-
-</style>

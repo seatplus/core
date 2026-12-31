@@ -1,61 +1,37 @@
 <template>
-  <p class="flex items-center text-sm text-gray-500">
-    <SignalIcon class="shrink-0 mr-1.5 h-5 w-5 text-gray-400" />
-    {{ contract.status }}
-  </p>
-  <p
-    :class="contract.price > 0 ? 'text-gray-500' :'text-red-500'"
-    class="flex items-center text-sm"
-  >
-    <BanknotesIcon class="shrink-0 mr-1.5 h-5 w-5" />
-    Price {{ contract.price.toLocaleString() }}
-  </p>
-  <p
-    v-if="contract.reward > 0"
-    class="flex items-center text-sm text-gray-500"
-  >
-    <BanknotesIcon class="shrink-0 mr-1.5 h-5 w-5 text-gray-400" />
-    Reward {{ contract.reward.toLocaleString() }}
-  </p>
-  <p
-    v-if="contract.title"
-    class="flex items-center text-sm text-gray-500"
-  >
-    <TagIcon class="shrink-0 mr-1.5 h-5 w-5 text-gray-400" />
-    {{ contract.title }}
-  </p>
-  <p
-    v-if="contract.collateral > 0"
-    class="flex items-center text-sm text-gray-500"
-  >
-    <BanknotesIcon class="shrink-0 mr-1.5 h-5 w-5 text-gray-400" />
-    Collateral {{ contract.collateral.toLocaleString() }}
-  </p>
-  <p
-    v-if="contract.volume > 0"
-    class="flex items-center text-sm text-gray-500"
-  >
-    <ArchiveBoxIcon class="shrink-0 mr-1.5 h-5 w-5 text-gray-400" />
-    Volume {{ contract.volume.toLocaleString() }}
-  </p>
+  <dl class="space-y-1 text-sm">
+    <div
+      v-for="amount in amounts"
+      :key="amount.label"
+      :data-test="amount.hook"
+      class="flex flex-wrap justify-between gap-x-4"
+    >
+      <dt class="text-content-muted">
+        {{ amount.label }}
+      </dt>
+      <dd class="ml-auto text-right font-medium tabular-nums wrap-anywhere text-content">
+        {{ amount.value.toLocaleString() }}
+      </dd>
+    </div>
+  </dl>
 </template>
 
 <script setup>
-import {
-    TagIcon,
-    SignalIcon,
-    BanknotesIcon,
-    ArchiveBoxIcon,
-} from "@heroicons/vue/20/solid";
+import { computed } from "vue";
 
-defineProps({
+const props = defineProps({
     contract: {
         required: true,
         type: Object
     }
 });
+
+const amounts = computed(() => [
+    { label: 'Price', value: props.contract.price ?? 0, hook: 'contract-price' },
+    ...[
+        { label: 'Reward', value: props.contract.reward, hook: 'contract-reward' },
+        { label: 'Collateral', value: props.contract.collateral },
+        { label: 'Volume (m³)', value: props.contract.volume },
+    ].filter(({ value }) => value > 0),
+])
 </script>
-
-<style scoped>
-
-</style>

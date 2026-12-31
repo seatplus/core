@@ -1,27 +1,22 @@
 <template>
-  <div class="hidden sm:grid sm:grid-cols-8 sm:gap-x-0 sm:gap-y-0.5 grid-flow-row z-10 sticky top-0 border-t border-b border-gray-200 bg-gray-50 text-sm font-medium text-gray-500">
-    <div class="px-6 sm:px-3 py-1 col-span-1">
+  <div class="hidden lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)_7rem_7rem_1.25rem] gap-x-4 border-b border-line bg-surface-muted px-6 py-1 text-sm font-medium text-content-muted lg:grid">
+    <div>Type</div>
+    <div>Group</div>
+    <div class="text-right">
       Quantity
     </div>
-    <div class="px-6 sm:px-3 py-1 col-span-3">
-      Type
-    </div>
-    <div class="px-6 sm:px-3 py-1 col-span-1">
+    <div class="text-right">
       Volume
     </div>
-    <div class="px-6 sm:px-3 py-1 col-span-2">
-      Group
-    </div>
-    <div class="px-6 sm:px-3 py-1 col-span-1">
-      <span class="sr-only">Inspect</span>
-    </div>
   </div>
-  <CompactAssetListElement
-    v-for="(item, index) in items"
-    :key="item.item_id"
-    :entry="item"
-    :even="index%2"
-  />
+  <ul>
+    <CompactAssetListElement
+      v-for="(item, index) in items"
+      :key="item.item_id"
+      :entry="item"
+      :even="index%2"
+    />
+  </ul>
 </template>
 
 <script setup>
@@ -34,7 +29,3 @@ defineProps({
     }
 });
 </script>
-
-<style scoped>
-
-</style>

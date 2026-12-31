@@ -4,6 +4,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Contracts\ContractItem;
 use Seatplus\Eveapi\Models\Universe\Group;
+use Seatplus\Eveapi\Models\Universe\Location;
+use Seatplus\Eveapi\Models\Universe\Station;
 use Seatplus\Eveapi\Models\Universe\Type;
 
 require_once __DIR__.'/helpers.php';
@@ -133,3 +135,142 @@ it('lists the included and the requested items of a contract', function (string 
     $page->assertNoSmoke();
     snap($page, "character-contracts-items-{$device}");
 })->with(['desktop', 'iphone']);
+
+it('shows readable contract values', function (string $device, string $status, string $type, string $readableStatus, string $readableType) {
+    $character = actingAsCharacter();
+    makeCharacterContracts($character, 1, ['status' => $status, 'type' => $type]);
+    $row = "document.querySelector('#contracts-body-{$character->character_id} > *')";
+
+    $page = deviceVisit($device, '/character/contracts');
+    waitUntil($page, "!! {$row}");
+
+    $text = $page->script("{$row}.innerText");
+    expect($text)->toContain($readableStatus)->toContain($readableType)
+        ->not->toContain($status)
+        ->not->toContain($type);
+})->with(['desktop', 'iphone'])->with([
+    'item exchange in progress' => ['in_progress', 'item_exchange', 'In progress', 'Item exchange'],
+    'finished courier contract' => ['finished_issuer', 'courier', 'Finished issuer', 'Courier'],
+]);
+
+it('shows the amounts of a contract with thousands separators', function (string $device) {
+    $character = actingAsCharacter();
+    makeCharacterContracts($character, 1, [
+        'type' => 'courier',
+        'price' => 1_234_567,
+        'reward' => 2_345_678,
+        'collateral' => 3_456_789,
+        'volume' => 4_567_890,
+    ]);
+    $row = "document.querySelector('#contracts-body-{$character->character_id} > *')";
+
+    $page = deviceVisit($device, '/character/contracts');
+    waitUntil($page, "!! {$row}");
+
+    expect($page->script("{$row}.innerText"))
+        ->toContain('1,234,567')
+        ->toContain('2,345,678')
+        ->toContain('3,456,789')
+        ->toContain('4,567,890');
+})->with(['desktop', 'iphone']);
+
+it('does not mark a price of zero as an error', function () {
+    $character = actingAsCharacter();
+    makeCharacterContracts($character, 1, ['type' => 'courier', 'price' => 0, 'reward' => 5_000]);
+    $textColors = fn (string $hook): string => <<<JS
+        [...new Set([document.querySelector('[data-test="{$hook}"]')]
+            .flatMap((element) => [element, ...element.querySelectorAll('*')])
+            .filter((element) => [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim() !== ''))
+            .map((element) => getComputedStyle(element).color))]
+        JS;
+
+    $page = visit('/character/contracts');
+    waitUntil($page, "document.querySelector('[data-test=\"contract-price\"]') !== null && document.querySelector('[data-test=\"contract-reward\"]') !== null", 5000);
+
+    expect($page->script($textColors('contract-price')))->not->toBeEmpty()
+        ->toBe($page->script($textColors('contract-reward')));
+});
+
+it('shows the names and details of a contract in full on a phone', function () {
+    $character = actingAsCharacter();
+    $character->forceFill(['name' => 'Bartholomew Featherstonehaugh I'])->save();
+    $assignee = CharacterInfo::factory()->create(['character_id' => realCharacterId(), 'name' => 'Wilhelmina Featherstonehaugh II']);
+    $locationId = fn (string $station): int => Location::factory()
+        ->for(Station::factory()->state(['name' => $station]), 'locatable')
+        ->create()
+        ->location_id;
+    makeCharacterContracts($character, 1, [
+        'assignee_id' => $assignee->character_id,
+        'start_location_id' => $locationId('Jita IV - Moon 4 - Caldari Navy Assembly Plant'),
+        'end_location_id' => $locationId('Amarr VIII (Oris) - Emperor Family Academy'),
+        'type' => 'courier',
+        'status' => 'finished_contractor',
+        'title' => 'Hauling of minerals from the market hub to the home station',
+        'price' => 1_234_567_890,
+        'reward' => 2_345_678_901,
+        'collateral' => 3_456_789_012,
+        'volume' => 860_000,
+    ]);
+    $row = "document.querySelector('#contracts-body-{$character->character_id} > *')";
+
+    $page = deviceVisit('iphone', '/character/contracts');
+    waitUntil($page, "!! {$row}");
+    waitUntil($page, "({$row}.scrollIntoView(), {$row}.innerText.includes('Bartholomew') && {$row}.innerText.includes('Wilhelmina'))");
+    snap($page, 'character-contracts-long-values-iphone');
+
+    expect(cutTexts($page, $row, [
+        'Bartholomew Featherstonehaugh I',
+        'Wilhelmina Featherstonehaugh II',
+        'Hauling of minerals from the market hub to the home station',
+        'Jita IV - Moon 4 - Caldari Navy Assembly Plant',
+        'Amarr VIII (Oris) - Emperor Family Academy',
+        '1,234,567,890',
+        '2,345,678,901',
+        '3,456,789,012',
+        '860,000',
+    ]))->toBe([]);
+
+    $layout = $page->script(<<<'JS'
+        (() => {
+            const rows = [...document.querySelectorAll('[data-test="contract-row"]')];
+            const parties = rows.flatMap((row) => [...row.querySelectorAll('[data-test="contract-party"]')]);
+
+            return {
+                rows: rows.length,
+                parties: parties.length,
+                beyondTheRow: rows.flatMap((row) => [...row.querySelectorAll('*')]
+                    .filter((element) => element.getBoundingClientRect().right > row.getBoundingClientRect().right + 1)
+                    .map((element) => element.outerHTML.slice(0, 120))),
+                clippedParties: parties
+                    .filter((party) => party.clientWidth === 0 || party.scrollWidth > party.clientWidth)
+                    .map((party) => party.textContent.trim()),
+            };
+        })()
+        JS);
+    expect($layout)->toBe(['rows' => 1, 'parties' => 2, 'beyondTheRow' => [], 'clippedParties' => []]);
+});
+
+it('keeps the button of a contract in the same row as its amounts', function () {
+    $character = actingAsCharacter();
+    ContractItem::factory()->create([
+        'contract_id' => makeCharacterContracts($character, 1)->first()->contract_id,
+        'type_id' => Type::factory()->state(['group_id' => Group::factory()]),
+    ]);
+    $row = "document.querySelector('#contracts-body-{$character->character_id} > *')";
+
+    $page = visit('/character/contracts');
+    waitUntil($page, "!! {$row}?.querySelector('a[href*=\"/contract/\"]')");
+
+    expect($page->script(<<<JS
+        (() => {
+            const button = {$row}.querySelector('a[href*="/contract/"]').getBoundingClientRect();
+            const amounts = {$row}.querySelector('dl').parentElement.getBoundingClientRect();
+
+            return {
+                sharesTheRow: button.top < amounts.bottom && button.bottom > amounts.top,
+                isBesideTheAmounts: button.left >= amounts.right,
+                isInsideTheRow: button.right <= {$row}.getBoundingClientRect().right,
+            };
+        })()
+        JS))->toBe(['sharesTheRow' => true, 'isBesideTheAmounts' => true, 'isInsideTheRow' => true]);
+});

@@ -38,7 +38,3 @@ if (! props.location.name && props.location.location == null) {
         })
 }
 </script>
-
-<style scoped>
-
-</style>

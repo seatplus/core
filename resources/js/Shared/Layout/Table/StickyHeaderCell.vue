@@ -1,6 +1,6 @@
 <template>
   <div
-    :class="{'col-span-1': enrichedCell.mobileColumnSpan === 1, 'col-span-2': enrichedCell.mobileColumnSpan === 2, 'sm:col-span-2': enrichedCell.columnSpan === 2, 'sm:col-span-3': enrichedCell.columnSpan === 3,'sm:col-span-4': enrichedCell.columnSpan === 4, 'sm:col-span-5': enrichedCell.columnSpan === 5, 'sm:col-span-6': enrichedCell.columnSpan === 6, 'sm:col-span-7': enrichedCell.columnSpan === 7, 'sm:col-span-8': enrichedCell.columnSpan === 8, 'sm:col-span-9': enrichedCell.columnSpan === 9, 'sm:col-span-10': enrichedCell.columnSpan === 10, 'sm:col-span-11': enrichedCell.columnSpan === 11, 'sm:col-span-12': enrichedCell.columnSpan === 12}"
+    :class="{'col-span-1': enrichedCell.mobileColumnSpan === 1, 'col-span-2': enrichedCell.mobileColumnSpan === 2, 'sm:col-span-1': enrichedCell.columnSpan === 1, 'sm:col-span-2': enrichedCell.columnSpan === 2, 'sm:col-span-3': enrichedCell.columnSpan === 3,'sm:col-span-4': enrichedCell.columnSpan === 4, 'sm:col-span-5': enrichedCell.columnSpan === 5, 'sm:col-span-6': enrichedCell.columnSpan === 6, 'sm:col-span-7': enrichedCell.columnSpan === 7, 'sm:col-span-8': enrichedCell.columnSpan === 8, 'sm:col-span-9': enrichedCell.columnSpan === 9, 'sm:col-span-10': enrichedCell.columnSpan === 10, 'sm:col-span-11': enrichedCell.columnSpan === 11, 'sm:col-span-12': enrichedCell.columnSpan === 12}"
     class="px-6 py-4 sm:py-1"
   >
     <span class="block text-sm text-content-muted sm:hidden">
