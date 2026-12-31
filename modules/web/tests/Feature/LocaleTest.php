@@ -247,7 +247,7 @@ test('the end of an impersonation after the decision is explained in the languag
         ->assertSessionHas('warning', $message);
     $this->assertAuthenticatedAs($this->test_user);
 })->with([
-    'German recruiter' => ['de', 'en', 'Diese Bewerbung ist nicht mehr offen. Die Nutzeransicht wurde deshalb beendet.'],
+    'German recruiter' => ['de', 'en', 'Diese Bewerbung ist nicht mehr offen. Du bist deshalb nicht mehr in diesem Account angemeldet.'],
     'English recruiter' => ['en', 'de', 'This application is no longer open, so the impersonation has ended.'],
 ]);
 
@@ -259,7 +259,7 @@ test('a refused EVE login during an impersonation is explained in German', funct
 
     $this->get(route('auth.eve'))
         ->assertRedirect(route('home'))
-        ->assertSessionHas('error', 'Beende die Nutzeransicht, bevor du dich mit einem Charakter anmeldest.');
+        ->assertSessionHas('error', 'Du bist als anderer Nutzer angemeldet. Beende das, bevor du dich mit einem Charakter anmeldest.');
 });
 
 test('an unresolved id is called unknown in the language of the user', function (array $entity, string $name) {

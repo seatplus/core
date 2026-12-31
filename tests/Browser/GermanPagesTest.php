@@ -212,7 +212,7 @@ it('names the impersonated user in German', function (string $device) {
     $page->click('li:has-text("Jane Target") button:has-text("Impersonate")');
     waitUntil($page, "document.querySelector('[data-test=impersonating-banner]') !== null");
     waitUntil($page, "document.querySelector('[data-test=toast]')?.textContent.includes('Angemeldet als Jane Target')");
-    $page->navigate('/home')->waitForText($device === 'iphone' ? 'Angemeldet als Jane Target' : 'Du siehst alles genau so wie Jane Target.');
+    $page->navigate('/home')->waitForText($device === 'iphone' ? 'Angemeldet als Jane Target' : 'Du bist als Jane Target angemeldet und handelst in diesem Account.');
     assertGerman($page, "de-c-impersonation-{$device}");
 })->with(['desktop', 'iphone']);
 
