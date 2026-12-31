@@ -17,6 +17,9 @@
 import BarWithUnderline from "@/Shared/Layout/Tabs/BarWithUnderline.vue";
 import {computed, ref} from "vue";
 import AssetsComponent from "@/Shared/Components/Assets/AssetsComponent.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     watchlist: {
@@ -34,9 +37,9 @@ const tabs = computed(() => {
     const has_watchlist = Object.values(props.watchlist).some(array => array.length > 0);
 
     return [
-        ...(has_watchlist ? [{id: 1, name: 'Watchlisted Assets', scrollKey: 'watchlist_assets', filter: props.watchlist}] : []),
-        {id: 2, name: 'All Assets', scrollKey: 'assets'},
-        {id: 3, name: 'Assets in Unknown Locations', scrollKey: 'unknown_assets'},
+        ...(has_watchlist ? [{id: 1, name: trans('Watchlisted Assets'), scrollKey: 'watchlist_assets', filter: props.watchlist}] : []),
+        {id: 2, name: trans('All Assets'), scrollKey: 'assets'},
+        {id: 3, name: trans('Assets in Unknown Locations'), scrollKey: 'unknown_assets'},
     ]
 })
 

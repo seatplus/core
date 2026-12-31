@@ -15,7 +15,7 @@
       v-else
       class="text-content-muted"
     >
-      None
+      {{ trans('None') }}
     </p>
 
     <div v-if="secondaryId">
@@ -35,6 +35,9 @@
 
 <script setup>
 import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 defineProps({
     id: {

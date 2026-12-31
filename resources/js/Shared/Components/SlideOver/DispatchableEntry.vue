@@ -58,6 +58,9 @@ import { PlayIcon, ArrowPathIcon, CheckCircleIcon, XCircleIcon} from "@heroicons
 import { computed, onBeforeMount, onUnmounted, ref, watch } from "vue";
 import { useHttp, usePage } from "@inertiajs/vue3";
 import { getBatchStatus, dispatch } from "@/actions/Seatplus/Web/Http/Controllers/Queue/DispatchJobController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     entry: {
@@ -76,11 +79,11 @@ const dispatch_transfer_object = computed(() => usePage().props.dispatchTransfer
 const time = computed(() => _.get(props.entry, 'batch.time'))
 const canDispatch = computed(() => status.value === 'ready' && ! dispatchRequest.processing)
 const statusText = computed(() => ({
-    ready: 'job can be dispatched',
-    pending: 'update is running',
-    finished: 'update finished',
-    failures: 'update failed',
-})[status.value] ?? 'status unknown')
+    ready: trans('job can be dispatched'),
+    pending: trans('update is running'),
+    finished: trans('update finished'),
+    failures: trans('update failed'),
+})[status.value] ?? trans('status unknown'))
 
 async function getStatus() {
     const result = await statusRequest.get(getBatchStatus.url(batch_id.value))

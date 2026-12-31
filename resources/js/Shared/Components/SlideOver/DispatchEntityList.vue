@@ -2,7 +2,7 @@
   <ul class="divide-y divide-line">
     <DispatchableEntry
       v-for="(entity, index) in entities"
-      :key="`${label} ${index}`"
+      :key="index"
       :entry="entity"
     />
 
@@ -10,13 +10,13 @@
       v-if="http.processing"
       class="px-6 py-4 text-sm text-content-muted"
     >
-      Loading…
+      {{ trans('Loading…') }}
     </li>
 
     <li
       v-else-if="entities.length === 0"
     >
-      <EmptyState :title="emptyText" />
+      <EmptyState :title="emptyText ?? trans('no entries')" />
     </li>
 
     <li
@@ -28,7 +28,7 @@
         class="w-full"
         @click="load"
       >
-        Load more
+        {{ trans('Load more') }}
       </Button>
     </li>
   </ul>
@@ -41,19 +41,18 @@ import { onMounted, ref } from "vue";
 import { useHttp } from "@inertiajs/vue3";
 import { getEntities } from "@/actions/Seatplus/Web/Http/Controllers/Queue/DispatchJobController";
 import DispatchableEntry from "./DispatchableEntry.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     params: {
         type: Object,
         required: true,
     },
-    label: {
-        type: String,
-        default: "entry",
-    },
     emptyText: {
         type: String,
-        default: "no entries",
+        default: undefined,
     },
 });
 

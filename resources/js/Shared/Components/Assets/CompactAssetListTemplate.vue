@@ -59,8 +59,10 @@ import EveImage from "@/Shared/EveImage.vue"
 import {computed, defineAsyncComponent} from "vue";
 import {usePage} from "@inertiajs/vue3";
 import { useLocaleFormat } from "@/composables/useLocaleFormat";
+import { useTranslations } from "@/composables/useTranslations";
 
 const { formatNumber, formatVolume } = useLocaleFormat()
+const { trans } = useTranslations()
 
 // Async to break the import cycle between ItemList and AssetContentsLink.
 const AssetContentsLink = defineAsyncComponent(() => import("./AssetContentsLink.vue"));
@@ -76,18 +78,19 @@ const props = defineProps({
     }
 })
 
-const type_name = _.get(props.entry, 'type.name', 'missing type information')
-const name = props.entry.name ? `${props.entry.name} (${type_name})` : type_name
-const type = {
-    ...props.entry.type,
-    name: name
-}
+const type = computed(() => {
+    const type_name = _.get(props.entry, 'type.name') ?? trans('missing type information')
 
+    return {
+        ...props.entry.type,
+        name: props.entry.name ? `${props.entry.name} (${type_name})` : type_name
+    }
+})
 
 const group = computed(() => {
-    let group_name =  _.get(props.entry, 'type.group.name', 'missing group information')
+    const group_name = _.get(props.entry, 'type.group.name') ?? trans('missing group information')
 
-    return props.entry.is_singleton ? group_name : `${group_name} (packaged)`
+    return props.entry.is_singleton ? group_name : `${group_name} ${trans('(packaged)')}`
 })
 
 const hasContent = computed(() => {

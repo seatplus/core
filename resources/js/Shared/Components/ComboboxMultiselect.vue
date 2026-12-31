@@ -7,9 +7,9 @@
       multiple
       floating
       :label="label"
-      :placeholder="placeholder"
+      :placeholder="placeholder ?? trans('Search…')"
       :options="filteredOptions"
-      :empty-text="options.length ? 'No match' : emptyLabel"
+      :empty-text="options.length ? trans('No match') : (emptyLabel ?? trans('None available'))"
       @closed="query = ''"
     />
 
@@ -32,6 +32,9 @@
 import { computed, ref } from "vue";
 import ComboboxField from "@/Shared/Layout/Forms/ComboboxField.vue";
 import DismissibleButton from "@/Shared/Layout/Buttons/DismissibleButton.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     modelValue: {
@@ -54,11 +57,11 @@ const props = defineProps({
     },
     placeholder: {
         type: String,
-        default: "Search…",
+        default: undefined,
     },
     emptyLabel: {
         type: String,
-        default: "None available",
+        default: undefined,
     },
 });
 

@@ -18,7 +18,7 @@
           v-if="hasLoaded"
           class="text-sm tabular-nums text-content-muted"
         >
-          {{ total }} {{ total === 1 ? 'item' : 'items' }}
+          {{ trans_choice(':count item|:count items', total, { count: formatNumber(total) }) }}
         </p>
         <span
           v-else
@@ -30,7 +30,7 @@
         button-size="small"
         @click="openModal = true"
       >
-        Add location information
+        {{ trans('Add location information') }}
       </Button>
     </div>
 
@@ -64,7 +64,7 @@
       class="py-4 text-center text-sm font-medium text-content-muted"
       role="status"
     >
-      loading more…
+      {{ trans('loading more…') }}
     </div>
 
     <AddManualLocationModal
@@ -82,8 +82,13 @@ import ItemList from "./ItemList.vue";
 import AddManualLocationModal from "./AddManualLocationModal.vue";
 import LocationName from "./LocationName.vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useLocaleFormat } from "@/composables/useLocaleFormat";
 import { useHttp } from "@inertiajs/vue3";
 import { location as locationAction } from "@/actions/Seatplus/Web/Http/Controllers/Character/AssetsController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { formatNumber } = useLocaleFormat();
+const { trans, trans_choice } = useTranslations();
 
 const props = defineProps({
     location: {

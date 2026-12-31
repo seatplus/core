@@ -17,12 +17,15 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { computed } from "vue";
 import EveImage from "@/Shared/EveImage.vue"
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
 import ItemLayout from "@/Shared/Components/ItemLayout.vue";
 import AppHead from "@/Shared/AppHead.vue";
 import { index as assetsRoute, item as itemRoute } from "@/actions/Seatplus/Web/Http/Controllers/Character/AssetsController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     item: {
@@ -33,16 +36,14 @@ const props = defineProps({
 
 const object = _.first(props.item.data)
 const name = object.name ?? object.type?.name ?? ''
-const breadcrumbs = ref([
+const breadcrumbs = computed(() => [
     {
-        name: 'Character Assets',
+        name: trans('Character Assets'),
         route: assetsRoute.url()
-    }
-])
-
-if(object.container)
-    breadcrumbs.value.push({
+    },
+    ...(object.container ? [{
         name: object.container.name,
         route: itemRoute.url({character_id: object.owner_id, item_id: object.container.item_id})
-    })
+    }] : []),
+])
 </script>

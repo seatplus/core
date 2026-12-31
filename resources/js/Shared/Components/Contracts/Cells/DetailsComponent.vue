@@ -19,8 +19,10 @@
 <script setup>
 import { computed } from "vue";
 import { useLocaleFormat } from "@/composables/useLocaleFormat";
+import { useTranslations } from "@/composables/useTranslations";
 
 const { formatNumber } = useLocaleFormat()
+const { trans } = useTranslations()
 
 const props = defineProps({
     contract: {
@@ -30,11 +32,11 @@ const props = defineProps({
 });
 
 const amounts = computed(() => [
-    { label: 'Price', value: props.contract.price ?? 0, hook: 'contract-price' },
+    { label: trans('Price'), value: props.contract.price ?? 0, hook: 'contract-price' },
     ...[
-        { label: 'Reward', value: props.contract.reward, hook: 'contract-reward' },
-        { label: 'Collateral', value: props.contract.collateral },
-        { label: 'Volume (m³)', value: props.contract.volume },
+        { label: trans('Reward'), value: props.contract.reward, hook: 'contract-reward' },
+        { label: trans('Collateral'), value: props.contract.collateral },
+        { label: trans('Volume (m³)'), value: props.contract.volume },
     ].filter(({ value }) => value > 0),
 ])
 </script>

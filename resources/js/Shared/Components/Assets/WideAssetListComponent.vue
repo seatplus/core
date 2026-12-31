@@ -49,7 +49,7 @@
           {{ getType(asset).group.name }} <span
             v-if="!asset.is_singleton"
             class="text-content-muted"
-          >(packaged)</span>
+          >{{ trans('(packaged)') }}</span>
         </span>
         <span
           v-if="asset.volume"
@@ -86,8 +86,10 @@ import {computed, defineAsyncComponent} from "vue";
 const AssetContentsLink = defineAsyncComponent(() => import("./AssetContentsLink.vue"));
 import {TagIcon, ChevronRightIcon} from "@heroicons/vue/20/solid";
 import { useLocaleFormat } from "@/composables/useLocaleFormat";
+import { useTranslations } from "@/composables/useTranslations";
 
 const { formatNumber, formatVolume } = useLocaleFormat()
+const { trans } = useTranslations()
 
 defineProps({
   items: {
@@ -111,9 +113,9 @@ const getType = function (asset) {
   // if type is not set we create a dummy type
   if (!type) {
     type = {
-      name: 'Unknown',
+      name: trans('Unknown'),
       group: {
-        name: 'Unknown'
+        name: trans('Unknown')
       }
     }
   }

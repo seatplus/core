@@ -1,5 +1,7 @@
 <template>
-  <span :key="seconds"> {{ fromNow(timestamp, format) }} </span>
+  <span :key="seconds">
+    <slot :text="fromNow(timestamp, format)">{{ fromNow(timestamp, format) }}</slot>
+  </span>
 </template>
 
 <script setup>

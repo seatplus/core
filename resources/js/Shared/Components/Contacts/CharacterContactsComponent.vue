@@ -8,13 +8,13 @@
         />
         <div>
           <div class="text-sm text-content-muted sm:text-right">
-            Contacts
+            {{ trans('Contacts') }}
           </div>
           <SimpleInlineList
             v-if="contacts.length > 0"
             :key="character.character_id"
             v-model="selected_filter"
-            legend="Filter contacts"
+            :legend="trans('Filter contacts')"
             :options="options"
           />
         </div>
@@ -23,25 +23,25 @@
     <div class="relative max-h-96 overflow-y-auto">
       <EmptyState
         v-if="filteredContacts.length === 0"
-        title="No contacts"
+        :title="trans('No contacts')"
       />
 
       <template v-else>
         <div class="sticky top-0 z-10 hidden grid-cols-12 items-end border-b border-line bg-surface-muted px-3 text-sm font-medium text-content-muted sm:grid">
           <div class="col-span-4 px-3 py-1">
-            Contact
+            {{ trans('Contact') }}
           </div>
           <div class="col-span-2 px-3 py-1">
-            Labels
+            {{ trans('Labels') }}
           </div>
           <div class="col-span-2 px-3 py-1 text-right">
-            Standing
+            {{ trans('Standing') }}
           </div>
           <div class="col-span-2 px-3 py-1 text-right">
-            Corporation standing
+            {{ trans('Corporation standing') }}
           </div>
           <div class="col-span-2 px-3 py-1 text-right">
-            Alliance standing
+            {{ trans('Alliance standing') }}
           </div>
         </div>
         <ul class="divide-y divide-line">
@@ -63,6 +63,9 @@ import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
 import CharacterContactsRowComponent from "./CharacterContactsRowComponent.vue";
 import SimpleInlineList from "../../Layout/SimpleInlineList.vue";
 import { computed, ref } from "vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     character: {
@@ -76,10 +79,10 @@ const props = defineProps({
 });
 
 const selected_filter = ref('all')
-const options = [
-    {id: 'all', title: 'All contacts'},
-    {id: 'standing', title: 'Only With Standing Offset'},
-]
+const options = computed(() => [
+    {id: 'all', title: trans('All contacts')},
+    {id: 'standing', title: trans('Only With Standing Offset')},
+])
 
 const diff = (a,b) => a > b ? a - b : b - a
 

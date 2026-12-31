@@ -2,7 +2,7 @@
   <div class="space-y-3">
     <RequiredScopesWarning :dispatch-transfer-object="dispatchTransferObject" />
 
-    <PageHeader :page-title="pageTitle">
+    <PageHeader :page-title="trans('Character Assets')">
       <template #primary>
         <DispatchUpdateButton />
       </template>
@@ -37,7 +37,7 @@
         <Button
           class="w-full gap-2"
           data-test="asset-filters"
-          :aria-label="activeFilterCount ? `Filters, ${activeFilterCount} active` : undefined"
+          :aria-label="activeFilterCount ? trans('Filters, :count active', { count: activeFilterCount }) : undefined"
           aria-haspopup="dialog"
           :aria-expanded="filtersOpen"
           @click="filtersOpen = true"
@@ -46,7 +46,7 @@
             class="h-5 w-5 text-content-subtle"
             aria-hidden="true"
           />
-          Filters
+          {{ trans('Filters') }}
           <span
             v-if="activeFilterCount"
             class="min-w-5 rounded-full bg-accent-solid px-1.5 text-center text-xs leading-5 tabular-nums text-solid-content"
@@ -66,7 +66,7 @@
       v-model:open="filtersOpen"
     >
       <template #title>
-        Filters
+        {{ trans('Filters') }}
       </template>
       <AssetFilterFields
         v-model:search="search"
@@ -76,20 +76,21 @@
         :options="filterOptions"
         class="px-6"
       />
-      <div class="sticky -bottom-6 -mb-6 mt-auto grid grid-cols-[auto_1fr] gap-3 border-t border-line bg-surface-overlay px-6 pt-4 pb-6">
+      <div class="sticky -bottom-6 -mb-6 mt-auto flex flex-wrap gap-3 border-t border-line bg-surface-overlay px-6 pt-4 pb-6">
         <!-- Not disabled, because that would drop the focus after the click. -->
         <Button
           :aria-disabled="! hasFilterInput"
-          class="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+          class="grow aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
           @click="clearFilters"
         >
-          Clear all
+          {{ trans('Clear all') }}
         </Button>
         <Button
           variant="primary"
+          class="grow-999"
           @click="filtersOpen = false"
         >
-          Show results
+          {{ trans('Show results') }}
         </Button>
       </div>
     </SlideOver>
@@ -112,6 +113,9 @@ import DispatchUpdateButton from "@/Shared/Components/SlideOver/DispatchUpdateBu
 import RequiredScopesWarning from "@/Shared/SidebarLayout/RequiredScopesWarning.vue";
 import SelectedEntity from "@/Shared/Components/SelectedEntity.vue";
 import { ls } from "@/Functions/useLocalStorage";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 // Remember the compact/wide choice across visits (persisted for a year, refreshed on each toggle).
 const COMPACT_VIEW_KEY = 'assets.compactView'
@@ -241,6 +245,4 @@ watch([regions, systems], () => reload(), { deep: true })
 watch(isWide, () => { filtersOpen.value = false })
 
 watch(switchValue, (value) => ls.set(COMPACT_VIEW_KEY, value, COMPACT_VIEW_TTL))
-
-const pageTitle = 'Character Assets'
 </script>

@@ -65,7 +65,7 @@
 
     <EmptyState
       v-if="! mailHeaders.length"
-      title="No mails"
+      :title="trans('No mails')"
     />
   </DeferredContent>
 </template>
@@ -82,6 +82,9 @@ import { InfiniteScroll, usePage } from "@inertiajs/vue3";
 import { computed } from "vue";
 import { ChevronDownIcon } from "@heroicons/vue/20/solid";
 import {Disclosure, DisclosureButton, DisclosurePanel} from "@headlessui/vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const page = usePage()
 

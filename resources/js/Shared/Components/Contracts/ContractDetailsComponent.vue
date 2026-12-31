@@ -5,13 +5,13 @@
       <DetailsComponent :contract="contract" />
       <div>
         <h4 class="mb-1 text-sm text-content-muted">
-          Issuer
+          {{ trans('Issuer') }}
         </h4>
         <IssuerComponent :contract="contract" />
       </div>
       <div>
         <h4 class="mb-1 text-sm text-content-muted">
-          Assignee
+          {{ trans('Assignee') }}
         </h4>
         <AssigneeComponent :contract="contract" />
       </div>
@@ -42,7 +42,7 @@
           />
           <div class="min-w-0 flex-1 wrap-anywhere">
             <p class="font-medium text-content">
-              {{ item.type?.name ?? 'Unknown' }}
+              {{ item.type?.name ?? trans('Unknown') }}
             </p>
             <p class="text-content-muted">
               {{ itemDescription(item) }}
@@ -50,7 +50,7 @@
           </div>
           <div class="shrink-0 text-right tabular-nums">
             <p class="font-medium text-content">
-              <span class="sr-only">Quantity</span>
+              <span class="sr-only">{{ trans('Quantity') }}</span>
               {{ formatNumber(item.quantity) }}
             </p>
             <p
@@ -85,8 +85,10 @@ import IssuerComponent from "./Cells/IssuerComponent.vue";
 import ContractTypeComponent from "./Cells/ContractTypeComponent.vue";
 import DetailsComponent from "./Cells/DetailsComponent.vue";
 import { useLocaleFormat } from "@/composables/useLocaleFormat";
+import { useTranslations } from "@/composables/useTranslations";
 
 const { formatNumber, formatVolume } = useLocaleFormat()
+const { trans } = useTranslations()
 
 const props = defineProps({
     contract: {
@@ -97,8 +99,8 @@ const props = defineProps({
 });
 
 const sections = computed(() => [
-    { title: 'Requested Items', items: _.reject(props.contract.items, 'is_included') },
-    { title: 'Included Items', items: _.filter(props.contract.items, 'is_included') },
+    { title: trans('Requested Items'), items: _.reject(props.contract.items, 'is_included') },
+    { title: trans('Included Items'), items: _.filter(props.contract.items, 'is_included') },
 ].filter(({ items }) => items.length > 0))
 
 function isBlueprint(item) {
@@ -107,10 +109,10 @@ function isBlueprint(item) {
 
 function itemState(item) {
     if (isBlueprint(item)) {
-        return item.raw_quantity === -1 ? 'Blueprint original' : 'Blueprint copy'
+        return item.raw_quantity === -1 ? trans('Blueprint original') : trans('Blueprint copy')
     }
 
-    return item.is_singleton ? null : 'Packaged'
+    return item.is_singleton ? null : trans('Packaged')
 }
 
 function itemDescription(item) {

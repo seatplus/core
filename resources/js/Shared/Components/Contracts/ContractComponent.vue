@@ -7,7 +7,7 @@
           class="min-w-0 grow"
         />
         <div class="shrink-0 text-right text-sm text-content-muted">
-          Contracts
+          {{ trans('Contracts') }}
         </div>
       </div>
     </template>
@@ -20,7 +20,7 @@
       <DeferredContent :data="scrollKey">
         <EmptyState
           v-if="scrollEntries.length === 0"
-          title="No contracts"
+          :title="trans('No contracts')"
         />
         <InfiniteScroll
           v-else
@@ -58,6 +58,9 @@ import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
 import EntityByIdBlock from "@/Shared/Layout/Eve/EntityByIdBlock.vue";
 import StickyHeaderTable from "@/Shared/Layout/Table/StickyHeaderTable.vue";
 import ContractRowComponent from "./ContractRowComponent.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     id: {
@@ -78,11 +81,11 @@ const props = defineProps({
 const page = usePage();
 
 const headerTitles = computed(() => [
-    {title: 'Contract', columnSpan: 4, singleRowElement: true},
-    {title: 'Issuer', columnSpan: 2, singleRowElement: true},
-    {title: 'Assignee', columnSpan: 2, singleRowElement: true},
-    {title: 'Amounts', columnSpan: 3, singleRowElement: true},
-    {title: 'Content', columnSpan: 1, singleRowElement: true, srOnly: true},
+    {title: trans('Contract'), columnSpan: 4, singleRowElement: true},
+    {title: trans('Issuer'), columnSpan: 2, singleRowElement: true},
+    {title: trans('Assignee'), columnSpan: 2, singleRowElement: true},
+    {title: trans('Amounts'), columnSpan: 3, singleRowElement: true},
+    {title: trans('Content'), columnSpan: 1, singleRowElement: true, srOnly: true},
 ])
 
 const scrollBodyId = computed(() => `contracts-body-${props.id}`)

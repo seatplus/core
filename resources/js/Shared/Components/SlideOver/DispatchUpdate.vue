@@ -10,19 +10,18 @@
         size="small"
         class="px-6 py-3"
       >
-        {{ isCorporationScope ? 'Your corporations' : 'Your characters' }}
+        {{ isCorporationScope ? trans('Your corporations') : trans('Your characters') }}
       </SectionHeading>
       <DispatchEntityList
         :params="ownedParams"
-        label="owned"
-        :empty-text="isCorporationScope ? 'no corporations you own are eligible' : 'no characters you own are eligible'"
+        :empty-text="isCorporationScope ? trans('no corporations you own are eligible') : trans('no characters you own are eligible')"
       />
     </section>
 
     <!-- Affiliated: everything else the user may manage, fetched only when expanded -->
     <Disclosure as="section">
       <DisclosureButton class="group flex w-full cursor-pointer items-center justify-between px-6 py-3 text-xs font-medium uppercase tracking-wide text-content-muted hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus">
-        {{ isCorporationScope ? 'Affiliated corporations' : 'Affiliated characters' }}
+        {{ isCorporationScope ? trans('Affiliated corporations') : trans('Affiliated characters') }}
         <ChevronDownIcon
           class="h-4 w-4 transition-transform group-aria-expanded:rotate-180"
           aria-hidden="true"
@@ -31,8 +30,7 @@
       <DisclosurePanel>
         <DispatchEntityList
           :params="affiliatedParams"
-          label="affiliated"
-          empty-text="no affiliated entities"
+          :empty-text="trans('no affiliated entities')"
         />
       </DisclosurePanel>
     </Disclosure>
@@ -46,6 +44,9 @@ import { usePage } from "@inertiajs/vue3";
 import { ChevronDownIcon } from "@heroicons/vue/24/outline";
 import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import DispatchEntityList from "./DispatchEntityList.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const page = usePage();
 

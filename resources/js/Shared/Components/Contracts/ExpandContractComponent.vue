@@ -10,7 +10,7 @@
       class="shrink-0 h-5 w-5"
       aria-hidden="true"
     />
-    <span class="sm:sr-only">Open contract</span>
+    <span class="sm:sr-only">{{ trans('Open contract') }}</span>
   </Button>
   <WithDismissButtonModal
     v-model="openModal"
@@ -20,7 +20,7 @@
       :as="SectionHeading"
       :level="3"
     >
-      Contract Details
+      {{ trans('Contract Details') }}
     </DialogTitle>
     <ContractDetailsComponent
       v-if="contractDetails"
@@ -39,6 +39,9 @@ import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import ContractDetailsComponent from "./ContractDetailsComponent.vue";
 import { useHttp } from "@inertiajs/vue3";
 import { getContractDetails } from "@/actions/Seatplus/Web/Http/Controllers/Character/ContractsController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 const props = defineProps({
     contract: {

@@ -7,7 +7,7 @@
           class="min-w-0 grow"
         />
         <div class="shrink-0 text-right text-sm text-content-muted">
-          Balance
+          {{ trans('Balance') }}
         </div>
       </div>
     </template>
@@ -32,6 +32,7 @@ import {computed, ref} from "vue";
 import {useMutationObserver} from "@vueuse/core";
 import {usePage} from "@inertiajs/vue3";
 import {CategoryScale, Chart, Colors, LinearScale, LineElement, PointElement, Tooltip} from 'chart.js';
+import { useTranslations } from "@/composables/useTranslations";
 
 Chart.register(
     CategoryScale,
@@ -43,6 +44,7 @@ Chart.register(
 );
 
 const { formatNumber, numberLocale } = useLocaleFormat()
+const { trans } = useTranslations()
 
 const props = defineProps({
   id: {

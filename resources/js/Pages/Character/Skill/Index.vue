@@ -2,7 +2,7 @@
   <div class="space-y-3">
     <RequiredScopesWarning :dispatch-transfer-object="dispatchTransferObject" />
 
-    <PageHeader :page-title="pageTitle">
+    <PageHeader :page-title="trans('Character Skills')">
       <template #primary>
         <DispatchUpdateButton />
       </template>
@@ -81,6 +81,9 @@ import CardWithHeader from "@/Shared/Layout/Cards/CardWithHeader.vue";
 import DispatchUpdateButton from "@/Shared/Components/SlideOver/DispatchUpdateButton.vue";
 import EntitySelectionButton from "@/Shared/Components/SlideOver/EntitySelectionButton.vue";
 import SkillsComponent from "@/Shared/Components/Skills/SkillsComponent.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 defineProps({
     dispatchTransferObject: {
@@ -101,6 +104,4 @@ defineProps({
         default: () => ({})
     }
 });
-
-const pageTitle = 'Character Skills'
 </script>

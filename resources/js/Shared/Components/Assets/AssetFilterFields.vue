@@ -4,7 +4,7 @@
       id="search"
       v-model="search"
       type="search"
-      label="Search"
+      :label="trans('Search')"
       autocomplete="off"
       class="md:col-span-2 lg:col-span-1"
     />
@@ -12,16 +12,16 @@
     <ComboboxMultiselect
       v-model="regions"
       :options="options.regions"
-      label="Region"
-      placeholder="All regions"
+      :label="trans('Region')"
+      :placeholder="trans('All regions')"
       input-id="region-filter"
     />
 
     <ComboboxMultiselect
       v-model="systems"
       :options="options.systems"
-      label="Solar System"
-      placeholder="All systems"
+      :label="trans('Solar System')"
+      :placeholder="trans('All systems')"
       input-id="system-filter"
     />
 
@@ -30,7 +30,7 @@
         for="compact-view"
         class="cursor-pointer text-sm font-medium leading-5 text-content-secondary"
       >
-        Compact view
+        {{ trans('Compact view') }}
       </label>
       <SimpleToggle
         id="compact-view"
@@ -46,6 +46,9 @@
 import TextField from "@/Shared/Layout/Forms/TextField.vue";
 import ComboboxMultiselect from "@/Shared/Components/ComboboxMultiselect.vue";
 import SimpleToggle from "@/Shared/SimpleToggle.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations()
 
 defineProps({
     // Regions/systems present in the characters' locations.
