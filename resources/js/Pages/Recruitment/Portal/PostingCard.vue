@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-4 rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:p-6">
+  <Card class="flex flex-col gap-4">
     <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
       <div class="flex min-w-0 items-center gap-3">
         <EveImage
@@ -8,9 +8,9 @@
           tailwind_class="h-10 w-10 rounded"
         />
         <div class="min-w-0">
-          <h2 class="text-base font-semibold text-content wrap-break-word">
+          <SectionHeading size="medium">
             [{{ posting.corporation.ticker }}] {{ posting.corporation.name }}
-          </h2>
+          </SectionHeading>
           <p
             v-if="posting.corporation.alliance"
             class="text-sm text-content-muted"
@@ -25,9 +25,12 @@
     </div>
 
     <div v-if="posting.stages.length > 0">
-      <p class="text-xs font-medium text-content-muted uppercase tracking-wide">
+      <SectionHeading
+        :level="3"
+        size="small"
+      >
         Review process
-      </p>
+      </SectionHeading>
       <ol class="mt-1 flex flex-wrap gap-1.5">
         <li
           v-for="stage in posting.stages"
@@ -99,15 +102,15 @@
           </li>
         </ol>
 
-        <button
+        <Button
           v-if="application.status === 'open' && application.can_withdraw"
-          type="button"
+          variant="danger-link"
           :disabled="withdrawForm.processing"
-          class="mt-3 cursor-pointer rounded-sm text-sm font-medium text-danger-content enabled:hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50"
+          class="mt-3"
           @click="withdraw"
         >
           Withdraw application
-        </button>
+        </Button>
         <p
           v-else-if="application.status === 'open'"
           class="mt-3 text-sm text-content-muted"
@@ -128,32 +131,26 @@
           <legend class="mb-2 text-sm font-medium text-content">
             Select the character(s) to apply with
           </legend>
-          <label
+          <ChoiceField
             v-for="character in characters"
             :key="character.character_id"
-            class="flex items-center gap-2 text-sm text-content-secondary"
-          >
-            <input
-              v-model="form.character_ids"
-              type="checkbox"
-              :value="character.character_id"
-              class="rounded border-line-strong bg-surface-raised text-accent-solid checked:border-transparent checked:bg-accent-solid focus:ring-focus focus:ring-offset-surface-raised"
-            >
-            {{ character.name }}
-          </label>
+            v-model="form.character_ids"
+            type="checkbox"
+            :value="character.character_id"
+            :label="character.name"
+          />
         </fieldset>
 
         <Button
           type="submit"
           variant="primary"
-          :is-inertia-button="false"
           :disabled="form.processing || (!isUserType && form.character_ids.length === 0)"
         >
           {{ form.processing ? 'Applying…' : 'Apply' }}
         </Button>
       </form>
     </div>
-  </div>
+  </Card>
 </template>
 
 <script setup>
@@ -163,6 +160,9 @@ import { computed } from "vue";
 import EveImage from "@/Shared/EveImage.vue";
 import Badge from "@/Shared/Layout/Badge.vue";
 import Button from "@/Shared/Layout/Button.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import ChoiceField from "@/Shared/Layout/Forms/ChoiceField.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import { useTranslations } from "@/composables/useTranslations";
 
 const props = defineProps({

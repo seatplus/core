@@ -8,21 +8,12 @@
       or <strong class="font-medium text-content">whole account</strong>, where every character on your account must meet them.
     </p>
 
-    <div
+    <EmptyState
       v-if="postings.length === 0"
-      class="text-center py-12"
-    >
-      <BriefcaseIcon
-        class="mx-auto h-12 w-12 text-content-subtle"
-        aria-hidden="true"
-      />
-      <h2 class="mt-2 text-sm font-semibold text-content">
-        No open job postings
-      </h2>
-      <p class="mt-1 text-sm text-content-muted">
-        No corporation is currently recruiting. Check back later.
-      </p>
-    </div>
+      :icon="BriefcaseIcon"
+      title="No open job postings"
+      description="No corporation is currently recruiting. Check back later."
+    />
 
     <div
       v-else
@@ -42,6 +33,7 @@
 
 <script setup>
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import { BriefcaseIcon } from "@heroicons/vue/24/outline";
 import PostingCard from "./PostingCard.vue";
 
