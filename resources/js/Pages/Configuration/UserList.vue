@@ -20,11 +20,8 @@
         :key="user.id"
         :user="user"
       />
-      <li
-        v-if="users.data.length === 0"
-        class="px-4 py-4 text-sm text-content-muted sm:px-6"
-      >
-        No users found.
+      <li v-if="users.data.length === 0">
+        <EmptyState title="No users found." />
       </li>
     </ul>
 
@@ -41,6 +38,7 @@ import { MagnifyingGlassIcon } from "@heroicons/vue/20/solid";
 import Pagination from "@/Shared/Pagination.vue"
 import Settings from "./Settings.vue"
 import TextField from "@/Shared/Layout/Forms/TextField.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import UserListElement from "./UserListElement.vue";
 import AppHead from "@/Shared/AppHead.vue";
 

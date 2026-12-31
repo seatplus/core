@@ -2,7 +2,6 @@
   <div class="flex items-center gap-3">
     <Button
       button-size="small"
-      :is-inertia-button="false"
       class="shrink-0"
       @click="clearCache"
     >

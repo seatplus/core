@@ -1,15 +1,13 @@
 <template>
   <div class="md:grid md:grid-cols-3 md:gap-6">
-    <div>
-      <h2 class="text-lg font-medium leading-6 text-content wrap-break-word">
-        {{ heading }}
-      </h2>
-      <p class="mt-1 text-sm text-content-muted">
-        This location could not be resolved via ESI. Choose the suggestion that fits best.
-      </p>
-    </div>
+    <SectionHeading description="This location could not be resolved via ESI. Choose the suggestion that fits best.">
+      {{ heading }}
+    </SectionHeading>
 
-    <div class="mt-4 overflow-hidden rounded-lg bg-surface-raised shadow-sm dark:ring-1 dark:ring-line md:col-span-2 md:mt-0">
+    <Card
+      :padded="false"
+      class="mt-4 md:col-span-2 md:mt-0"
+    >
       <div class="p-4 sm:p-6">
         <RadioListWithDescription
           :key="listVersion"
@@ -29,20 +27,21 @@
       <div class="bg-surface-muted px-4 py-3 text-right sm:px-6">
         <Button
           variant="primary"
-          :is-inertia-button="false"
           :disabled="chosenIndex === null || form.processing"
           @click="submit"
         >
           Save
         </Button>
       </div>
-    </div>
+    </Card>
   </div>
 </template>
 
 <script setup>
 import Button from "@/Shared/Layout/Button.vue";
 import RadioListWithDescription from "@/Shared/Layout/RadioListWithDescription.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import { useForm } from "@inertiajs/vue3";
 import { computed, ref, watch } from "vue";
 import { firstError } from "@/Functions/firstError";

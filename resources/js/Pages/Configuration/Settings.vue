@@ -5,24 +5,25 @@
     <HorizonStats />
     <Commands />
 
-    <div class="overflow-hidden rounded-lg bg-surface-raised shadow-sm dark:ring-1 dark:ring-line">
+    <Card :padded="false">
       <div class="border-b border-line px-4 pt-5 sm:px-6">
-        <div class="flex items-baseline justify-between gap-4">
-          <h2 class="text-lg leading-6 font-medium text-content">
-            Available Settings
-          </h2>
-          <span
+        <SectionHeading>
+          Available Settings
+          <template
             v-if="page.props.seatplusVersion"
-            class="truncate text-sm text-content-muted"
+            #actions
           >
-            Seatplus {{ page.props.seatplusVersion }}
-          </span>
-        </div>
-        <select
-          aria-label="Settings"
-          class="mt-3 mb-4 block w-full rounded-md border-line-strong focus:border-focus focus:ring-focus sm:hidden"
-          :value="activeTab?.route"
-          @change="visitTab"
+            <span class="truncate text-sm text-content-muted">
+              Seatplus {{ page.props.seatplusVersion }}
+            </span>
+          </template>
+        </SectionHeading>
+        <SelectField
+          label="Settings"
+          hide-label
+          class="mt-3 mb-4 sm:hidden"
+          :model-value="activeTab?.route"
+          @update:model-value="visitTab"
         >
           <option
             v-for="navTab in navTabs"
@@ -31,7 +32,7 @@
           >
             {{ navTab.name }}
           </option>
-        </select>
+        </SelectField>
         <nav
           aria-label="Settings"
           class="-mb-px hidden gap-8 sm:flex"
@@ -66,7 +67,7 @@
       >
         <slot name="footer" />
       </div>
-    </div>
+    </Card>
   </div>
 </template>
 
@@ -75,6 +76,9 @@ import { computed } from "vue";
 import { Link, router, usePage } from '@inertiajs/vue3'
 import Commands from "@/Pages/Configuration/Commands.vue"
 import PageHeader from "@/Shared/Layout/PageHeader.vue"
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import SelectField from "@/Shared/Layout/Forms/SelectField.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import HorizonStats from "./HorizonStats.vue"
 
 const page = usePage()
@@ -88,7 +92,7 @@ function pathOf(url) {
     return new URL(url, window.location.origin).pathname
 }
 
-function visitTab(event) {
-    router.visit(navTabs.value[event.target.selectedIndex].url, { preserveScroll: true })
+function visitTab(route) {
+    router.visit(navTabs.value.find(navTab => navTab.route === route).url, { preserveScroll: true })
 }
 </script>

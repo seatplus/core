@@ -23,13 +23,12 @@
             </dt>
             <dd class="mt-1 text-sm text-content sm:mt-0 sm:col-span-2">
               <ul class="border border-line rounded-md divide-y divide-line">
-                <li
+                <ListRow
                   v-for="character in user.data.characters"
                   :key="character.character_id"
-                  class="pl-3 pr-4 py-3 flex items-center justify-between text-sm"
                 >
                   <EntityBlock :entity="character" />
-                </li>
+                </ListRow>
               </ul>
             </dd>
           </div>
@@ -90,6 +89,7 @@ import PageHeader from "@/Shared/Layout/PageHeader.vue";
 import SelectComponent from "@/Shared/Components/SelectComponent.vue";
 import ThemeSwitcher from "@/Shared/Components/ThemeSwitcher.vue";
 import EntityBlock from "@/Shared/Layout/Eve/EntityBlock.vue";
+import ListRow from "@/Shared/Layout/ListRow.vue";
 import { useTranslations } from "@/composables/useTranslations";
 import { localeName } from "@/i18n/localeName";
 import LogoutController from "@/actions/Seatplus/Web/Http/Controllers/Auth/LogoutController";

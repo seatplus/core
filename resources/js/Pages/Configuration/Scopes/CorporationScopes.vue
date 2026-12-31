@@ -1,8 +1,8 @@
 <template>
   <div>
-    <h3 class="text-lg font-medium leading-6 text-content">
+    <SectionHeading :level="3">
       Corporation Scopes
-    </h3>
+    </SectionHeading>
     <div class="mt-2 space-y-2">
       <ScopeToggle
         v-for="flavour in flavours"
@@ -17,6 +17,7 @@
 
 <script setup>
 import { computed, watch } from "vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import ScopeToggle from "./ScopeToggle.vue";
 
 const props = defineProps({

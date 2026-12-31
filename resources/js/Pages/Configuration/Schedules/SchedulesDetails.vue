@@ -5,31 +5,28 @@
       :breadcrumbs="breadcrumbs"
     />
 
-    <div class="overflow-hidden rounded-lg bg-surface-raised shadow-sm dark:ring-1 dark:ring-line">
+    <Card :padded="false">
       <div class="grid grid-cols-1 gap-5 p-4 sm:grid-cols-2 sm:p-6">
-        <InputGroup
-          for="expression"
+        <SelectField
+          id="expression"
+          v-model="form.expression"
           label="Schedule"
+          :error="form.errors.expression"
         >
-          <SeatPlusSelect
-            id="expression"
-            v-model="form.expression"
+          <option
+            v-if="!isListed"
+            :value="schedule.expression"
           >
-            <option
-              v-if="!isListed"
-              :value="schedule.expression"
-            >
-              {{ schedule.expression }}
-            </option>
-            <option
-              v-for="(cronExpression, description) in cron"
-              :key="cronExpression"
-              :value="cronExpression"
-            >
-              {{ description }}
-            </option>
-          </SeatPlusSelect>
-        </InputGroup>
+            {{ schedule.expression }}
+          </option>
+          <option
+            v-for="(cronExpression, description) in cron"
+            :key="cronExpression"
+            :value="cronExpression"
+          >
+            {{ description }}
+          </option>
+        </SelectField>
         <div>
           <p class="text-sm leading-5 font-medium text-content-secondary">
             Job
@@ -44,32 +41,31 @@
       </div>
       <div class="flex justify-between gap-3 bg-surface-muted px-4 py-3 sm:px-6">
         <Button
+          variant="danger-secondary"
           method="delete"
           :href="SchedulesDelete.url(schedule.id)"
-          class="text-danger-content!"
         >
           Delete
         </Button>
         <Button
           variant="primary"
-          :is-inertia-button="false"
           :disabled="!form.expression || form.processing"
           @click="form.post(SchedulesPost.url())"
         >
           Save
         </Button>
       </div>
-    </div>
+    </Card>
   </div>
 </template>
 
 <script setup>
 import { computed } from "vue";
 import { useForm } from '@inertiajs/vue3';
-import InputGroup from "@/Shared/InputGroup.vue"
-import SeatPlusSelect from "@/Shared/SeatPlusSelect.vue"
 import Button from "@/Shared/Layout/Button.vue";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import SelectField from "@/Shared/Layout/Forms/SelectField.vue";
 import { readableJobName } from "@/Functions/readableJobName";
 import SchedulesDelete from "@/actions/Seatplus/Web/Http/Controllers/Configuration/Schedules/SchedulesDelete";
 import SchedulesIndex from "@/actions/Seatplus/Web/Http/Controllers/Configuration/Schedules/SchedulesIndex";

@@ -19,12 +19,10 @@
             :options="chartOptions"
           />
         </div>
-        <p
+        <EmptyState
           v-else
-          class="text-sm text-content-muted"
-        >
-          No finished updates yet.
-        </p>
+          title="No finished updates yet."
+        />
       </Card>
     </Deferred>
   </div>
@@ -47,6 +45,7 @@ import {
   Tooltip,
 } from "chart.js";
 import Card from "@/Shared/Layout/Cards/Card.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import dayjs from "dayjs";
 import { useLocaleFormat } from "@/composables/useLocaleFormat";
 

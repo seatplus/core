@@ -21,12 +21,12 @@
           @on-submitted-suggestion="refresh"
         />
       </div>
-      <p
+      <Card
         v-else
-        class="text-sm text-content-muted"
+        :padded="false"
       >
-        No suggestions to review.
-      </p>
+        <EmptyState title="No suggestions to review." />
+      </Card>
     </Deferred>
   </div>
 </template>
@@ -34,6 +34,8 @@
 <script setup>
 import { computed } from "vue";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import ManualLocationComponent from "./ManualLocationComponent.vue";
 import { Deferred, router } from "@inertiajs/vue3";
 

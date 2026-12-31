@@ -21,7 +21,7 @@
         <Button
           :href="deleteScopesUrl"
           method="delete"
-          class="text-danger-content!"
+          variant="danger-secondary"
         >
           Delete
         </Button>
@@ -29,7 +29,7 @@
     </PageHeader>
 
     <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      <div class="overflow-hidden rounded-lg bg-surface-raised p-4 shadow-sm dark:ring-1 dark:ring-line sm:col-span-2 sm:p-6">
+      <Card class="sm:col-span-2">
         <EsiMultiselect
           v-if="creationMode && !isGlobal"
           v-model="selectedEntities"
@@ -37,9 +37,9 @@
           label="Search for Corporation or Alliance"
           placeholder="corporation or alliance name"
         />
-        <h2
+        <div
           v-else
-          class="flex items-center gap-4 text-lg leading-6 font-medium text-content"
+          class="flex items-center gap-4"
         >
           <GlobeAltIcon
             v-if="isGlobal"
@@ -52,8 +52,10 @@
             :object="object"
             class="shrink-0"
           />
-          {{ isGlobal ? 'Global SSO Scopes' : object.name }}
-        </h2>
+          <SectionHeading class="min-w-0">
+            {{ isGlobal ? 'Global SSO Scopes' : object.name }}
+          </SectionHeading>
+        </div>
 
         <div class="mt-6 grid gap-8 border-t border-line pt-6 md:grid-cols-2">
           <CharacterScopes
@@ -77,7 +79,7 @@
             {{ error }}
           </p>
         </div>
-      </div>
+      </Card>
       <div class="sm:col-span-2 lg:col-span-1">
         <RadioListWithDescription
           v-model="selectedModula"
@@ -101,6 +103,8 @@ import EsiMultiselect from "@/Shared/Components/EsiMultiselect.vue";
 import Button from "@/Shared/Layout/Button.vue";
 import PageHeader from "@/Shared/Layout/PageHeader.vue"
 import RadioListWithDescription from "@/Shared/Layout/RadioListWithDescription.vue";
+import Card from "@/Shared/Layout/Cards/Card.vue";
+import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
 import { firstError } from "@/Functions/firstError";
 import OverviewController from "@/actions/Seatplus/Web/Http/Controllers/Configuration/SsoSettings/OverviewController";
 import { create as createScopes, deleteSsoScopeSetting } from "@/actions/Seatplus/Web/Http/Controllers/Configuration/SsoSettings/SsoSettingsController";
