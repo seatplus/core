@@ -50,7 +50,6 @@
         </div>
 
         <EsiAutosuggest
-          v-model="form.solar_system_id"
           placeholder="Search for a solar system"
           :categories="['solar_system']"
           label="Solar system"

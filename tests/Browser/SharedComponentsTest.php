@@ -113,6 +113,39 @@ it('closes the wallet list with Tab', function () {
     $page->assertScript('document.activeElement !== '.SHARED_WALLET_INPUT);
 });
 
+it('leaves an open list without a selection', function (string $leaveWith) {
+    $page = visitSharedWallet();
+    openSharedWalletList($page);
+    pressOnFocused($page, 'ArrowDown');
+
+    $leaveWith === 'Tab' ? pressOnFocused($page, 'Tab') : $page->click('h1:has-text("Character Wallets")');
+
+    waitUntil($page, SHARED_OPTION_COUNT.' === 0', 3000);
+    // A selection would reload the journal within this time.
+    $page->wait(1);
+    $page->assertScript("location.search.includes('ref_type')", false);
+})->with(['Tab', 'click']);
+
+it('forgets a result of the ESI search when its name is deleted', function () {
+    $character = actingAsCharacter();
+    makeRecruiterOfCorporation($character, 'can open or close corporations for recruitment');
+    fakeSharedEsiSearch($character);
+    $selector = 'input[placeholder="Search any corporation"]';
+    $submit = "[...document.querySelectorAll('main button')].findLast((button) => button.textContent.trim() === 'Open posting')";
+
+    $page = visit('/recruitment/manage');
+    $page->click('Open posting');
+    $page->type($selector, 'Karma');
+    waitUntil($page, SHARED_OPTION_COUNT.' === 3');
+    pressOnFocused($page, 'Enter');
+    waitUntil($page, "document.querySelector('{$selector}').value === 'Karma Fleet' && ! {$submit}.disabled", 3000);
+
+    pressOnFocused($page, 'ControlOrMeta+a');
+    pressOnFocused($page, 'Backspace');
+    $page->assertScript("document.querySelector('{$selector}').value", '');
+    waitUntil($page, "{$submit}.disabled", 3000);
+});
+
 it('refers to the wallet list only while it exists', function () {
     $page = visitSharedWallet();
     $page->assertScript(SHARED_WALLET_INPUT.".hasAttribute('aria-controls')", false);
