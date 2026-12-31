@@ -26,18 +26,43 @@
 
 namespace Seatplus\Web\Http\Controllers\Configuration\Schedules;
 
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
+use Inertia\Response;
 use Seatplus\Eveapi\Models\Schedules;
+use Seatplus\Eveapi\Services\Sde\SdeClient;
+use Seatplus\Eveapi\Services\Sde\SdeImportState;
 use Seatplus\Web\Http\Controllers\Controller;
 
 class SchedulesIndex extends Controller
 {
-    public function __invoke()
+    public function __invoke(SdeClient $client, SdeImportState $state): Response
     {
         return Inertia::render('Configuration/Schedules/SchedulesIndex', [
             'schedules' => Schedules::all(),
             'expressions' => config('web.cronExpressions'),
+            'static_data' => fn () => [
+                'is_importing' => $state->isImporting(),
+                'last_import' => $state->lastImport(),
+                'last_failure' => $state->lastFailure(),
+            ],
+            'has_new_static_data' => Inertia::defer(fn () => $this->hasNewStaticData($client, $state), rescue: true),
             'activeSidebarElement' => 'server.settings',
         ]);
+    }
+
+    private function hasNewStaticData(SdeClient $client, SdeImportState $state): bool
+    {
+        $lastImport = $state->lastImport();
+
+        if ($lastImport === null) {
+            return true;
+        }
+
+        // An import may bring a newer release than the cached one, so each import gets its own key.
+        $key = "sde_latest_versions:{$lastImport['imported_at']}";
+        $latestVersions = Cache::remember($key, now()->addHour(), fn () => $client->latestRelease()->versions());
+
+        return array_diff_assoc($latestVersions, $state->importedVersions()) !== [];
     }
 }
