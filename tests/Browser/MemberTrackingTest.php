@@ -56,3 +56,37 @@ it('merges the next member page in on scroll', function (string $device) {
 
     snap($page, "corporation-member-tracking-infinite-scroll-{$device}");
 })->with(['desktop', 'iphone']);
+
+it('names an unknown ship and keeps the times in one line', function (string $device) {
+    $character = actingAsCharacter();
+    $corporationId = $character->corporation->corporation_id;
+    giveCorporationRole($character);
+    CorporationMemberTracking::factory()->create([
+        'corporation_id' => $corporationId,
+        'ship_type_id' => 999_999,
+        'start_date' => now()->subMonths(3),
+        'logon_date' => now()->subHours(10),
+    ]);
+    $list = "document.getElementById('members-body-{$corporationId}')";
+
+    $page = deviceVisit($device, '/corporation/tracking');
+    if ($device === 'desktop') {
+        $page->resize(1728, 900);
+    }
+    waitUntil($page, "{$list}?.innerText.includes('10 hours ago')");
+
+    expect($page->script("{$list}.innerText"))
+        ->toContain('Unknown Ship')
+        ->not->toContain('missing name');
+    $lines = $page->script(<<<JS
+        [...{$list}.querySelectorAll('span')]
+            .filter((time) => time.children.length === 0 && ['10 hours ago', '3 months ago'].includes(time.textContent.trim()))
+            .map((time) => time.getClientRects().length)
+            .filter((lines) => lines > 0)
+        JS);
+    expect($lines)->toBe([1, 1])
+        ->and(cutTexts($page, $list, ['10 hours ago', '3 months ago']))->toBe([]);
+
+    $page->assertNoSmoke();
+    snap($page, "corporation-member-tracking-unknown-ship-{$device}");
+})->with(['desktop', 'iphone']);

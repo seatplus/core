@@ -1,14 +1,20 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Seatplus\Auth\Models\Permissions\Permission;
 use Seatplus\Auth\Models\User;
 use Seatplus\EsiClient\EsiClient;
 use Seatplus\Eveapi\Models\Application;
+use Seatplus\Eveapi\Models\BatchUpdate;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Character\CorporationHistory;
 use Seatplus\Eveapi\Models\Recruitment\ApplicationLogs;
+use Seatplus\Eveapi\Models\RefreshToken;
+use Seatplus\Eveapi\Models\Universe\Group;
 use Seatplus\Eveapi\Models\Universe\Location;
 use Seatplus\Eveapi\Models\Universe\Station;
+use Seatplus\Eveapi\Models\Universe\Type;
 use Seatplus\Eveapi\Models\Wallet\WalletJournal;
 use Seatplus\Eveapi\Services\Esi\AccessTokenProvider;
 use Seatplus\Web\Models\Recruitment\Enlistment;
@@ -545,4 +551,414 @@ it('reviews — the contracts tab breaks the names of the parties only between w
         })
         JS);
     expect($lines)->toBe([1, 1]);
+});
+
+// ═══ Theme rework — behaviour of the review and manage pages ══════════════════════════════════
+
+/** An application of Jane Applicant in the corporation of the acting recruiter, with one open stage. */
+function makeReviewableApplication(): Application
+{
+    $recruiter = actingAsCharacter();
+    makeRecruiterOfCorporation($recruiter, 'can accept or deny applications');
+    openPostingWithStages($recruiter->corporation_id, [['label' => 'Open', 'role' => null]]);
+    $application = seedApplicantAtStage($recruiter->corporation_id, 'Jane Applicant');
+    cache()->flush();
+
+    return $application;
+}
+
+function applicantCharacter(): CharacterInfo
+{
+    return CharacterInfo::query()->where('name', 'Jane Applicant')->firstOrFail();
+}
+
+it('reviews — a rejection without an explanation shows the message and can be corrected', function (string $device) {
+    $application = makeReviewableApplication();
+    $message = 'The explanation field is required when decision is rejected.';
+
+    $page = deviceVisit($device, "/recruitment/application/{$application->id}");
+    $page->waitForText('Jane Applicant');
+    $page->click('#reject_application');
+    $page->click('Submit review');
+
+    $page->waitForText($message);
+    $page->assertScript('[...document.querySelectorAll("main *")].find((element) => element.children.length === 0 && element.textContent.trim() === '.json_encode($message).').getBoundingClientRect().top >= document.getElementById("explanation").getBoundingClientRect().bottom');
+    $page->assertNoSmoke();
+    snap($page, "recruitment-review-rejected-with-error-{$device}");
+
+    $page->type('#explanation', 'Not enough skill points');
+    $page->click('Submit review');
+    waitUntil($page, "window.location.pathname === '/recruitment/reviews'");
+    expect($application->fresh()->status)->toBe('rejected');
+    $page->assertNoSmoke();
+})->with(['desktop', 'iphone']);
+
+it('reviews — a review can be sent only once and only with a decision', function () {
+    $application = makeReviewableApplication();
+    $submit = buttonLabelled('Submit review');
+
+    $page = visit("/recruitment/application/{$application->id}");
+    $page->waitForText('Jane Applicant');
+    expect($page->script("{$submit}.disabled"))->toBeTrue();
+
+    $page->click('#accept_application');
+    waitUntil($page, "{$submit}.disabled === false", 3000);
+
+    // A slow request makes the state while sending visible.
+    $page->script(<<<'JS'
+        (() => {
+            const send = XMLHttpRequest.prototype.send;
+            XMLHttpRequest.prototype.send = function (...body) { setTimeout(() => send.apply(this, body), 1500); };
+        })()
+        JS);
+    $page->click('Submit review');
+    waitUntil($page, "{$submit}?.disabled === true", 1000);
+
+    waitUntil($page, "window.location.pathname === '/recruitment/reviews'");
+    expect($application->fresh()->status)->toBe('accepted');
+});
+
+it('reviews — the wallet filter narrows the journals of all characters and survives a reload', function (string $device) {
+    $application = makeReviewableApplication();
+    $main = applicantCharacter();
+    $second = attachOwnedCharacter($main);
+    makeJournalEntries($main, 'player_donation', 'player_donation', 'bounty');
+    makeJournalEntries($second, 'player_donation', 'bounty');
+    makeJournalEntries(CharacterInfo::query()->findOrFail(auth()->user()->main_character_id), 'insurance');
+    $all = [$main->character_id => 3, $second->character_id => 2];
+    $bounties = [$main->character_id => 1, $second->character_id => 1];
+    $chip = buttonLabelled('Remove bounty');
+
+    $page = deviceVisit($device, "/recruitment/application/{$application->id}");
+    $page->waitForText('Jane Applicant');
+    openInspectionTab($page, $device, 'Wallets');
+    waitForJournalRows($page, $all);
+
+    $page->click('#wallet-ref-type-filter');
+    pressOnFocused($page, 'ArrowDown');
+    waitUntil($page, "[...document.querySelectorAll('[role=option]')].map((option) => option.innerText.trim()).join() === 'bounty,player donation'", 3000);
+    $page->click('[role="option"]:first-child');
+    waitForJournalRows($page, $bounties);
+    $page->assertScript("window.location.search.includes('ref_type')");
+
+    openInspectionTab($page, $device, 'Skills');
+    waitUntil($page, "document.getElementById('wallet-ref-type-filter') === null", 3000);
+    openInspectionTab($page, $device, 'Wallets');
+    waitUntil($page, "!! {$chip}", 3000);
+    waitForJournalRows($page, $bounties);
+
+    $page->refresh();
+    $page->waitForText('Jane Applicant');
+    openInspectionTab($page, $device, 'Wallets');
+    waitUntil($page, "!! {$chip}", 3000);
+    waitForJournalRows($page, $bounties);
+    $page->assertNoSmoke();
+    snap($page, "recruitment-review-tab-wallets-filtered-{$device}");
+
+    $page->script("{$chip}.click()");
+    waitForJournalRows($page, $all);
+    $page->assertNoSmoke();
+})->with(['desktop', 'iphone']);
+
+it('reviews — the log names every decision correctly and shows no empty comment', function (string $device, string $status, array $entries, array $decisions, int $comments) {
+    $application = makeReviewableApplication();
+    // Only a superuser may still open a decided application.
+    auth()->user()->givePermissionTo(Permission::findOrCreate('superuser'));
+    $application->update(['status' => $status]);
+    foreach ($entries as $index => [$type, $comment]) {
+        ApplicationLogs::query()->create([
+            'application_id' => $application->id,
+            'causer_type' => User::class,
+            'causer_id' => auth()->id(),
+            'type' => $type,
+            'comment' => $comment,
+            'created_at' => now()->subHours(10 - $index),
+        ]);
+    }
+    cache()->flush();
+
+    $page = deviceVisit($device, "/recruitment/application/{$application->id}");
+    $page->waitForText('has applied');
+    $log = $page->script("document.querySelector('[aria-labelledby=activity-title]').innerText");
+
+    expect(Str::matchAll('/approved step|\w+ the application/', $log)->all())->toBe($decisions)
+        ->and(substr_count($log, 'Commented'))->toBe($comments);
+    foreach (array_filter(array_column($entries, 1)) as $comment) {
+        expect($log)->toContain($comment);
+    }
+
+    $page->assertNoSmoke();
+    snap($page, "recruitment-review-log-{$status}-{$device}");
+})->with([
+    'open' => ['desktop', 'open', [['decision', ''], ['comment', 'Looks promising']], ['approved step'], 1],
+    'accepted' => ['desktop', 'accepted', [['comment', 'Looks promising'], ['decision', ''], ['decision', 'Welcome aboard']], ['approved step', 'accepted the application'], 2],
+    'rejected' => ['iphone', 'rejected', [['comment', 'Looks promising'], ['decision', 'Too few skills']], ['rejected the application'], 2],
+]);
+
+/** Lets the page poll every 200 ms instead of every 15 seconds. */
+function speedUpPolling(mixed $page): void
+{
+    $page->script(<<<'JS'
+        ['setInterval', 'setTimeout'].forEach((name) => {
+            const original = window[name].bind(window);
+            window[name] = (callback, delay, ...rest) => original(callback, delay >= 5000 ? 200 : delay, ...rest);
+        })
+        JS);
+}
+
+/** A JS expression for the number of finished requests to the update endpoint of $character. */
+function updateRequestCount(CharacterInfo $character): string
+{
+    return "performance.getEntriesByType('resource').filter((request) => request.name.endsWith('/application/{$character->character_id}/update')).length";
+}
+
+it('reviews — an update without a started job stays "updating" until the job has finished', function () {
+    $application = makeReviewableApplication();
+    $character = applicantCharacter();
+    $requests = updateRequestCount($character);
+    $isUpdating = "document.querySelector('main').innerText.includes('updating')";
+
+    $page = visit("/recruitment/application/{$application->id}");
+    $page->waitForText('Jane Applicant last updated');
+    $page->assertSee('Never');
+
+    speedUpPolling($page);
+    $page->click('Update');
+    waitUntil($page, $isUpdating, 3000);
+    // The dispatch and three polls without a row.
+    waitUntil($page, "{$requests} >= 4", 4000);
+    $page->assertScript($isUpdating);
+
+    $update = BatchUpdate::query()->create([
+        'batchable_id' => $character->character_id,
+        'batchable_type' => CharacterInfo::class,
+        'started_at' => now(),
+    ]);
+    $before = $page->script($requests);
+    waitUntil($page, "{$requests} >= {$before} + 2", 4000);
+    $page->assertScript($isUpdating);
+
+    $update->update(['finished_at' => now()]);
+    waitUntil($page, "! {$isUpdating} && document.querySelector('main').innerText.includes('a few seconds ago')", 4000);
+    $page->assertNoSmoke();
+});
+
+it('reviews — an old update does not end the new one and leaving the page stops the polling', function () {
+    $application = makeReviewableApplication();
+    $character = applicantCharacter();
+    BatchUpdate::query()->create([
+        'batchable_id' => $character->character_id,
+        'batchable_type' => CharacterInfo::class,
+        'started_at' => now()->subHours(3),
+        'finished_at' => now()->subHours(2),
+    ]);
+    $requests = updateRequestCount($character);
+
+    $page = visit("/recruitment/application/{$application->id}");
+    $page->waitForText('2 hours ago');
+    speedUpPolling($page);
+    $page->click('Update');
+    waitUntil($page, "{$requests} >= 4", 4000);
+    $page->assertScript("document.querySelector('main').innerText.includes('updating')");
+
+    $page->script("document.querySelector('a[href$=\"/recruitment/reviews\"]').click()");
+    waitUntil($page, "window.location.pathname === '/recruitment/reviews'");
+    // A poll that has already started may still finish.
+    $page->wait(0.5);
+    $before = $page->script($requests);
+    $page->wait(1);
+    expect($page->script($requests))->toBe($before);
+    $page->assertNoSmoke();
+});
+
+it('reviews — the inspection tabs are buttons that work with the keyboard', function () {
+    $application = makeReviewableApplication();
+    $tab = fn (string $name): string => "document.querySelector('[data-tab=\"{$name}\"]')";
+    $active = "[...document.querySelectorAll('[data-tab][aria-current=true]')].map((tab) => tab.dataset.tab).join()";
+
+    $page = visit("/recruitment/application/{$application->id}");
+    $page->waitForText('Jane Applicant');
+
+    expect($page->script("[...document.querySelectorAll('[data-tab]')].map((tab) => tab.tagName + ' ' + tab.dataset.tab)"))->toBe([
+        'BUTTON Log', 'BUTTON Assets', 'BUTTON Contracts', 'BUTTON Wallets', 'BUTTON Contacts', 'BUTTON Corporation History', 'BUTTON Skills', 'BUTTON Mails',
+    ])->and($page->script($active))->toBe('Log');
+
+    foreach (['Contracts' => 'Enter', 'Wallets' => 'Space'] as $name => $key) {
+        tabToWithVisibleFocus($page, $tab($name));
+        pressOnFocused($page, $key);
+        waitUntil($page, "{$active} === '{$name}'", 3000);
+    }
+
+    waitUntil($page, "document.getElementById('wallet-ref-type-filter') !== null", 3000);
+    $page->assertMissing('#activity-title');
+    $page->assertNoSmoke();
+});
+
+it('reviews — the history shows readable decisions', function (string $device) {
+    $recruiter = actingAsCharacter();
+    makeRecruiterOfCorporation($recruiter, 'can accept or deny applications');
+    openPostingWithStages($recruiter->corporation_id, [['label' => 'Open', 'role' => null]]);
+    seedApplicantAtStage($recruiter->corporation_id, 'Jane Applicant')->update(['status' => 'accepted']);
+    seedApplicantAtStage($recruiter->corporation_id, 'John Applicant')->update(['status' => 'rejected']);
+    seedApplicantAtStage($recruiter->corporation_id, 'Jill Applicant');
+    cache()->flush();
+
+    $page = deviceVisit($device, '/recruitment/reviews');
+    $page->waitForText('History');
+
+    $texts = $page->script("[...document.querySelectorAll('main li span')].map((badge) => badge.textContent.trim())");
+    expect($texts)->toContain('Accepted', 'Rejected')
+        ->not->toContain('accepted')
+        ->not->toContain('rejected');
+    $page->assertNoSmoke();
+    snap($page, "recruitment-reviews-history-{$device}");
+})->with(['desktop', 'iphone']);
+
+it('manage — the sections tell if they are open and the stage buttons have a name', function (string $device) {
+    $character = actingAsCharacter();
+    makeRecruiterOfCorporation($character, 'can open or close corporations for recruitment');
+    openPostingWithStages($character->corporation_id, [
+        ['label' => 'Screening', 'role' => null],
+        ['label' => 'Final', 'role' => null],
+    ]);
+    Enlistment::query()->findOrFail($character->corporation_id)
+        ->types()->attach(Type::factory()->create(['group_id' => Group::factory(), 'name' => 'Tritanium']));
+    cache()->flush();
+    $button = fn (string $text): string => "[...document.querySelectorAll('main button')].find((button) => button.textContent.includes('{$text}'))";
+    $removeButtons = "[...document.querySelectorAll('main button')].filter((button) => (button.getAttribute('aria-label') ?? button.textContent).trim().startsWith('Remove stage'))";
+
+    $page = deviceVisit($device, '/recruitment/manage');
+    $page->waitForText('Review stages');
+
+    foreach (['watchlist' => 'Solar systems', 'SSO scopes' => 'Character Scopes'] as $section => $content) {
+        expect($page->script("{$button($section)}.getAttribute('aria-expanded')"))->toBe('false');
+        $page->script("{$button($section)}.click()");
+        $page->waitForText($content);
+        expect($page->script("{$button($section)}.getAttribute('aria-expanded')"))->toBe('true');
+    }
+    expect($page->script("{$removeButtons}.length"))->toBe(2);
+    $page->assertNoSmoke();
+    snap($page, "recruitment-manage-open-sections-{$device}");
+
+    $page->script("{$removeButtons}[0].click()");
+    waitUntil($page, "[...document.querySelectorAll('main input')].every((input) => input.value !== 'Screening')", 3000);
+    $page->assertScript("[...document.querySelectorAll('main input')].some((input) => input.value === 'Final')");
+})->with(['desktop', 'iphone']);
+
+it('manage — picking an item clears the field and keeps the focus for the next one', function (bool $usesKeyboard) {
+    $character = actingAsCharacter();
+    makeRecruiterOfCorporation($character, 'can open or close corporations for recruitment');
+    openPostingWithStages($character->corporation_id, [['label' => 'Open', 'role' => null]]);
+    foreach (['Tritanium', 'Pyerite'] as $name) {
+        Type::factory()->create(['group_id' => Group::factory()->state(['name' => 'Mineral']), 'name' => $name]);
+    }
+    cache()->flush();
+    $selector = 'input[placeholder="Search for items"]';
+    $input = "document.querySelector('{$selector}')";
+
+    $page = visit('/recruitment/manage');
+    $page->waitForText('Review stages');
+    $page->script("[...document.querySelectorAll('main button')].find((button) => button.textContent.includes('watchlist')).click()");
+
+    foreach (['Tritanium (type)', 'Pyerite (type)'] as $name) {
+        $page->type($selector, Str::before($name, ' ('));
+        waitUntil($page, "[...document.querySelectorAll('[role=option]')].map((option) => option.innerText.trim()).join() === '{$name}'", 4000);
+        if ($usesKeyboard) {
+            pressOnFocused($page, 'ArrowDown');
+            pressOnFocused($page, 'Enter');
+        } else {
+            $page->click('[role="option"]');
+        }
+
+        waitUntil($page, '!! '.buttonLabelled("Remove {$name}"), 3000);
+        waitUntil($page, "{$input}.value === '' && document.querySelectorAll('[role=option]').length === 0", 3000);
+        $page->assertScript("document.activeElement === {$input}");
+    }
+
+    $page->assertNoSmoke();
+})->with(['keyboard' => true, 'mouse' => false]);
+
+it('reviews — the breadcrumb of an application leads back to the reviews', function (string $device) {
+    $character = actingAsCharacter();
+    makeRecruiterOfCorporation($character, 'can accept or deny applications');
+    openPostingWithStages($character->corporation_id, [['label' => 'Open', 'role' => null]]);
+    $application = seedApplicantAtStage($character->corporation_id, 'Jane Applicant', stage: 0);
+    cache()->flush();
+
+    $page = deviceVisit($device, "/recruitment/application/{$application->id}");
+    $page->waitForText('Jane Applicant');
+    $page->script("[...document.querySelectorAll('nav[aria-label=Breadcrumb] a')].find((link) => link.offsetParent !== null).click()");
+
+    waitUntil($page, "location.pathname === '/recruitment/reviews'");
+    $page->assertNoSmoke();
+})->with(['desktop', 'iphone']);
+
+it('manage — a stage without a name shows the message below its field', function (string $device) {
+    $character = actingAsCharacter();
+    makeRecruiterOfCorporation($character, 'can open or close corporations for recruitment');
+    openPostingWithStages($character->corporation_id, [['label' => 'Screening', 'role' => null]]);
+    cache()->flush();
+
+    $page = deviceVisit($device, '/recruitment/manage');
+    $page->click('button:has-text("Add stage")');
+    $page->click('Save posting');
+
+    $page->waitForText('The stage name field is required.');
+    $page->assertScript("document.getElementById(document.querySelector('[aria-label=\"Name of stage 2\"]').getAttribute('aria-describedby')).textContent.trim() === 'The stage name field is required.'");
+    $page->assertNoSmoke();
+    // On a phone the reviewer select follows below the name.
+    $page->assertScript("(([name, error]) => error.top - name.bottom >= 0 && error.top - name.bottom < 20)(['[aria-label=\"Name of stage 2\"]', '[id^=stage-error]'].map((selector) => document.querySelector(selector).getBoundingClientRect()))");
+    snap($page, "recruitment-manage-stage-error-{$device}");
+})->with(['desktop', 'iphone']);
+
+it('reviews — an update that is already running shows as "updating"', function () {
+    $application = makeReviewableApplication();
+    $update = BatchUpdate::query()->create([
+        'batchable_id' => applicantCharacter()->character_id,
+        'batchable_type' => CharacterInfo::class,
+        'started_at' => now(),
+    ]);
+
+    $page = visit('/recruitment/reviews');
+    $page->waitForText('Jane Applicant');
+    speedUpPolling($page);
+    $page->script("document.querySelector('a[href*=\"/recruitment/application/\"]').click()");
+    $page->waitForText('updating');
+    $page->assertDontSee('Never');
+
+    $update->update(['finished_at' => now()]);
+    $page->waitForText('last updated a few seconds ago');
+    $page->assertNoSmoke();
+});
+
+it('reviews — an update that cannot start says so', function () {
+    $application = makeReviewableApplication();
+    RefreshToken::query()->where('character_id', applicantCharacter()->character_id)->delete();
+
+    $page = visit("/recruitment/application/{$application->id}");
+    $page->waitForText('Jane Applicant');
+    $page->click('Update');
+
+    $page->waitForText('The update could not be started.');
+    $page->assertDontSee('updating');
+});
+
+it('reviews — back leaves the application also after filtering the wallet', function () {
+    $application = makeReviewableApplication();
+    $character = applicantCharacter();
+    makeJournalEntries($character, 'bounty', 'player_donation');
+
+    $page = visit('/recruitment/reviews');
+    $page->waitForText('Jane Applicant');
+    $page->script("document.querySelector('a[href*=\"/recruitment/application/\"]').click()");
+    $page->waitForText('Jane Applicant last updated');
+    openInspectionTab($page, 'desktop', 'Wallets');
+    waitForJournalRows($page, [$character->character_id => 2]);
+    $page->click('[aria-label="Show entry types"]');
+    $page->click('[role="option"]:has-text("bounty")');
+    waitForJournalRows($page, [$character->character_id => 1]);
+
+    $page->script('history.back()');
+    waitUntil($page, "location.pathname === '/recruitment/reviews'", 4000);
+    $page->assertNoSmoke();
 });

@@ -88,7 +88,7 @@ class PostingController extends Controller
             // which drops empty arrays — a clear would then arrive as an omission and no-op.)
             'selected_scopes' => ['sometimes', 'array'],
             'selected_scopes.*' => ['string'],
-        ]);
+        ], attributes: ['stages.*.label' => 'stage name']);
 
         $enlistment = Enlistment::query()->findOrFail($corporation_id);
 

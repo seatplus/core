@@ -5,20 +5,20 @@
   >
     <Switch
       v-model="enabled"
-      :class="[enabled ? 'bg-indigo-600' : 'bg-gray-200', 'relative inline-flex shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors ease-in-out duration-200 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500']"
+      class="inline-flex shrink-0 items-center h-6 w-11 border-2 rounded-full cursor-pointer transition-colors ease-in-out duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      :class="enabled ? 'border-transparent bg-accent-solid' : 'border-content-muted bg-surface'"
     >
-      <span class="sr-only">Use setting</span>
       <span
         aria-hidden="true"
-        :class="[enabled ? 'translate-x-5' : 'translate-x-0', 'pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-sm transform ring-0 transition ease-in-out duration-200']"
+        class="h-4 w-4 rounded-full transition ease-in-out duration-200"
+        :class="enabled ? 'translate-x-5.5 bg-solid-content' : 'translate-x-0.5 bg-content-muted'"
       />
     </Switch>
     <SwitchLabel
       as="span"
-      class="ml-3"
+      class="ml-3 cursor-pointer text-sm font-medium text-content"
     >
-      <span class="text-sm font-medium text-gray-900">{{ scope.text }}</span>
-      <!-- <span class="text-sm text-gray-500">(Save 10%)</span>-->
+      {{ scope.text }}
     </SwitchLabel>
   </SwitchGroup>
 </template>
@@ -61,7 +61,3 @@ watch(enabled,() => {
     }
 })
 </script>
-
-<style scoped>
-
-</style>

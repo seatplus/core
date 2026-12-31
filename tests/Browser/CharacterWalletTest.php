@@ -296,3 +296,22 @@ it('closes the wallet filter with Escape without selecting', function () {
     $page->assertCount("#journal-body-{$character->character_id} > li", 15);
     $page->assertScript("window.location.search.includes('ref_type')", false);
 });
+
+it('keeps the selected entry types after a reload', function (string $device) {
+    $character = actingAsCharacter();
+    makeJournalEntries($character, 'player_donation', 'player_donation', 'bounty');
+
+    $page = deviceVisit($device, '/character/wallets');
+    waitForJournalRows($page, [$character->character_id => 3]);
+    $page->type('wallet-ref-type-filter', 'bounty');
+    $page->click('[role="option"]');
+    waitForJournalRows($page, [$character->character_id => 1]);
+
+    $page->refresh();
+    waitForJournalRows($page, [$character->character_id => 1]);
+    waitUntil($page, '!! '.buttonLabelled('Remove bounty'), 3000);
+
+    $page->script(buttonLabelled('Remove bounty').'.click()');
+    waitForJournalRows($page, [$character->character_id => 3]);
+    $page->assertNoSmoke();
+})->with(['desktop', 'iphone']);

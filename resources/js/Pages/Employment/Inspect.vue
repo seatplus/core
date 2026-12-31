@@ -2,9 +2,9 @@
   <div class="space-y-4">
     <PageHeader :page-title="`Inspect: ${recruit.main_character?.name ?? 'Member'}`" />
 
-    <p class="text-sm text-gray-500">
-      Switch to <strong>Assets</strong>, <strong>Wallets</strong> or <strong>Contracts</strong> to
-      review this member against the corporation watchlist.
+    <p class="text-sm text-content-muted">
+      Review the <strong>Assets</strong>, <strong>Wallets</strong> and <strong>Contracts</strong> of
+      this member against the corporation watchlist.
     </p>
 
     <TabComponent

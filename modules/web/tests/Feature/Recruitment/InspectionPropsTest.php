@@ -13,6 +13,7 @@ use Seatplus\Eveapi\Models\Universe\Group;
 use Seatplus\Eveapi\Models\Universe\Location;
 use Seatplus\Eveapi\Models\Universe\Station;
 use Seatplus\Eveapi\Models\Universe\Type;
+use Seatplus\Eveapi\Models\Wallet\WalletJournal;
 use Seatplus\Web\Services\CharacterInspectionScrollProps;
 
 // Regression: reviewing an applicant (and observing an employee) reuse CharacterInspectionScrollProps
@@ -156,4 +157,63 @@ describe('the asset props', function () {
             ->and($props['unknown_assets']())->currentPage()->toBe(2)->getPageName()->toBe('unknown_assets')
             ->and($props['watchlist_assets']())->currentPage()->toBe(1)->getPageName()->toBe('watchlist_assets');
     });
+});
+
+describe('the journal filter', function () {
+    beforeEach(function () {
+        [$this->first, $this->second, $this->stranger] = CharacterInfo::factory()->count(3)->create()->all();
+
+        foreach ([
+            [$this->first, ['player_donation', 'player_donation', 'bounty']],
+            [$this->second, ['bounty', 'market_escrow']],
+            [$this->stranger, ['insurance']],
+        ] as [$character, $refTypes]) {
+            foreach ($refTypes as $refType) {
+                WalletJournal::factory()->create([
+                    'wallet_journable_id' => $character->character_id,
+                    'wallet_journable_type' => CharacterInfo::class,
+                    'ref_type' => $refType,
+                ]);
+            }
+        }
+
+        $this->build = fn (): array => resolve(CharacterInspectionScrollProps::class)
+            ->build([$this->first->character_id, $this->second->character_id], request());
+        $this->journalTotals = fn (array $props): array => array_map(
+            fn (CharacterInfo $character): int => $props["journal_{$character->character_id}"]()->total(),
+            [$this->first, $this->second],
+        );
+    });
+
+    it('offers each entry type of the inspected characters once', function () {
+        $props = ($this->build)();
+
+        expect($props)->toHaveKey('ref_types');
+
+        $refTypes = is_callable($props['ref_types']) ? $props['ref_types']() : $props['ref_types'];
+
+        expect(collect($refTypes)->all())->toBe(['bounty', 'market_escrow', 'player_donation']);
+    });
+
+    it('narrows the journals of all inspected characters', function (array $refTypes, array $totals) {
+        request()->merge(['ref_type' => $refTypes]);
+
+        expect(($this->journalTotals)(($this->build)()))->toBe($totals);
+    })->with([
+        'one type' => [['bounty'], [1, 1]],
+        'two types' => [['bounty', 'player_donation'], [3, 1]],
+        'a type only one character has' => [['market_escrow'], [0, 1]],
+    ]);
+
+    it('shows everything for an empty or malformed filter', function (mixed $refType) {
+        request()->merge(['ref_type' => $refType]);
+
+        expect(($this->journalTotals)(($this->build)()))->toBe([3, 2]);
+    })->with([
+        'text' => ['x'],
+        'null' => [null],
+        'empty list' => [[]],
+        'list with null' => [[null]],
+        'nested list' => [[['bounty']]],
+    ]);
 });
