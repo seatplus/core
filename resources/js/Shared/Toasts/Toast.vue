@@ -69,7 +69,7 @@ const isError = ref(props.toast.appearance === 'error')
         <div class="ml-4 flex shrink-0">
           <IconButton
             :icon="XMarkIcon"
-            label="Close"
+            :label="trans('Close')"
             class="-m-1"
             @click="remove"
           />

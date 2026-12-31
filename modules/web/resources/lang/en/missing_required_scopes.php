@@ -26,5 +26,5 @@
 
 return [
     'title' => 'Update characters ESI scopes',
-    'description' => 'The characters listed below are lacking of some esi_scopes please update them.',
+    'description' => 'The characters listed below are missing some ESI scopes. Please update them.',
 ];

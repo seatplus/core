@@ -1,6 +1,6 @@
 <template>
   <div class="mb-4">
-    This corporation accepts recruits on a character level. This means every character must apply individually and a possible set of required scopes is only applied to the enlisted characters of yours.
+    {{ trans('This corporation accepts recruits on a character level. This means every character must apply individually and a possible set of required scopes is only applied to the enlisted characters of yours.') }}
   </div>
   <ul class="border border-line rounded-md divide-y divide-line text-left">
     <ListRow
@@ -28,7 +28,7 @@
             class="-ml-0.5 mr-1 h-4 w-4 text-danger-icon"
             aria-hidden="true"
           />
-          Remove Application
+          {{ trans('Remove Application') }}
         </Button>
         <Button
           v-else
@@ -40,7 +40,7 @@
             class="-ml-0.5 mr-1 h-4 w-4 text-accent"
             aria-hidden="true"
           />
-          Apply
+          {{ trans('Apply') }}
         </Button>
       </template>
     </ListRow>
@@ -55,6 +55,9 @@ import Button from "@/Shared/Layout/Button.vue"
 import ListRow from "@/Shared/Layout/ListRow.vue"
 import {UserPlusIcon, UserMinusIcon} from "@heroicons/vue/20/solid";
 import { apply as postApplication, pullCharacterApplication } from "@/actions/Seatplus/Web/Http/Controllers/Recruitment/ApplicationsController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 const props = defineProps({
     enlistment: {

@@ -1,6 +1,6 @@
 <template>
   <div class="px-4 sm:mx-auto sm:w-full sm:max-w-md sm:px-0">
-    <AppHead app-title="Login" />
+    <AppHead :app-title="trans('Login')" />
     <div class="text-center">
       <img
         class="mx-auto h-12 w-auto"
@@ -25,7 +25,7 @@
         class="-ml-1 mr-2 h-5 w-5"
         aria-hidden="true"
       />
-      Sign in
+      {{ trans('Sign in') }}
     </Button>
 
     <div class="mt-6 flex justify-center">

@@ -17,9 +17,9 @@
           v-if="!hasNoMembers"
           v-model="search"
           type="search"
-          :label="`Search members of ${corporation.name}`"
+          :label="trans('Search members of :name', { name: corporation.name })"
           hide-label
-          placeholder="Search member…"
+          :placeholder="trans('Search member…')"
           class="w-full sm:w-56 sm:shrink-0"
         />
       </div>
@@ -28,7 +28,7 @@
     <DeferredContent data="members">
       <EmptyState
         v-if="members.length === 0"
-        :title="hasNoMembers ? 'This corporation has no registered members.' : 'No members found.'"
+        :title="trans(hasNoMembers ? 'This corporation has no registered members.' : 'No members found.')"
       />
 
       <ul
@@ -51,10 +51,10 @@
           <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
             <div class="min-w-0 grow">
               <p class="text-sm font-semibold text-content wrap-break-word">
-                {{ member.main_character?.name ?? 'Unknown' }}
+                {{ member.main_character?.name ?? trans('Unknown') }}
               </p>
               <p class="text-sm text-content-secondary">
-                {{ member.count_complete }}/{{ member.count_total }} characters compliant
+                {{ trans(':complete/:total characters compliant', { complete: member.count_complete, total: member.count_total }) }}
               </p>
               <ul
                 role="list"
@@ -74,7 +74,7 @@
                 v-if="member.employment_status"
                 :variant="statusVariants[member.employment_status] ?? 'neutral'"
               >
-                {{ readableEnum(member.employment_status) }}
+                {{ statusLabels[member.employment_status] }}
               </Badge>
               <Badge :variant="member.count_missing === 0 ? 'success' : 'warning'">
                 {{ complianceLabel(member.count_missing) }}
@@ -86,10 +86,10 @@
               as="a"
               variant="link"
               :href="member.inspect_url"
-              :aria-label="`Inspect ${member.main_character?.name ?? 'Unknown'}`"
+              :aria-label="trans('Inspect :name', { name: member.main_character?.name ?? trans('Unknown') })"
               class="shrink-0 self-start sm:self-center"
             >
-              Inspect
+              {{ trans('Inspect') }}
             </Button>
           </template>
         </ListRow>
@@ -101,7 +101,6 @@
 <script setup>
 import { computed, ref } from "vue";
 import { usePage } from "@inertiajs/vue3";
-import { readableEnum } from "@/Functions/readableEnum";
 import DeferredContent from "@/Shared/Components/DeferredContent.vue";
 import EveImage from "@/Shared/EveImage.vue";
 import Badge from "@/Shared/Layout/Badge.vue";
@@ -111,6 +110,9 @@ import EmptyState from "@/Shared/Layout/EmptyState.vue";
 import TextField from "@/Shared/Layout/Forms/TextField.vue";
 import ListRow from "@/Shared/Layout/ListRow.vue";
 import SectionHeading from "@/Shared/Layout/SectionHeading.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans, trans_choice } = useTranslations();
 
 const props = defineProps({
   corporation: {
@@ -143,20 +145,26 @@ const members = computed(() => {
 
 function lastSeen(lastLogon) {
   if (!lastLogon) {
-    return "(no activity)";
+    return trans('(no activity)');
   }
 
   const days = Math.floor((Date.now() - new Date(lastLogon).getTime()) / 86400000);
-  return days <= 0 ? "(today)" : `(${days}d ago)`;
+  return days <= 0 ? trans('(today)') : trans('(:daysd ago)', { days });
 }
 
 function complianceLabel(missing) {
   if (missing === 0) {
-    return "Compliant";
+    return trans('Compliant');
   }
 
-  return `${missing} ${missing === 1 ? "character" : "characters"} missing scopes`;
+  return trans_choice(':count character missing scopes|:count characters missing scopes', missing);
 }
+
+const statusLabels = computed(() => ({
+  active: trans('Active'),
+  suspended: trans('Suspended'),
+  alumni: trans('Alumni'),
+}));
 
 const statusVariants = {
   active: "success",

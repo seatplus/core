@@ -11,19 +11,19 @@
     >
       <div class="hidden sm:grid grid-cols-12 z-10 sticky top-0 border-t border-b border-line bg-surface-muted text-sm font-medium text-content-muted">
         <div class="px-3 py-1 col-span-3">
-          Name
+          {{ trans('Name') }}
         </div>
         <div class="px-3 py-1 col-span-3">
-          Last Location
+          {{ trans('Last Location') }}
         </div>
         <div class="px-3 py-1 col-span-2">
-          Ship
+          {{ trans('Ship') }}
         </div>
         <div class="px-3 py-1 col-span-2">
-          Joined
+          {{ trans('Joined') }}
         </div>
         <div class="px-3 py-1 col-span-2">
-          Last Login
+          {{ trans('Last Login') }}
         </div>
       </div>
 
@@ -54,7 +54,7 @@
           <div class="relative block w-full py-6 text-center">
             <LoadingSpinner class="mx-auto h-8 w-8 text-content-subtle" />
             <span class="mt-2 block text-sm font-medium text-content-muted">
-              loading more members…
+              {{ trans('loading more members…') }}
             </span>
           </div>
         </template>
@@ -71,6 +71,9 @@ import LoadingSpinner from "@/Shared/Layout/LoadingSpinner.vue";
 import EntityBlock from "@/Shared/Layout/Eve/EntityBlock.vue";
 import MemberTrackingListElement from "./MemberTrackingListElement.vue";
 import MemberTrackingListElementForSmallDevices from "./MemberTrackingListElementForSmallDevices.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 const props = defineProps({
     corporation: {

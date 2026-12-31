@@ -15,7 +15,7 @@
       variant="accent"
       data-test="open-application"
     >
-      Applied
+      {{ trans('Applied') }}
     </Badge>
   </button>
   <ModalWithFooter v-model="openModal">
@@ -38,7 +38,7 @@
         :application-results="enlistment.applications"
       />
       <span v-else>
-        This corporation accepts recruits on a user level. This means once you enlist, every character within your user account must comply with a possible set of scopes at all time.
+        {{ trans('This corporation accepts recruits on a user level. This means once you enlist, every character within your user account must comply with a possible set of scopes at all time.') }}
       </span>
     </template>
     <template
@@ -57,7 +57,7 @@
           class="-ml-1 mr-2 h-5 w-5"
           aria-hidden="true"
         />
-        Remove Application
+        {{ trans('Remove Application') }}
       </Button>
       <Button
         v-else
@@ -72,7 +72,7 @@
           class="-ml-1 mr-2 h-5 w-5"
           aria-hidden="true"
         />
-        Apply
+        {{ trans('Apply') }}
       </Button>
     </template>
   </ModalWithFooter>
@@ -88,6 +88,9 @@ import {UserPlusIcon, UserMinusIcon} from "@heroicons/vue/20/solid";
 import Badge from "@/Shared/Layout/Badge.vue";
 import Button from "@/Shared/Layout/Button.vue";
 import { apply, pullUserApplication } from "@/actions/Seatplus/Web/Http/Controllers/Recruitment/ApplicationsController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 const props = defineProps({
     enlistment: {

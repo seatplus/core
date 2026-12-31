@@ -8,7 +8,7 @@
       role="status"
     >
       <p class="text-sm text-content-muted">
-        Loading character data
+        {{ trans('Loading character data') }}
       </p>
       <div
         class="mt-4 space-y-3 animate-pulse"
@@ -26,6 +26,9 @@ import { computed, onMounted, ref } from "vue";
 import LeftAligned from "@/Shared/Layout/DataDisplay/LeftAligned.vue";
 import EntityBlock from "@/Shared/Layout/Eve/EntityBlock.vue";
 import { useResolveEntity } from "@/Functions/useResolveEntity";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 const props = defineProps({
     characterId: {
@@ -36,9 +39,9 @@ const props = defineProps({
 
 const resolveEntity = useResolveEntity();
 
-const name = ref('New character');
+const name = ref('');
 
-const character = computed(() => ({ character_id: props.characterId, name: name.value }));
+const character = computed(() => ({ character_id: props.characterId, name: name.value || trans('New character') }));
 
 onMounted(async () => {
     const entity = await resolveEntity(props.characterId);

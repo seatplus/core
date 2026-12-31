@@ -18,7 +18,7 @@
     <div class="hidden sm:block">
       <nav
         class="isolate flex divide-x divide-line rounded-lg bg-surface-raised shadow-sm dark:ring-1 dark:ring-line"
-        aria-label="Tabs"
+        :aria-label="trans('Tabs')"
       >
         <div
           v-for="tab in tabs"

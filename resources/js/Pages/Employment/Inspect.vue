@@ -1,10 +1,9 @@
 <template>
   <div class="space-y-4">
-    <PageHeader :page-title="`Inspect: ${recruit.main_character?.name ?? 'Member'}`" />
+    <PageHeader :page-title="trans('Inspect: :name', { name: recruit.main_character?.name ?? trans('Member') })" />
 
     <p class="text-sm text-content-muted">
-      Review the <strong>Assets</strong>, <strong>Wallets</strong> and <strong>Contracts</strong> of
-      this member against the corporation watchlist.
+      {{ trans('Review the Assets, Wallets and Contracts of this member against the corporation watchlist.') }}
     </p>
 
     <TabComponent
@@ -21,6 +20,9 @@ import { provide } from "vue";
 import PageHeader from "@/Shared/Layout/PageHeader.vue";
 import TabComponent from "@/Shared/Components/CharacterInspection/TabComponent.vue";
 import { contract, item, location } from "@/actions/Seatplus/Web/Http/Controllers/Employment/ObservationController";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 const props = defineProps({
   recruit: {

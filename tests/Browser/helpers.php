@@ -163,7 +163,7 @@ function gridColumnCount($page, string $element): ?int
 function sidewaysOverflow($page): array
 {
     return $page->script(<<<'JS'
-        [document.documentElement, document.querySelector('main')].map((element) => Math.max(0, element.scrollWidth - element.clientWidth))
+        [document.documentElement, document.querySelector('main') ?? document.body].map((element) => Math.max(0, element.scrollWidth - element.clientWidth))
         JS);
 }
 

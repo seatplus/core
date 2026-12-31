@@ -16,6 +16,8 @@ it('names the texts of the frontend and of PHP that a locale is missing', functi
     $this->artisan('seatplus:i18n:missing-keys', ['--strict' => true])
         ->expectsOutputToContain('  - Language')
         ->expectsOutputToContain('  - auth.login_welcome')
+        ->expectsOutputToContain('  - Access Control')
+        ->expectsOutputToContain('  - Manage Recruitment')
         ->doesntExpectOutputToContain('  - web::auth.login_welcome')
         ->assertFailed();
 

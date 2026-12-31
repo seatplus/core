@@ -1,6 +1,6 @@
 <template>
   <div class="px-4 sm:px-0">
-    <AppHead app-title="Missing Characters ESI Scopes" />
+    <AppHead :app-title="trans('Missing Characters ESI Scopes')" />
     <div class="text-center sm:mx-auto sm:w-full sm:max-w-md">
       <h1 class="text-3xl leading-9 font-extrabold text-content">
         {{ trans('web::missing_required_scopes.title') }}

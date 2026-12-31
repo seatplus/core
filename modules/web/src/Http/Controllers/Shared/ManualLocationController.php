@@ -72,6 +72,9 @@ class ManualLocationController extends Controller
         $validated = $request->validate([
             'location_id' => ['required'],
             'id' => ['required', Rule::in(ManualLocation::where('location_id', $request->input('location_id'))->pluck('id')->toArray())],
+        ], [
+            'id.required' => __('Please choose a suggestion.'),
+            'id.in' => __('This suggestion no longer exists.'),
         ]);
 
         $suggestion = ManualLocation::find($validated['id']);
@@ -96,7 +99,7 @@ class ManualLocationController extends Controller
     public function getLocation(int $location_id): Collection|ManualLocation|null
     {
         if ($location_id === 2004) {
-            return collect(['name' => 'Asset Safety']);
+            return collect(['name' => __('Asset Safety')]);
         }
 
         $this->getMissingSystem($location_id);
@@ -107,7 +110,7 @@ class ManualLocationController extends Controller
 
         if ($entries->isEmpty()) {
             return collect([
-                'name' => sprintf('Unknown Structure (%s)', $location_id),
+                'name' => __('Unknown Structure (:id)', ['id' => $location_id]),
             ]);
         }
 

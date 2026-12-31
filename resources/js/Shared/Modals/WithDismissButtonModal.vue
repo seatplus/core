@@ -7,7 +7,7 @@
       <div class="absolute top-0 right-0 z-20 pt-4 pr-4">
         <IconButton
           :icon="XMarkIcon"
-          label="Close"
+          :label="trans('Close')"
           button-size="large"
           class="-m-1"
           @click="open = false"
@@ -23,6 +23,9 @@ import { computed } from 'vue'
 import { XMarkIcon } from '@heroicons/vue/24/outline'
 import IconButton from '@/Shared/Layout/IconButton.vue'
 import Modal from './Modal.vue'
+import { useTranslations } from '@/composables/useTranslations';
+
+const { trans } = useTranslations();
 
 const props = defineProps({
     modelValue: {

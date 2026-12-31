@@ -1,7 +1,7 @@
 <template>
   <fieldset class="mt-4">
     <legend class="sr-only">
-      {{ legend }}
+      {{ legend || trans('Options') }}
     </legend>
     <div class="space-y-4 sm:flex sm:items-center sm:space-y-0 sm:space-x-10">
       <ChoiceField
@@ -20,6 +20,9 @@
 <script setup>
 import {ref, useId, watch} from "vue";
 import ChoiceField from "@/Shared/Layout/Forms/ChoiceField.vue";
+import { useTranslations } from "@/composables/useTranslations";
+
+const { trans } = useTranslations();
 
 const props = defineProps({
     modelValue: {
@@ -34,7 +37,7 @@ const props = defineProps({
     legend: {
         required: false,
         type: String,
-        default: 'Options'
+        default: ''
     }
 });
 

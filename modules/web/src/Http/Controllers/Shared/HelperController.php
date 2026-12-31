@@ -120,7 +120,11 @@ class HelperController extends Controller
                     'category' => 3,
                     default => 0,
                 }.(int) $entry->getAttribute('id')),
-                'name' => sprintf('%s (%s)', $entry->name, $entry->getAttribute('category')),
+                'name' => match ((string) $entry->getAttribute('category')) {
+                    'group' => __(':name (group)', ['name' => $entry->name]),
+                    'category' => __(':name (category)', ['name' => $entry->name]),
+                    default => __(':name (type)', ['name' => $entry->name]),
+                },
                 'watchable_id' => intval($entry->getAttribute('id')),
                 'watchable_type' => match ((string) $entry->getAttribute('category')) {
                     'type' => Type::class,

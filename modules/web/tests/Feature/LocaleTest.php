@@ -4,7 +4,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Validator;
 use Inertia\Testing\AssertableInertia as Assert;
+use Seatplus\Auth\Models\User;
+use Seatplus\Eveapi\Models\Universe\Category;
+use Seatplus\Eveapi\Models\Universe\Group;
+use Seatplus\Eveapi\Models\Universe\Location;
+use Seatplus\Eveapi\Models\Universe\Station;
+use Seatplus\Eveapi\Models\Universe\Type;
 use Seatplus\Web\Http\Middleware\HandleInertiaRequests;
 use Seatplus\Web\Http\Middleware\SetLocale;
 use Seatplus\Web\Support\Locales;
@@ -49,6 +56,23 @@ function withTranslationFiles(array $files, Closure $callback): void
     } finally {
         File::deleteDirectory($dir);
     }
+}
+
+/**
+ * @param  array<string, mixed>  $data
+ */
+function storedSession(array $data): string
+{
+    $session = resolve('session')->driver();
+    $session->replace($data);
+    $id = $session->getId();
+    $session->getHandler()->write($id, serialize($data));
+
+    // The next request has to read the stored data again.
+    $session->flush();
+    $session->setId(null);
+
+    return $id;
 }
 
 function inertiaVersion(): string
@@ -178,6 +202,127 @@ test('the error page has the JSON texts', function () {
     $this->withSession(['locale' => 'de'])->get('/gone')
         ->assertNotFound()
         ->assertInertia(fn (Assert $page) => $page->component('Error')->where('jsonTranslations.Language', 'Sprache'));
+});
+
+test('the error page of an unknown URL follows the language', function (Closure $request) {
+    $request->call($this)->get('/no-such-page')
+        ->assertNotFound()
+        ->assertInertia(fn (Assert $page) => $page->component('Error')->where('locale', 'de')->where('jsonTranslations.Language', 'Sprache'));
+})->with([
+    'browser' => [fn () => $this->withHeader('Accept-Language', 'de')],
+    'session' => [fn () => $this->withCookie(config('session.cookie'), storedSession(['locale' => 'de']))],
+    'account' => [function () {
+        $this->test_user->update(['locale' => 'de']);
+
+        return $this->withCookie(config('session.cookie'), storedSession([auth()->guard()->getName() => $this->test_user->id]));
+    }],
+]);
+
+test('an unknown URL does not change the session', function () {
+    $id = storedSession(['locale' => 'de', '_flash' => ['new' => ['success'], 'old' => []], 'success' => 'Saved', '_previous' => ['url' => 'http://localhost/home']]);
+    $stored = resolve('session')->driver()->getHandler()->read($id);
+
+    $this->withCookie(config('session.cookie'), $id)->get('/no-such-page')->assertNotFound();
+    expect(resolve('session')->driver()->getHandler()->read($id))->toBe($stored);
+});
+
+test('the error page of an unknown URL opens while the database is down', function () {
+    $id = storedSession([auth()->guard()->getName() => $this->test_user->id]);
+    $connection = config('database.default');
+    config(['database.default' => 'offline']);
+
+    try {
+        $this->withCookie(config('session.cookie'), $id)->get('/no-such-page')
+            ->assertNotFound()
+            ->assertInertia(fn (Assert $page) => $page->component('Error')->where('user', '')->where('sidebar', []));
+    } finally {
+        config(['database.default' => $connection]);
+    }
+});
+
+test('the error page of a deleted record follows the language', function () {
+    Route::middleware('web')->get('/users/{user}', fn (User $user) => $user->id);
+
+    $this->withSession(['locale' => 'de'])->get('/users/999999999')
+        ->assertNotFound()
+        ->assertInertia(fn (Assert $page) => $page->component('Error')->where('locale', 'de'));
+});
+
+test('the kind behind a suggested item is German', function () {
+    $this->test_user->update(['locale' => 'de']);
+    Type::factory()->create([
+        'name' => 'TypeName',
+        'group_id' => Group::factory()->create([
+            'name' => 'GroupName',
+            'category_id' => Category::factory()->create(['name' => 'CategoryName']),
+        ]),
+    ]);
+
+    foreach (['Type' => 'TypeName (Typ)', 'Group' => 'GroupName (Gruppe)', 'Category' => 'CategoryName (Kategorie)'] as $search => $name) {
+        $this->actingAs($this->test_user)
+            ->get(route('autosuggestion.typesOrGroupOrCategories', ['search' => $search]))
+            ->assertOk()
+            ->assertJsonPath('0.name', $name);
+    }
+});
+
+test('the name of an unknown structure is German', function () {
+    $this->test_user->update(['locale' => 'de']);
+
+    $this->actingAs($this->test_user)
+        ->get(route('get.manual_location', 1234567))
+        ->assertOk()
+        ->assertJson(['name' => 'Unbekannte Struktur (1234567)']);
+});
+
+/*
+ * Validation — Laravel ships its messages in English only.
+ */
+
+test('the messages of the forms are German', function (array $rules, array $data, string $message) {
+    app()->setLocale('de');
+
+    expect(Validator::make($data, $rules)->errors()->first())->toBe($message);
+})->with([
+    'group name' => [['name' => ['required']], [], '„Name“ muss ausgefüllt sein.'],
+    'comment' => [['comment' => 'required'], [], '„Kommentar“ muss ausgefüllt sein.'],
+    'schedule' => [['expression' => 'required'], [], '„Zeitplan“ muss ausgefüllt sein.'],
+    'rejection' => [['explanation' => 'required_if:decision,rejected'], ['decision' => 'rejected'], 'Bitte begründe die Ablehnung.'],
+    'permission' => [['permissions.*' => 'in:a'], ['permissions' => ['b']], 'Der Wert für „Berechtigung“ ist ungültig.'],
+    'too long' => [['name' => 'string|max:255'], ['name' => str_repeat('a', 256)], '„Name“ darf höchstens 255 Zeichen haben.'],
+    'too few' => [['stages' => 'array|min:1'], ['stages' => []], '„Prüfungsstufen“ braucht mehr Einträge (mindestens 1).'],
+    'wrong type' => [['corporation_id' => 'integer'], ['corporation_id' => 'x'], '„Corporation“ muss eine ganze Zahl sein.'],
+]);
+
+test('a known location is refused in German', function () {
+    $this->test_user->update(['locale' => 'de']);
+    $location = Location::factory()->for(Station::factory(), 'locatable')->create();
+
+    $this->actingAs($this->test_user)
+        ->post(route('post.manual_location'), ['name' => 'Home', 'location_id' => $location->location_id, 'solar_system_id' => 30000142])
+        ->assertSessionHasErrors(['location_id' => 'Dieser Standort hat bereits einen Namen.']);
+});
+
+test('a missing or outdated suggestion for a location is refused in German', function (array $data, string $message) {
+    assignPermissionToTestUser(['superuser']);
+    $this->test_user->update(['locale' => 'de']);
+
+    $this->actingAs($this->test_user)
+        ->post(route('accept.manual_locations'), ['location_id' => 1, ...$data])
+        ->assertSessionHasErrors(['id' => $message]);
+})->with([
+    'missing' => [[], 'Bitte wähle einen Vorschlag.'],
+    'outdated' => [['id' => 2], 'Diesen Vorschlag gibt es nicht mehr.'],
+]);
+
+test('a field called id keeps the general message', function () {
+    app()->setLocale('de');
+
+    expect(Validator::make([], ['id' => ['required']])->errors()->first())->toBe('„id“ muss ausgefüllt sein.');
+});
+
+test('the validation messages stay English without a German user', function () {
+    expect(Validator::make([], ['name' => ['required']])->errors()->first())->toBe('The name field is required.');
 });
 
 test('the JSON file of a plugin adds texts and a locale', function () {
