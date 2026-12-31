@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Seatplus\Eveapi\Jobs\Seatplus;
 
-use Illuminate\Console\Command;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Artisan;
-use RuntimeException;
+use Seatplus\Eveapi\Services\Sde\SdeImportState;
+use Throwable;
 
 class SdeImportJob implements ShouldBeUnique, ShouldQueue
 {
@@ -27,8 +27,11 @@ class SdeImportJob implements ShouldBeUnique, ShouldQueue
 
     public function handle(): void
     {
-        if (Artisan::call('seatplus:sde-import') !== Command::SUCCESS) {
-            throw new RuntimeException(trim(Artisan::output()));
-        }
+        Artisan::call('seatplus:sde-import');
+    }
+
+    public function failed(Throwable $exception): void
+    {
+        resolve(SdeImportState::class)->recordFailure($exception->getMessage());
     }
 }

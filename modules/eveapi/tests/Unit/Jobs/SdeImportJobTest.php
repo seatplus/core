@@ -2,8 +2,12 @@
 
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
 use Seatplus\Eveapi\Jobs\Seatplus\SdeImportJob;
+use Seatplus\Eveapi\Services\Sde\SdeImportState;
+use Seatplus\Eveapi\Services\Sde\SdeRelease;
 
 it('calls seatplus:sde-import artisan command', function () {
     // Swap in a double of the Kernel *contract*: Artisan::shouldReceive() would build it
@@ -11,8 +15,7 @@ it('calls seatplus:sde-import artisan command', function () {
     $kernel = Mockery::mock(ConsoleKernel::class);
     $kernel->shouldReceive('call')
         ->once()
-        ->with('seatplus:sde-import')
-        ->andReturn(0);
+        ->with('seatplus:sde-import');
 
     Artisan::swap($kernel);
 
@@ -20,14 +23,24 @@ it('calls seatplus:sde-import artisan command', function () {
 });
 
 it('fails with the reason when the import fails', function () {
-    $kernel = Mockery::mock(ConsoleKernel::class);
-    $kernel->shouldReceive('call')->once()->andReturn(1);
-    $kernel->shouldReceive('output')->once()->andReturn("  ERROR  Download failed: HTTP 503.\n");
-
-    Artisan::swap($kernel);
+    Http::fake(['*' => Http::response('', 503)]);
 
     (new SdeImportJob)->handle();
-})->throws(RuntimeException::class, 'Download failed: HTTP 503.');
+})->throws(RequestException::class, '503');
+
+it('remembers a failed import until the next one succeeds', function () {
+    $state = new SdeImportState;
+    $this->freezeSecond();
+
+    (new SdeImportJob)->failed(new RuntimeException('CCP is offline.'));
+
+    expect($state->lastFailure())->toBe(['failed_at' => now()->toIso8601String(), 'reason' => 'CCP is offline.'])
+        ->and($state->lastImport())->toBeNull();
+
+    $state->recordImport(new SdeRelease('20261217T111834Z', '2026-12-17T11:18:34Z', []));
+
+    expect($state->lastFailure())->toBeNull();
+});
 
 it('retries a failed import before the next scheduled one', function () {
     $job = new SdeImportJob;
