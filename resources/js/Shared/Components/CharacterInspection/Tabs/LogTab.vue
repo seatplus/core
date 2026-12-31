@@ -61,7 +61,7 @@
                   </div>
                 </template>
                 <template v-else>
-                  <div class="relative px-1">
+                  <div class="relative shrink-0 px-1">
                     <EveImage
                       :object="item.character"
                       :size="32"
