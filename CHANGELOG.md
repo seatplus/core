@@ -10,6 +10,13 @@
 - **Check your plugins in dark mode.** The pages now follow the operating system unless a user chooses a theme. Plugins with
   fixed light colours can be unreadable until they use the colour tokens, see `docs/plugins.md`.
 
+## [5.3.1](https://github.com/seatplus/core/compare/5.3.0...5.3.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **docker:** remove compiler headers and exim from the image ([#425](https://github.com/seatplus/core/issues/425)) ([39a2d3f](https://github.com/seatplus/core/commit/39a2d3f1d966ce8de7e3e48ec4263f5eb4c52258))
+
 ## [5.3.0](https://github.com/seatplus/core/compare/5.2.3...5.3.0) (2026-12-31)
 
 
