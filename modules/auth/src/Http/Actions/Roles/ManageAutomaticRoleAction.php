@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Seatplus\Auth\Http\Actions\Roles;
 
 use Illuminate\Support\Arr;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Enums\RoleType;
 use Seatplus\Auth\Http\Requests\RoleRequest;
 use Seatplus\Auth\Services\Roles\BaseRoleService;
@@ -56,7 +57,7 @@ class ManageAutomaticRoleAction
 
         throw_unless($auth, \Exception::class, 'User not authenticated');
 
-        if (! auth()->user()->can('administrate access control groups')) {
+        if (! auth()->user()->can(AuthPermission::AdministrateAccessControlGroups->value)) {
             abort(403, 'You are not allowed to administrate access control groups');
         }
     }

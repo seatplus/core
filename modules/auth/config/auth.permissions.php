@@ -1,6 +1,8 @@
 <?php
 
+use Seatplus\Auth\Enums\AuthPermission;
+
 return [
-    'administrate access control groups',
-    'view access control groups',
+    AuthPermission::AdministrateAccessControlGroups->value,
+    AuthPermission::ViewAccessControlGroups->value,
 ];

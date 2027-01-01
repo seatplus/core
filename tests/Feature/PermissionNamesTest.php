@@ -1,5 +1,6 @@
 <?php
 
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Eveapi\Enums\EveapiPermission;
 
 it('keeps the name of every permission', function (string $enum, array $names) {
@@ -17,5 +18,10 @@ it('keeps the name of every permission', function (string $enum, array $names) {
         'QueueManager' => 'queue.manager',
         'ManageRecruitment' => 'can open or close corporations for recruitment',
         'ReviewApplications' => 'can accept or deny applications',
+    ]],
+    'auth' => [AuthPermission::class, [
+        'Superuser' => 'superuser',
+        'AdministrateAccessControlGroups' => 'administrate access control groups',
+        'ViewAccessControlGroups' => 'view access control groups',
     ]],
 ]);
