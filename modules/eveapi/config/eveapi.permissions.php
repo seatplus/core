@@ -24,6 +24,7 @@
  * SOFTWARE.
  */
 
+use Seatplus\Eveapi\Enums\EveapiPermission;
 use Seatplus\Eveapi\Models\Assets\Asset;
 use Seatplus\Eveapi\Models\Character\CorporationHistory;
 use Seatplus\Eveapi\Models\Contacts\Contact;
@@ -34,15 +35,15 @@ use Seatplus\Eveapi\Models\Skills\Skill;
 use Seatplus\Eveapi\Models\Wallet\WalletJournal;
 
 return [
-    Asset::class => 'assets',
-    CorporationMemberTracking::class => 'members',
-    'queue.manager',
-    'can open or close corporations for recruitment',
-    'can accept or deny applications',
-    Contact::class => 'contacts',
-    WalletJournal::class => 'wallet_journals',
-    Contract::class => 'contracts',
-    CorporationHistory::class => 'corporation_history',
-    Skill::class => 'skills',
-    Mail::class => 'mails',
+    Asset::class => EveapiPermission::Assets->value,
+    CorporationMemberTracking::class => EveapiPermission::Members->value,
+    EveapiPermission::QueueManager->value,
+    EveapiPermission::ManageRecruitment->value,
+    EveapiPermission::ReviewApplications->value,
+    Contact::class => EveapiPermission::Contacts->value,
+    WalletJournal::class => EveapiPermission::WalletJournals->value,
+    Contract::class => EveapiPermission::Contracts->value,
+    CorporationHistory::class => EveapiPermission::CorporationHistory->value,
+    Skill::class => EveapiPermission::Skills->value,
+    Mail::class => EveapiPermission::Mails->value,
 ]; // [Model::class => 'relationship'] *relationship must exist for character or corporation

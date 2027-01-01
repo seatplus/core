@@ -49,6 +49,7 @@ use Seatplus\Eveapi\Commands\CheckJobsCommand;
 use Seatplus\Eveapi\Commands\ClearCache;
 use Seatplus\Eveapi\Commands\SdeImportCommand;
 use Seatplus\Eveapi\Commands\UpdateCharacterCommand;
+use Seatplus\Eveapi\Enums\EveapiPermission;
 use Seatplus\Eveapi\Events\EsiScopesChanged;
 use Seatplus\Eveapi\Events\RefreshTokenCreated;
 use Seatplus\Eveapi\Events\UniverseConstellationCreated;
@@ -192,7 +193,7 @@ class EveapiServiceProvider extends ServiceProvider
                 return false;
             }
 
-            return $request->user()->can('queue.manager');
+            return $request->user()->can(EveapiPermission::QueueManager->value);
         });
 
         $workers = config('eveapi.config.queue.workers');
