@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Sleep;
 use Seatplus\Auth\Models\CharacterUser;
 use Seatplus\Auth\Models\User;
@@ -268,7 +269,7 @@ describe('recruitment records', function () {
 describe('running jobs', function () {
     beforeEach(function () {
         useRealQueue();
-        $this->redis = Queue::connection('redis')->getConnection();
+        $this->redis = Redis::connection();
         $this->redis->zadd('queues:default:reserved', now()->addHour()->timestamp, 'job');
     });
 
