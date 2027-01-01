@@ -83,6 +83,9 @@ WORKDIR /var/www/html
 
 COPY docker/rootfs/ /
 
+# Nothing compiles or sends mail through exim here, but their findings would block a release.
+RUN apt-get purge -y linux-libc-dev exim4-base exim4-config
+
 # Rendered here, because the base image would write these files at start, which a read-only root forbids.
 RUN S6_INITIALIZED=true NGINX_LISTEN_IP_PROTOCOL=ipv4 sh /etc/entrypoint.d/10-init-webserver-config.sh \
     && ln -sf /dev/stderr /var/log/nginx/error.log \

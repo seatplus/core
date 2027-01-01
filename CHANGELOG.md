@@ -1,12 +1,44 @@
 # Changelog
 
-## Before you install 5.3.0
+## Before you install 5.3.1
 
-- **Log all users out once if recruiters use the impersonation.** One that already runs during the update does not end with
-  the decision on the application. "Clear Cache" in the server settings logs everybody out. It also removes waiting jobs,
-  so click "Import now" on the tab "Schedules" afterwards if the static data was not imported yet.
+- **5.3.1 is the first version of 5.3 with an image.** It contains all changes of 5.3.0, see the
+  [changelog](https://github.com/seatplus/core/blob/main/CHANGELOG.md).
+- **Log all users out once after the update if recruiters use the impersonation.** One that already runs during the update
+  does not end with the decision on the application. "Clear Cache" in the server settings logs everybody out. It also
+  removes waiting jobs, so click "Import now" on the tab "Schedules" afterwards if the static data was not imported yet.
 - **Check your plugins in dark mode.** The pages now follow the operating system unless a user chooses a theme. Plugins with
   fixed light colours can be unreadable until they use the colour tokens, see `docs/plugins.md`.
+
+## [5.3.1](https://github.com/seatplus/core/compare/5.3.0...5.3.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **docker:** remove compiler headers and exim from the image ([#425](https://github.com/seatplus/core/issues/425)) ([39a2d3f](https://github.com/seatplus/core/commit/39a2d3f1d966ce8de7e3e48ec4263f5eb4c52258))
+
+## [5.3.0](https://github.com/seatplus/core/compare/5.2.3...5.3.0) (2026-12-31)
+
+
+### Features
+
+* **eveapi:** import the static data right after the installation ([#417](https://github.com/seatplus/core/issues/417)) ([c3a1329](https://github.com/seatplus/core/commit/c3a1329daf3ccdefc9e4dc7214d4c82484b4f6be))
+* **web:** add a German translation of the whole interface ([#420](https://github.com/seatplus/core/issues/420)) ([c3a1329](https://github.com/seatplus/core/commit/c3a1329daf3ccdefc9e4dc7214d4c82484b4f6be))
+* **web:** add the theme foundation with status colours and a colour guard ([#408](https://github.com/seatplus/core/issues/408)) ([c3a1329](https://github.com/seatplus/core/commit/c3a1329daf3ccdefc9e4dc7214d4c82484b4f6be))
+* **web:** convert access groups, settings and onboarding to the theme ([#412](https://github.com/seatplus/core/issues/412)) ([c3a1329](https://github.com/seatplus/core/commit/c3a1329daf3ccdefc9e4dc7214d4c82484b4f6be))
+* **web:** convert corporation, recruitment and employment pages to the theme ([#411](https://github.com/seatplus/core/issues/411)) ([c3a1329](https://github.com/seatplus/core/commit/c3a1329daf3ccdefc9e4dc7214d4c82484b4f6be))
+* **web:** convert the dashboard and character pages to the theme ([#410](https://github.com/seatplus/core/issues/410)) ([c3a1329](https://github.com/seatplus/core/commit/c3a1329daf3ccdefc9e4dc7214d4c82484b4f6be))
+* **web:** convert the shared components to the theme ([#409](https://github.com/seatplus/core/issues/409)) ([c3a1329](https://github.com/seatplus/core/commit/c3a1329daf3ccdefc9e4dc7214d4c82484b4f6be))
+* **web:** let users choose between light, dark and system ([#413](https://github.com/seatplus/core/issues/413)) ([c3a1329](https://github.com/seatplus/core/commit/c3a1329daf3ccdefc9e4dc7214d4c82484b4f6be))
+* **web:** move the asset filters into a slide-over on phones ([#420](https://github.com/seatplus/core/issues/420)) ([c3a1329](https://github.com/seatplus/core/commit/c3a1329daf3ccdefc9e4dc7214d4c82484b4f6be))
+* **web:** show a contract as issuer, assignee and one block of details ([#420](https://github.com/seatplus/core/issues/420)) ([c3a1329](https://github.com/seatplus/core/commit/c3a1329daf3ccdefc9e4dc7214d4c82484b4f6be))
+* **web:** show the age of the static data and import it from the settings ([#419](https://github.com/seatplus/core/issues/419)) ([c3a1329](https://github.com/seatplus/core/commit/c3a1329daf3ccdefc9e4dc7214d4c82484b4f6be))
+
+
+### Bug Fixes
+
+* **web:** close gaps in mails, recruitment and impersonation ([#406](https://github.com/seatplus/core/issues/406)) ([c3a1329](https://github.com/seatplus/core/commit/c3a1329daf3ccdefc9e4dc7214d4c82484b4f6be))
+* **web:** stack cards on phones and confirm a cleared cache ([#407](https://github.com/seatplus/core/issues/407)) ([c3a1329](https://github.com/seatplus/core/commit/c3a1329daf3ccdefc9e4dc7214d4c82484b4f6be))
 
 ## [5.2.3](https://github.com/seatplus/core/compare/5.2.2...5.2.3) (2026-12-30)
 
