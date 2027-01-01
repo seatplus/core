@@ -10,6 +10,7 @@
 !/deploy/known.sha256
 !/deploy/seatplus.sh
 !/docker/rootfs
+!/LICENSE
 !/modules
 !/package.json
 !/package-lock.json

@@ -40,6 +40,10 @@ function seatplusPlugins() {
 
 export default defineConfig(({mode}) => {
     return {
+        build: {
+            // Not a .md file, because docker/smoke.sh allows none in the image.
+            license: { fileName: 'licenses.txt' },
+        },
         server: {
             cors: mode === "development",
             watch: {

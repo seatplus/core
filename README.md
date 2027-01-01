@@ -90,3 +90,10 @@ composer browser              # or browser:debug to watch it
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the rules on migrations, commits and pull requests.
+
+## License
+
+Seatplus is open source software under the [MIT license](LICENSE).
+
+© 2014 CCP hf. All rights reserved. "EVE", "EVE Online", "CCP", and all related logos and images are trademarks or registered
+trademarks of CCP hf. Seatplus is an independent project. CCP does not operate or endorse it.
