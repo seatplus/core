@@ -65,3 +65,27 @@ it('moves settled applications out of the queue and into the history list', func
             ->missing('history.0.review_url')
         );
 });
+
+it('lists only the applications to the corporation of the review permission', function () {
+    [$corp, $other] = CorporationInfo::factory()->count(2)->create();
+
+    foreach ([$corp, $other] as $corporation) {
+        Application::factory()->create([
+            'corporation_id' => $corporation->corporation_id,
+            'applicationable_type' => User::class,
+            'applicationable_id' => Event::fakeFor(fn () => User::factory()->create())->getKey(),
+        ]);
+    }
+
+    $reviewer = userWithPermissionsPerCorporation($this, $this->test_user, [
+        'can accept or deny applications' => $corp->corporation_id,
+        'can open or close corporations for recruitment' => $other->corporation_id,
+    ]);
+
+    $this->actingAs($reviewer)
+        ->get(route('recruitment.reviews'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('pending', 1)
+            ->where('pending.0.corporation.corporation_id', $corp->corporation_id));
+});
