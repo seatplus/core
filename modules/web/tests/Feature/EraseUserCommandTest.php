@@ -21,7 +21,7 @@ use Seatplus\Web\Models\Recruitment\ApplicationRoundReview;
 
 const ERASE_CONFIRMATION = 'Erase this data? You cannot undo this.';
 
-function eraseUser(User $user, array $characters = [], array $account = [], array $records = [], ?bool $confirm = true)
+function eraseUser(User $user, array $characters = [], bool $account = false, array $records = [], ?bool $confirm = true)
 {
     $name = $user->characters()->first()->name;
 
@@ -30,7 +30,7 @@ function eraseUser(User $user, array $characters = [], array $account = [], arra
             $user->id => "#{$user->id}: {$user->characters()->get()->implode('name', ', ')}",
         ])
         ->expectsQuestion('Which data of the characters do you want to erase?', $characters)
-        ->expectsQuestion('Which data of the account do you want to erase?', $account)
+        ->expectsConfirmation('Do you want to erase the account with its linked characters and roles?', $account ? 'yes' : 'no')
         ->expectsQuestion('Which records of the corporations do you want to erase?', $records);
 
     return $confirm === null ? $command : $command->expectsConfirmation(ERASE_CONFIRMATION, $confirm ? 'yes' : 'no');
@@ -106,7 +106,7 @@ it('erases the data of every character of the user', function () {
 });
 
 it('erases nothing without confirmation', function () {
-    eraseUser($this->test_user, characters: ['assets'], account: ['account'], confirm: false)
+    eraseUser($this->test_user, characters: ['assets'], account: true, confirm: false)
         ->expectsOutputToContain('Nothing was erased.')
         ->assertSuccessful();
 
@@ -129,7 +129,7 @@ it('needs a selection', function () {
 });
 
 it('erases an account, and a new account can have the same main character', function () {
-    Event::fakeFor(fn () => eraseUser($this->test_user, account: ['account'])->assertSuccessful());
+    Event::fakeFor(fn () => eraseUser($this->test_user, account: true)->assertSuccessful());
 
     expect(User::query()->pluck('id')->all())->toBe([$this->other_user->id])
         ->and(Asset::query()->count())->toBe(2);
@@ -151,37 +151,19 @@ it('keeps the token if only records are erased', function () {
         ->and(RefreshToken::query()->whereKey($this->test_character->character_id)->exists())->toBeTrue();
 });
 
-describe('suggested names of locations', function () {
-    test('must be erased with the account', function () {
-        ManualLocation::factory()->create(['user_id' => $this->test_user->id]);
+it('keeps the suggested names of locations without the user', function () {
+    $suggestion = ManualLocation::factory()->create(['user_id' => $this->test_user->id, 'selected' => true]);
+    $location = Location::query()->create([
+        'location_id' => $suggestion->location_id,
+        'locatable_id' => $suggestion->id,
+        'locatable_type' => ManualLocation::class,
+    ]);
 
-        $this->artisan('seatplus:user:erase')
-            ->expectsSearch('Whose data do you want to erase?', (string) $this->test_user->id, $this->test_character->name, [
-                $this->test_user->id => "#{$this->test_user->id}: {$this->test_character->name}",
-            ])
-            ->expectsQuestion('Which data of the characters do you want to erase?', [])
-            ->expectsQuestion('Which data of the account do you want to erase?', ['account'])
-            ->expectsOutputToContain('The suggested names belong to the account')
-            ->run();
+    eraseUser($this->test_user, account: true)->assertSuccessful();
 
-        expect(User::query()->count())->toBe(2);
-    });
-
-    test('leave an accepted location unresolved', function () {
-        $suggestion = ManualLocation::factory()->create(['user_id' => $this->test_user->id, 'selected' => true]);
-        $otherSuggestion = ManualLocation::factory()->create(['user_id' => $this->other_user->id]);
-        $location = Location::query()->create([
-            'location_id' => $suggestion->location_id,
-            'locatable_id' => $suggestion->id,
-            'locatable_type' => ManualLocation::class,
-        ]);
-
-        eraseUser($this->test_user, account: ['account', 'suggestions'])->assertSuccessful();
-
-        expect(ManualLocation::query()->pluck('id')->all())->toBe([$otherSuggestion->id])
-            ->and($location->refresh()->locatable_id)->toBeNull()
-            ->and(User::query()->whereKey($this->test_user->id)->exists())->toBeFalse();
-    });
+    expect($suggestion->refresh()->user_id)->toBeNull()
+        ->and($location->refresh()->locatable->is($suggestion))->toBeTrue()
+        ->and(User::query()->whereKey($this->test_user->id)->exists())->toBeFalse();
 });
 
 describe('recruitment records', function () {
@@ -207,7 +189,7 @@ describe('recruitment records', function () {
         $application = applicationOf($this->test_user, 'rejected', hasComment: true);
         $employment = Employment::factory()->create(['subject_id' => $this->test_user->id]);
 
-        eraseUser($this->test_user, account: ['account'])
+        eraseUser($this->test_user, account: true)
             ->expectsOutputToContain('Decided applications stay with the main character')
             ->assertSuccessful();
 
@@ -224,7 +206,7 @@ describe('recruitment records', function () {
         $application = applicationOf($this->test_user, 'rejected');
         $this->test_user->forceFill(['main_character_id' => null])->save();
 
-        eraseUser($this->test_user, account: ['account'])->assertSuccessful();
+        eraseUser($this->test_user, account: true)->assertSuccessful();
 
         expect($application->refresh()->applicationable_id)->toBe($this->test_character->character_id);
     });
@@ -232,7 +214,7 @@ describe('recruitment records', function () {
     test('without a reaction are withdrawn with the account', function () {
         applicationOf($this->test_user);
 
-        eraseUser($this->test_user, account: ['account'])->assertSuccessful();
+        eraseUser($this->test_user, account: true)->assertSuccessful();
 
         expect(Application::query()->count())->toBe(0);
     });
@@ -240,7 +222,7 @@ describe('recruitment records', function () {
     test('block the account while a recruiter reviews an application', function () {
         applicationOf($this->test_user, 'open', hasComment: true);
 
-        eraseUser($this->test_user, account: ['account'], confirm: null)
+        eraseUser($this->test_user, account: true, confirm: null)
             ->expectsOutputToContain('A recruiter has reacted to an open application')
             ->run();
 
@@ -257,7 +239,7 @@ describe('recruitment records', function () {
             'comment' => 'Hello',
         ]));
 
-        expect(fn () => eraseUser($this->test_user, characters: ['assets'], account: ['account'])->run())
+        expect(fn () => eraseUser($this->test_user, characters: ['assets'], account: true)->run())
             ->toThrow(RuntimeException::class, 'A recruiter has reacted');
 
         expect(User::query()->count())->toBe(2)

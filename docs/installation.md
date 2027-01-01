@@ -141,7 +141,8 @@ docker compose exec web php artisan seatplus:user:erase
    again.
 
 These data always stay: mails and contracts that others also have, public data of the characters, killmails, wallets and
-member tracking of corporations, and server logs. Comments that the user wrote as a recruiter also stay, without the name.
+member tracking of corporations, and server logs. Names that the user suggested for locations and comments that the user
+wrote as a recruiter also stay, but no longer show who wrote them.
 
 Backups contain the erased data until you remove them, see `BACKUP_KEEP_DAYS`. Write down whose data you erased, because you
 must erase it again after a `restore`.

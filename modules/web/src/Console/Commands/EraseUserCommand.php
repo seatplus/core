@@ -12,9 +12,7 @@ use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\Enums\CharacterDataType;
 use Seatplus\Eveapi\Services\Character\EraseCharacterDataAction;
 use Seatplus\Web\Http\Actions\Erasure\EraseApplicationsAction;
-use Seatplus\Web\Http\Actions\Erasure\EraseLocationSuggestionsAction;
 use Seatplus\Web\Http\Actions\Erasure\KeepRecruitmentRecordsAction;
-use Seatplus\Web\Models\ManualLocation;
 use Seatplus\Web\Services\QueuePause;
 use Seatplus\Web\Services\Recruitment\RecruitmentRecords;
 
@@ -31,8 +29,6 @@ class EraseUserCommand extends Command
 {
     private const string ACCOUNT = 'account';
 
-    private const string SUGGESTIONS = 'suggestions';
-
     private const string APPLICATIONS = 'applications';
 
     private const string EMPLOYMENTS = 'employments';
@@ -47,7 +43,6 @@ class EraseUserCommand extends Command
         private readonly EraseCharacterDataAction $eraseCharacterData,
         private readonly EraseUserAction $eraseUser,
         private readonly EraseApplicationsAction $eraseApplications,
-        private readonly EraseLocationSuggestionsAction $eraseLocationSuggestions,
         private readonly KeepRecruitmentRecordsAction $keepRecruitmentRecords,
         private readonly RecruitmentRecords $recruitmentRecords,
         private readonly QueuePause $queuePause,
@@ -69,7 +64,7 @@ class EraseUserCommand extends Command
         note('Nothing is selected. Before you erase data, check if you still need it, for example for an investigation.');
 
         $characterOptions = $this->characterOptions($characterIds);
-        $accountOptions = $this->accountOptions($user);
+        $accountOptions = [self::ACCOUNT => 'Account with its linked characters and roles'];
         $recordOptions = $this->recordOptions($user);
 
         $characterData = multiselect(
@@ -78,12 +73,11 @@ class EraseUserCommand extends Command
             scroll: 6,
             hint: 'Wallet and contracts can help to clear up a theft, mails and contacts to find a spy.',
         );
-        $account = multiselect(
-            label: 'Which data of the account do you want to erase?',
-            options: $accountOptions,
-            validate: fn (array $selected): ?string => $this->accountError($selected, $user),
+        $account = confirm(
+            label: 'Do you want to erase the account with its linked characters and roles?',
+            default: false,
             hint: 'Without the account nobody sees any more which characters belong together.',
-        );
+        ) ? [self::ACCOUNT] : [];
         $records = multiselect(
             label: 'Which records of the corporations do you want to erase?',
             options: $recordOptions,
@@ -143,15 +137,6 @@ class EraseUserCommand extends Command
     }
 
     /** @return array<string, string> */
-    private function accountOptions(User $user): array
-    {
-        return [
-            self::ACCOUNT => 'Account with its linked characters and roles',
-            self::SUGGESTIONS => $this->label('Suggested names of locations', $this->suggestionCount($user)),
-        ];
-    }
-
-    /** @return array<string, string> */
     private function recordOptions(User $user): array
     {
         return [
@@ -163,23 +148,6 @@ class EraseUserCommand extends Command
     private function label(string $name, int $count): string
     {
         return "{$name} ({$count})";
-    }
-
-    private function suggestionCount(User $user): int
-    {
-        return ManualLocation::query()->where('user_id', $user->id)->count();
-    }
-
-    /** @param  array<int|string>  $selected */
-    private function accountError(array $selected, User $user): ?string
-    {
-        if (! in_array(self::ACCOUNT, $selected, true) || in_array(self::SUGGESTIONS, $selected, true)) {
-            return null;
-        }
-
-        return $this->suggestionCount($user) > 0
-            ? 'The suggested names belong to the account. Select them too.'
-            : null;
     }
 
     /**
@@ -214,6 +182,7 @@ class EraseUserCommand extends Command
             ['EVE tokens and in-game roles', $erasesAccess ? 'is erased' : 'stays'],
             ['Mails and contracts that others also have', 'stays'],
             ['Public data of the characters, killmails', 'stays'],
+            ['Suggested names of locations', 'stays'],
             ['Wallets and member tracking of corporations', 'stays'],
             ['Server logs and backups', 'stays'],
         ]);
@@ -289,10 +258,6 @@ class EraseUserCommand extends Command
             $this->recruitmentRecords->employmentsOf($user)->delete();
         }
 
-        if (in_array(self::SUGGESTIONS, $selected, true)) {
-            $this->eraseLocationSuggestions->execute($user);
-        }
-
         if (in_array(self::ACCOUNT, $selected, true)) {
             $this->keepRecruitmentRecords->execute($user);
             $this->eraseUser->execute($user);
@@ -303,6 +268,6 @@ class EraseUserCommand extends Command
     private function erasesAccess(array $selected): bool
     {
         // With the token the next update would import the erased data again.
-        return array_diff($selected, [self::SUGGESTIONS, self::APPLICATIONS, self::EMPLOYMENTS]) !== [];
+        return array_diff($selected, [self::APPLICATIONS, self::EMPLOYMENTS]) !== [];
     }
 }
