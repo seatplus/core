@@ -28,6 +28,7 @@ namespace Seatplus\Web\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Eveapi\Models\Application;
 use Seatplus\Web\Services\GetAffiliatedIds;
 use Symfony\Component\HttpFoundation\Response;
@@ -59,7 +60,7 @@ class CheckAffiliationForApplication
 
     public function handle(Request $request, Closure $next, string $permission): Response
     {
-        if ($request->user()->can('superuser')) {
+        if ($request->user()->can(AuthPermission::Superuser->value)) {
             return $next($request);
         }
 

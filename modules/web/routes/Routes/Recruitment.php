@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Seatplus\Auth\Http\Middleware\CheckAuthorization;
+use Seatplus\Eveapi\Enums\EveapiPermission;
 use Seatplus\Web\Http\Controllers\Recruitment\ApplicationsController;
 use Seatplus\Web\Http\Controllers\Recruitment\ApplyController;
 use Seatplus\Web\Http\Controllers\Recruitment\ImpersonateRecruit;
@@ -19,13 +20,13 @@ Route::post('/apply', ApplyController::class)->name('recruitment.apply');
 Route::delete('/application/{application_id}', WithdrawController::class)->name('recruitment.withdraw');
 
 // Reviewer inbox — applications waiting at a stage the signed-in user's control group handles.
-Route::middleware(CheckAuthorization::class.':can accept or deny applications,director')
+Route::middleware(CheckAuthorization::class.':'.EveapiPermission::ReviewApplications->value.',director')
     ->get('/reviews', ReviewInboxController::class)
     ->name('recruitment.reviews');
 
 // HR/recruiter workspace — separate from the applicant portal, gated by the manage permission +
 // director role (superuser bypasses).
-Route::middleware(CheckAuthorization::class.':can open or close corporations for recruitment,director')
+Route::middleware(CheckAuthorization::class.':'.EveapiPermission::ManageRecruitment->value.',director')
     ->group(function () {
         Route::get('/manage', ManageRecruitmentController::class)->name('recruitment.manage');
 
@@ -48,7 +49,7 @@ Route::controller(ApplicationsController::class)->group(function () {
 // Reviewer actions on a single application (the review detail + its inline controls). The recruiter
 // must be affiliated with the applicant's corporation and hold the review permission.
 Route::controller(ApplicationsController::class)->group(function () {
-    Route::middleware(CheckAffiliationForApplication::class.':can accept or deny applications')
+    Route::middleware(CheckAffiliationForApplication::class.':'.EveapiPermission::ReviewApplications->value)
         ->group(function () {
             Route::get('/application/{application_id}', 'getApplication')->name('get.application');
             Route::get('/application/{application_id}/assets/location/{location_id}', 'location')->name('get.application.location');
@@ -67,6 +68,6 @@ Route::controller(ApplicationsController::class)->group(function () {
 // carries none, so it degraded to "does this user hold the permission anywhere". That matters most
 // here: impersonation is not a read-only view, the recruiter goes on to act AS the applicant, with
 // the applicant's own permissions.
-Route::middleware(CheckAffiliationForApplication::class.':can accept or deny applications')
+Route::middleware(CheckAffiliationForApplication::class.':'.EveapiPermission::ReviewApplications->value)
     ->post('/application/{application_id}/impersonate', ImpersonateRecruit::class)
     ->name('impersonate.recruit');

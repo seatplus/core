@@ -33,6 +33,8 @@ use Illuminate\Http\Request;
 use Seatplus\Auth\Models\User;
 use Seatplus\Auth\Services\Permissions\CanUserService;
 use Seatplus\Auth\Services\Permissions\DTO\ValidateIdsDTO;
+use Seatplus\Eveapi\Enums\EveapiPermission;
+use Seatplus\Web\Enums\WebPermission;
 use Seatplus\Web\Services\Affiliations\GetCorporationMemberComplianceAffiliatedIdsService;
 use Seatplus\Web\Services\GetRecruitIdsService;
 
@@ -72,7 +74,7 @@ class CheckAuthorizationWithExtendedScope
 
         // Compliance reviewer fallback: users with the member-compliance permission can access
         // any character belonging to a user in their affiliated compliance scope.
-        if ($user->can('member compliance: review user')) {
+        if ($user->can(WebPermission::ReviewMemberCompliance->value)) {
             $complianceCharacterIds = GetCorporationMemberComplianceAffiliatedIdsService::make()
                 ->getQuery()
                 ->pluck('affiliated_id');
@@ -84,7 +86,7 @@ class CheckAuthorizationWithExtendedScope
 
         // Recruiter fallback: users with the recruitment permission can access
         // any character that has an open application to their managed corporations.
-        if ($user->can('can accept or deny applications')) {
+        if ($user->can(EveapiPermission::ReviewApplications->value)) {
             $recruitCharacterIds = GetRecruitIdsService::get();
 
             if (in_array($character_id, $recruitCharacterIds, true)) {
