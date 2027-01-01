@@ -36,7 +36,7 @@ class GetCorporationMemberComplianceAffiliatedIdsService
                     ->tap(fn (Builder $q) => $this->getAffiliatedIds->constrainToAffiliated(
                         query: $q,
                         column: 'character_infos.character_id',
-                        permissions: WebPermission::ReviewMemberCompliance->value,
+                        permissions: WebPermission::ReviewMemberCompliance,
                         corporationRoles: 'director',
                     ))
             )

@@ -50,7 +50,7 @@ class ObservationController extends Controller
                 fn (Builder $query) => new GetAffiliatedIds($user)->constrainToAffiliated(
                     query: $query,
                     column: 'corporation_infos.corporation_id',
-                    permissions: WebPermission::ViewMemberCompliance->value,
+                    permissions: WebPermission::ViewMemberCompliance,
                     corporationRoles: 'director',
                 ),
             )
@@ -164,7 +164,7 @@ class ObservationController extends Controller
 
         $mayObserve = new GetAffiliatedIds($user)->coversCorporation(
             corporationId: $corporation_id,
-            permissions: WebPermission::ViewMemberCompliance->value,
+            permissions: WebPermission::ViewMemberCompliance,
             corporationRoles: 'director',
         );
 

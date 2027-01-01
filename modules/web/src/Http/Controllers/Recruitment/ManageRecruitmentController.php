@@ -38,7 +38,7 @@ class ManageRecruitmentController extends Controller
             ->unless($isSuperuser, fn (Builder $query) => $this->getAffiliatedIds->constrainToAffiliated(
                 query: $query,
                 column: 'corporation_id',
-                permissions: [EveapiPermission::ManageRecruitment->value],
+                permissions: EveapiPermission::ManageRecruitment,
                 corporationRoles: ['Director'],
                 user: $user,
             ))

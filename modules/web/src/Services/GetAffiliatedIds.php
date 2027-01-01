@@ -26,12 +26,15 @@
 
 namespace Seatplus\Web\Services;
 
+use BackedEnum;
 use Illuminate\Database\Eloquent\Builder;
 use InvalidArgumentException;
 use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Models\User;
 use Seatplus\Auth\Services\Permissions\CanUserService;
 use Seatplus\Auth\Services\Roles\AffiliationResolver;
+
+use function Illuminate\Support\enum_value;
 
 class GetAffiliatedIds
 {
@@ -68,14 +71,14 @@ class GetAffiliatedIds
      * with it" tamper guard lives, for the pages whose route carries no CheckAuthorization middleware.
      *
      * @param  mixed  $selectedIds  raw request value (null / scalar / array); cast and emptied here
-     * @param  string|array<int,string>  $permissions
+     * @param  BackedEnum|string|array<int,BackedEnum|string>  $permissions
      * @param  string|array<int,string>  $corporationRoles
      */
     public function constrainToSelectionOrOwned(
         Builder $query,
         string $column,
         mixed $selectedIds,
-        string|array $permissions,
+        BackedEnum|string|array $permissions,
         string|array $corporationRoles = [],
         ?User $user = null,
     ): void {
@@ -111,13 +114,13 @@ class GetAffiliatedIds
      * A superuser is authorised for everything, so no constraint is added (mirrors the `superuser`
      * bypass CanUserService/`Gate::before` apply everywhere else). Mutates $query in place.
      *
-     * @param  string|array<int,string>  $permissions
+     * @param  BackedEnum|string|array<int,BackedEnum|string>  $permissions
      * @param  string|array<int,string>  $corporationRoles
      */
     public function constrainToAffiliated(
         Builder $query,
         string $column,
-        string|array $permissions,
+        BackedEnum|string|array $permissions,
         string|array $corporationRoles = [],
         ?User $user = null,
     ): void {
@@ -171,12 +174,12 @@ class GetAffiliatedIds
      * role-derived: a superuser holding no role that grants $permissions sees an empty one, as before.
      * Mutates $query in place.
      *
-     * @param  string|array<int,string>  $permissions
+     * @param  BackedEnum|string|array<int,BackedEnum|string>  $permissions
      */
     public function constrainToAffiliatedCharactersExceptOwned(
         Builder $query,
         string $column,
-        string|array $permissions,
+        BackedEnum|string|array $permissions,
         ?User $user = null,
     ): void {
         if (! str_contains($column, 'character_id')) {
@@ -237,12 +240,12 @@ class GetAffiliatedIds
      * a bounded membership test that never materialises the affiliated set. Replaces
      * `in_array($corporationId, get(...))` on the corporation id-space, back when that set was materialised.
      *
-     * @param  string|array<int,string>  $permissions
+     * @param  BackedEnum|string|array<int,BackedEnum|string>  $permissions
      * @param  string|array<int,string>  $corporationRoles
      */
     public function coversCorporation(
         int $corporationId,
-        string|array $permissions,
+        BackedEnum|string|array $permissions,
         string|array $corporationRoles = [],
         ?User $user = null,
     ): bool {
@@ -267,11 +270,11 @@ class GetAffiliatedIds
      * {@see coversCorporation()}: it matches the user's own characters or the affiliated ones.
      * (Corporation roles play no part on the character id-space, so there is no $corporationRoles arg.)
      *
-     * @param  string|array<int,string>  $permissions
+     * @param  BackedEnum|string|array<int,BackedEnum|string>  $permissions
      */
     public function coversCharacter(
         int $characterId,
-        string|array $permissions,
+        BackedEnum|string|array $permissions,
         ?User $user = null,
     ): bool {
         $user ??= $this->user ?? auth()->user();
@@ -287,15 +290,15 @@ class GetAffiliatedIds
     }
 
     /**
-     * @param  string|array<int,string>  $input
+     * @param  BackedEnum|string|array<int,BackedEnum|string>  $input
      * @return array<int,string>
      */
-    private function normalizeInput(string|array $input): array
+    private function normalizeInput(BackedEnum|string|array $input): array
     {
         $array = is_array($input) ? $input : [$input];
 
         return collect($array)
-            ->flatMap(fn (string $item) => explode(',', $item))
+            ->flatMap(fn (BackedEnum|string $item) => explode(',', (string) enum_value($item)))
             ->flatMap(fn (string $item) => explode('|', $item))
             ->map(fn (string $item) => trim($item))
             ->filter()

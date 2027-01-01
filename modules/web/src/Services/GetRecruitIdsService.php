@@ -68,7 +68,7 @@ class GetRecruitIdsService
             ->tap(fn (Builder $query) => $this->affiliatedIdsService->constrainToAffiliated(
                 query: $query,
                 column: 'corporation_id',
-                permissions: EveapiPermission::ReviewApplications->value,
+                permissions: EveapiPermission::ReviewApplications,
                 corporationRoles: self::CORPORATION_ROLE,
                 user: $user,
             ))

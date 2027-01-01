@@ -162,7 +162,7 @@ class PostingController extends Controller
 
         $mayManage = $this->getAffiliatedIds->coversCorporation(
             corporationId: $corporationId,
-            permissions: [EveapiPermission::ManageRecruitment->value],
+            permissions: EveapiPermission::ManageRecruitment,
             corporationRoles: ['Director'],
             user: $user,
         );
