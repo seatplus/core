@@ -5,6 +5,7 @@ namespace Seatplus\Web\Services\Affiliations;
 use Illuminate\Database\Eloquent\Builder;
 use Seatplus\Auth\Models\CharacterUser;
 use Seatplus\Auth\Models\User;
+use Seatplus\Web\Enums\WebPermission;
 use Seatplus\Web\Services\GetAffiliatedIds;
 
 class GetCorporationMemberComplianceAffiliatedIdsService
@@ -35,7 +36,7 @@ class GetCorporationMemberComplianceAffiliatedIdsService
                     ->tap(fn (Builder $q) => $this->getAffiliatedIds->constrainToAffiliated(
                         query: $q,
                         column: 'character_infos.character_id',
-                        permissions: 'member compliance: review user',
+                        permissions: WebPermission::ReviewMemberCompliance->value,
                         corporationRoles: 'director',
                     ))
             )

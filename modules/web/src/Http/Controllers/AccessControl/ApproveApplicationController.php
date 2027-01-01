@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Seatplus\Web\Http\Controllers\AccessControl;
 
 use Illuminate\Http\RedirectResponse;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Http\Actions\Roles\OnRequest\ApproveAction;
 use Seatplus\Auth\Models\Permissions\Role;
 use Seatplus\Auth\Models\User;
@@ -23,7 +24,7 @@ class ApproveApplicationController
         /** @var User $authenticated_user */
         $authenticated_user = auth()->user();
 
-        $can_moderate = $authenticated_user->can('administrate access control groups')
+        $can_moderate = $authenticated_user->can(AuthPermission::AdministrateAccessControlGroups->value)
             || $this->baseRoleService->for($role)->canModerate($authenticated_user);
 
         abort_unless($can_moderate, 403, 'You are not allowed to moderate this role');

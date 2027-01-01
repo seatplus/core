@@ -7,12 +7,14 @@ namespace Seatplus\Web\Http\Controllers\AccessControl;
 use Illuminate\Database\Eloquent\Builder;
 use Inertia\Inertia;
 use Inertia\Response;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Enums\RoleType;
 use Seatplus\Auth\Models\AccessControl\RoleMembership;
 use Seatplus\Auth\Models\Permissions\Role;
 use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\Models\Alliance\AllianceInfo;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
+use Seatplus\Web\Enums\WebPermission;
 use Seatplus\Web\Http\Controllers\Controller;
 use Seatplus\Web\Http\Resources\RoleRessource;
 use Seatplus\Web\Support\Translations;
@@ -39,8 +41,8 @@ class RoleHubIndexController extends Controller
             ->exists();
 
         abort_unless(
-            $user->can('view access control')
-            || $user->can('administrate access control groups')
+            $user->can(WebPermission::ViewAccessControl->value)
+            || $user->can(AuthPermission::AdministrateAccessControlGroups->value)
             || $isModerator,
             403
         );
@@ -57,7 +59,7 @@ class RoleHubIndexController extends Controller
                 ->where('entity_id', $userId))
             ->get();
 
-        $canManage = $user->can('superuser') || $user->can('administrate access control groups');
+        $canManage = $user->can(AuthPermission::Superuser->value) || $user->can(AuthPermission::AdministrateAccessControlGroups->value);
 
         $allGroups = $canManage
             ? Role::query()->whereNotIn('id', $myGroups->modelKeys())->get()

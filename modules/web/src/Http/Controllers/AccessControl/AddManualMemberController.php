@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Seatplus\Web\Http\Controllers\AccessControl;
 
 use Illuminate\Http\RedirectResponse;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Models\User;
 use Seatplus\Auth\Services\Roles\BaseRoleService;
 use Seatplus\Web\Http\Controllers\Controller;
@@ -21,7 +22,7 @@ class AddManualMemberController extends Controller
 
         $user = auth()->user();
         abort_unless(
-            $user->can('administrate access control groups') || $service->canModerate($user),
+            $user->can(AuthPermission::AdministrateAccessControlGroups->value) || $service->canModerate($user),
             403
         );
 

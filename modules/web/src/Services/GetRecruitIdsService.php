@@ -29,13 +29,12 @@ namespace Seatplus\Web\Services;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Seatplus\Auth\Models\User;
+use Seatplus\Eveapi\Enums\EveapiPermission;
 use Seatplus\Eveapi\Models\Application;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 
 class GetRecruitIdsService
 {
-    private const string PERMISSION = 'can accept or deny applications';
-
     private const string CORPORATION_ROLE = 'Director';
 
     private static ?self $instance = null;
@@ -69,7 +68,7 @@ class GetRecruitIdsService
             ->tap(fn (Builder $query) => $this->affiliatedIdsService->constrainToAffiliated(
                 query: $query,
                 column: 'corporation_id',
-                permissions: self::PERMISSION,
+                permissions: EveapiPermission::ReviewApplications->value,
                 corporationRoles: self::CORPORATION_ROLE,
                 user: $user,
             ))

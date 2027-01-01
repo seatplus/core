@@ -27,6 +27,7 @@
 namespace Seatplus\Web\Http\Controllers\AccessControl;
 
 use Illuminate\Http\RedirectResponse;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Enums\RoleType;
 use Seatplus\Auth\Models\User;
 use Seatplus\Auth\Services\Roles\BaseRoleService;
@@ -69,7 +70,7 @@ class LeaveControlGroupController
         $authenticatedUser = auth()->user();
 
         return $authenticatedUser->id === $user->id
-            || $authenticatedUser->can('superuser')
+            || $authenticatedUser->can(AuthPermission::Superuser->value)
             || $this->roleService->canModerate($authenticatedUser);
     }
 

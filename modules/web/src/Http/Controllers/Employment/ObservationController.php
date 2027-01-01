@@ -9,9 +9,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 use Seatplus\Eveapi\Models\Corporation\CorporationMemberTracking;
+use Seatplus\Web\Enums\WebPermission;
 use Seatplus\Web\Http\Actions\Character\Asset\GetAssetContentsAction;
 use Seatplus\Web\Http\Actions\Character\Asset\GetLocationTopLevelAssetsAction;
 use Seatplus\Web\Http\Actions\Character\Contract\GetContractDetailsAction;
@@ -31,8 +33,6 @@ use Seatplus\Web\Support\Translations;
  */
 class ObservationController extends Controller
 {
-    final public const string PERMISSION = 'view member compliance';
-
     public function index(): Response
     {
         /** @var User $user */
@@ -46,11 +46,11 @@ class ObservationController extends Controller
             // not just the alliance arm (boolean precedence).
             ->where(fn (Builder $query) => $query->has('ssoScopes')->orHas('alliance.ssoScopes'))
             ->unless(
-                $user->can('superuser'),
+                $user->can(AuthPermission::Superuser->value),
                 fn (Builder $query) => new GetAffiliatedIds($user)->constrainToAffiliated(
                     query: $query,
                     column: 'corporation_infos.corporation_id',
-                    permissions: self::PERMISSION,
+                    permissions: WebPermission::ViewMemberCompliance->value,
                     corporationRoles: 'director',
                 ),
             )
@@ -148,7 +148,7 @@ class ObservationController extends Controller
 
         $characterIds = $user->characters->pluck('character_id')->map(fn (mixed $id): int => (int) $id)->all();
 
-        abort_if($characterIds === [] && ! auth()->user()?->can('superuser'), 404);
+        abort_if($characterIds === [] && ! auth()->user()?->can(AuthPermission::Superuser->value), 404);
 
         return $characterIds;
     }
@@ -158,13 +158,13 @@ class ObservationController extends Controller
         /** @var User $user */
         $user = auth()->user();
 
-        if ($user->can('superuser')) {
+        if ($user->can(AuthPermission::Superuser->value)) {
             return;
         }
 
         $mayObserve = new GetAffiliatedIds($user)->coversCorporation(
             corporationId: $corporation_id,
-            permissions: self::PERMISSION,
+            permissions: WebPermission::ViewMemberCompliance->value,
             corporationRoles: 'director',
         );
 

@@ -30,6 +30,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\EsiClient\EsiClient;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Mail\Mail;
@@ -87,7 +88,7 @@ class MailsController extends Controller
         // so a non-superuser hitting this errored.)
         $mail = Mail::query()
             ->with(['recipients'])
-            ->unless(auth()->user()->can('superuser'), fn (Builder $query) => $query->whereHas('recipients', fn (Builder $query) => $query->whereHasMorph(
+            ->unless(auth()->user()->can(AuthPermission::Superuser->value), fn (Builder $query) => $query->whereHas('recipients', fn (Builder $query) => $query->whereHasMorph(
                 'receivable',
                 CharacterInfo::class,
                 fn (Builder $query) => $this->getAffiliatedIds->constrainToAffiliated(

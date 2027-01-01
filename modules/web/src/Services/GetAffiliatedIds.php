@@ -28,6 +28,7 @@ namespace Seatplus\Web\Services;
 
 use Illuminate\Database\Eloquent\Builder;
 use InvalidArgumentException;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Models\User;
 use Seatplus\Auth\Services\Permissions\CanUserService;
 use Seatplus\Auth\Services\Roles\AffiliationResolver;
@@ -122,7 +123,7 @@ class GetAffiliatedIds
     ): void {
         $user ??= $this->user ?? auth()->user();
 
-        if ($user->can('superuser')) {
+        if ($user->can(AuthPermission::Superuser->value)) {
             return;
         }
 

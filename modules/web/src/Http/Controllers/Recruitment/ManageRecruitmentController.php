@@ -6,7 +6,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Inertia\Inertia;
 use Inertia\Response;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Models\Permissions\Role;
+use Seatplus\Eveapi\Enums\EveapiPermission;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 use Seatplus\Eveapi\Models\SsoScopes;
 use Seatplus\Web\Http\Actions\Corporation\Recruitment\WatchedArrayAction;
@@ -22,12 +24,10 @@ use Seatplus\Web\Support\CorporationShape;
  */
 class ManageRecruitmentController extends Controller
 {
-    final public const string MANAGE_PERMISSION = 'can open or close corporations for recruitment';
-
     public function __invoke(): Response
     {
         $user = auth()->user();
-        $isSuperuser = $user->can('superuser');
+        $isSuperuser = $user->can(AuthPermission::Superuser->value);
 
         $postings = Enlistment::query()
             ->with([
@@ -38,7 +38,7 @@ class ManageRecruitmentController extends Controller
             ->unless($isSuperuser, fn (Builder $query) => $this->getAffiliatedIds->constrainToAffiliated(
                 query: $query,
                 column: 'corporation_id',
-                permissions: [self::MANAGE_PERMISSION],
+                permissions: [EveapiPermission::ManageRecruitment->value],
                 corporationRoles: ['Director'],
                 user: $user,
             ))

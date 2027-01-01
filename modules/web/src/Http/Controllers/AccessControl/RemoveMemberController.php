@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Seatplus\Web\Http\Controllers\AccessControl;
 
 use Illuminate\Http\RedirectResponse;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Enums\RoleType;
 use Seatplus\Auth\Models\User;
 use Seatplus\Auth\Services\Roles\BaseRoleService;
@@ -22,7 +23,7 @@ class RemoveMemberController extends Controller
 
         $actor = auth()->user();
         abort_unless(
-            $actor->can('administrate access control groups') || $roleService->canModerate($actor),
+            $actor->can(AuthPermission::AdministrateAccessControlGroups->value) || $roleService->canModerate($actor),
             403
         );
 
