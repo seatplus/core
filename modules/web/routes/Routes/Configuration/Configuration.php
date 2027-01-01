@@ -30,6 +30,7 @@ use Seatplus\Web\Http\Controllers\Configuration\CommandsController;
 use Seatplus\Web\Http\Controllers\Configuration\SeatPlusController;
 use Seatplus\Web\Http\Controllers\Configuration\SsoSettings\OverviewController;
 use Seatplus\Web\Http\Controllers\Configuration\SsoSettings\SsoSettingsController;
+use Seatplus\Web\Http\Controllers\PrivacyController;
 
 Route::middleware([CheckAuthorization::class.':superuser'])->group(function () {
     Route::get('/settings', [SeatPlusController::class, 'settings'])->name('server.settings');
@@ -37,6 +38,9 @@ Route::middleware([CheckAuthorization::class.':superuser'])->group(function () {
     Route::post('/cache/clear', [CommandsController::class, 'clear'])->name('cache.clear');
 
     Route::post('/start/impersonate/{user_id}', [SeatPlusController::class, 'impersonate'])->name('impersonate.start');
+
+    Route::get('/settings/privacy', [PrivacyController::class, 'edit'])->name('settings.privacy');
+    Route::put('/settings/privacy', [PrivacyController::class, 'update'])->name('settings.privacy.update');
 
     Route::get('/settings/scopes/overview', OverviewController::class)->name('settings.scopes');
 

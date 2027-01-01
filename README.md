@@ -8,6 +8,20 @@ Laravel, Inertia and Vue with PostgreSQL and Redis.
 
 To run it on a server, follow [docs/installation.md](docs/installation.md).
 
+## Privacy
+
+Seatplus is built with privacy in mind:
+
+- It does not ask for an email address, a real name or a password. Players log in with EVE Online.
+- Access is based on roles (RBAC) and limited to single corporations, alliances and characters.
+- The operator decides which ESI scopes are needed, and CCP asks the player before it grants them.
+- EVE tokens are stored encrypted.
+- It uses no analytics or advertising services.
+- You host it yourself. The Seatplus project receives no data from your instance.
+
+Each instance has a privacy page, on which the operator adds contact details. See
+[docs/installation.md](docs/installation.md#privacy).
+
 ## Structure
 
 | Path | Content |

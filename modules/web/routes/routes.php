@@ -30,6 +30,7 @@ use Seatplus\Web\Http\Controllers\Auth\LoginController;
 use Seatplus\Web\Http\Controllers\Auth\LogoutController;
 use Seatplus\Web\Http\Controllers\HomeController;
 use Seatplus\Web\Http\Controllers\LocaleController;
+use Seatplus\Web\Http\Controllers\PrivacyController;
 use Seatplus\Web\Http\Controllers\Shared\StopImpersonateController;
 use Seatplus\Web\Http\Middleware\CheckRequiredScopes;
 use Seatplus\Web\Http\Middleware\OnboardingMiddleware;
@@ -41,6 +42,8 @@ Route::middleware('web')
 
         Route::get('login', LoginController::class)->name('login');
         Route::post('logout', LogoutController::class)->name('logout');
+
+        Route::get('privacy', [PrivacyController::class, 'show'])->name('privacy');
 
         // Guest-allowed: stores the choice in the session (+ persists to the account when authed).
         Route::post('locale', [LocaleController::class, 'update'])->name('locale.update');
