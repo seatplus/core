@@ -65,7 +65,7 @@ return [
         Weitere Empfänger und Übermittlung außerhalb der EU: [keine, oder welche]
         Datenschutzbehörde: [Name]
 
-        Backups: Jedes Update erstellt ein Vollbackup der Datenbank. Neue Installationen löschen Backups nach 90 Tagen. Ältere Installationen behalten sie, bis der Betreiber eine Grenze setzt.
+        Backups: Jedes Update erstellt ein Vollbackup der Datenbank. Nach 90 Tagen werden Backups beim nächsten Backup gelöscht.
         Serverlogs: Die Logs sind nach Größe begrenzt, nicht nach Zeit (5 Dateien zu je 10 MB pro Container).
         Cookies: Die Sitzung endet nach 120 Minuten ohne Aktivität. Das Cookie, mit dem du angemeldet bleibst, gilt 400 Tage.
         TEXT,

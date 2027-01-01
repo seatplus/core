@@ -65,7 +65,7 @@ return [
         Further recipients and transfers outside the EU: [none, or which ones]
         Data protection authority: [name]
 
-        Backups: every update creates a full backup of the database. New installations remove backups after 90 days. Older installations keep them until the operator sets a limit.
+        Backups: every update creates a full backup of the database. Backups older than 90 days are removed with the next backup.
         Server logs: the logs are limited by size, not by time (5 files of 10 MB for each container).
         Cookies: the session ends after 120 minutes without activity. The cookie that keeps you logged in is valid for 400 days.
         TEXT,

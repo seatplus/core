@@ -263,15 +263,16 @@ keeps_only_recent_backups() {
   mkdir "$old_backup" "$recent_backup" backups/20200101-own-copy
   [ "$(get_env BACKUP_KEEP_DAYS)" = 90 ] || fail 'a new installation has no limit for backups'
 
-  set_env BACKUP_KEEP_DAYS ''
+  set_env BACKUP_KEEP_DAYS 0
   must ./seatplus.sh backup
-  [ -d "$old_backup" ] || fail 'backup removes old backups without BACKUP_KEEP_DAYS'
+  [ -d "$old_backup" ] || fail 'backup removes old backups although BACKUP_KEEP_DAYS is 0'
 
   set_env BACKUP_KEEP_DAYS 1x
   if run ./seatplus.sh backup; then fail 'backup accepts a wrong BACKUP_KEEP_DAYS'; fi
   says 'BACKUP_KEEP_DAYS in .env must be a number'
 
-  set_env BACKUP_KEEP_DAYS 90
+  # An installation from before the setting has no line for it, and 90 days apply.
+  sed -i '/^BACKUP_KEEP_DAYS=/d' .env
   mkdir failing
   printf '#!/bin/sh\ncase "$*" in *pg_dump*) exit 1 ;; esac\nexec "%s" "$@"\n' "$(command -v docker)" >failing/docker
   chmod +x failing/docker

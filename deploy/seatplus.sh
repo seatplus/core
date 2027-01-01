@@ -232,7 +232,8 @@ backup() {
   local version keep_days
   require_config
   keep_days="$(setting BACKUP_KEEP_DAYS)"
-  [[ "$keep_days" =~ ^([1-9][0-9]{0,4})?$ ]] || die 'BACKUP_KEEP_DAYS in .env must be a number of days from 1 to 99999, or empty to keep all backups.'
+  keep_days="${keep_days:-90}"
+  [[ "$keep_days" =~ ^(0|[1-9][0-9]{0,4})$ ]] || die 'BACKUP_KEEP_DAYS in .env must be a number of days from 1 to 99999, or 0 to keep all backups.'
   quietly up --detach --wait postgres || die 'The database does not start.'
   version="$(sql --command 'select current_version from seatplus_installation' seatplus)" || die 'There is no installation to back up.'
   [ -n "$version" ] || die 'There is no completed installation to back up.'
@@ -250,7 +251,7 @@ backup() {
 
   say "Backup of $version: $backup_path"
   say 'You can restore it on this server as it is. On a new server, you also need the APP_KEY from this .env.'
-  [ -z "$keep_days" ] || remove_backups_older_than "$keep_days"
+  [ "$keep_days" = 0 ] || remove_backups_older_than "$keep_days"
 }
 
 remove_backups_older_than() {
