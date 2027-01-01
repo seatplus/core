@@ -193,7 +193,7 @@ class EveapiServiceProvider extends ServiceProvider
                 return false;
             }
 
-            return $request->user()->can(EveapiPermission::QueueManager->value);
+            return $request->user()->can(EveapiPermission::QueueManager);
         });
 
         $workers = config('eveapi.config.queue.workers');

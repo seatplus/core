@@ -14,6 +14,7 @@ use Laravel\Horizon\ProvisioningPlan;
 use Laravel\Horizon\SupervisorOptions;
 use Seatplus\Auth\Models\User;
 use Seatplus\EsiClient\EsiConfiguration;
+use Seatplus\Eveapi\Enums\EveapiPermission;
 use Seatplus\Eveapi\EveapiServiceProvider;
 use Seatplus\Eveapi\Services\Esi\Cache\EsiCacheStrategy;
 
@@ -76,7 +77,7 @@ it('tests horizon auth with user', function () {
     $requestWithUser = new Request;
     $requestWithUser->setUserResolver(function () {
         $user = Mockery::mock(User::class, function ($mock) {
-            $mock->shouldReceive('can')->with('queue.manager')->andReturn(true);
+            $mock->shouldReceive('can')->with(EveapiPermission::QueueManager)->andReturn(true);
         });
 
         return $user;
