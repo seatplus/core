@@ -43,7 +43,7 @@ class ReviewInboxController extends Controller
             ))
             ->with([
                 'logEntries',
-                'corporation',
+                'corporation.alliance',
                 'applicationable' => fn (MorphTo $morphTo) => $morphTo->morphWith([
                     User::class => ['mainCharacter'],
                     CharacterInfo::class => [],

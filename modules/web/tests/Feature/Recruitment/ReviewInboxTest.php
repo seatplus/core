@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia as Assert;
 use Seatplus\Auth\Models\User;
@@ -40,6 +41,32 @@ it('lists open applications with their current stage', function () {
             ->has('pending.0.review_url')
         );
 });
+
+it('lists applications to several corporations with their alliances', function (string $status, string $list) {
+    $corporations = CorporationInfo::factory()->count(2)->withAlliance()->create();
+    [$user, $character_owner] = Event::fakeFor(fn () => User::factory()->count(2)->create());
+
+    foreach ([$user, $character_owner->characters()->first()] as $index => $applicant) {
+        Application::factory()->create([
+            'corporation_id' => $corporations[$index]->corporation_id,
+            'applicationable_type' => $applicant::class,
+            'applicationable_id' => $applicant->getKey(),
+            'status' => $status,
+        ]);
+    }
+
+    $this->actingAs($this->test_user)
+        ->get(route('recruitment.reviews'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has($list, 2)
+            ->where($list, fn (Collection $rows) => $rows->pluck('corporation.alliance.alliance_id', 'corporation.corporation_id')->sortKeys()->all()
+                === $corporations->pluck('alliance_id', 'corporation_id')->sortKeys()->all())
+        );
+})->with([
+    'open' => ['open', 'pending'],
+    'settled' => ['accepted', 'history'],
+]);
 
 it('moves settled applications out of the queue and into the history list', function () {
     $corp = CorporationInfo::factory()->create();
