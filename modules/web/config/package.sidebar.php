@@ -71,14 +71,14 @@ return [
     'corporation' => [
         [
             'name' => 'Wallets',
-            'permission' => EveapiPermission::WalletJournals->value,
+            'permission' => EveapiPermission::WalletJournals,
             'character_role' => 'Accountant|Junior_Accountant',
             'route' => 'corporation.wallet',
             'icon' => 'BanknotesIcon',
         ],
         [
             'name' => 'Member Tracking',
-            'permission' => WebPermission::ViewMemberTracking->value,
+            'permission' => WebPermission::ViewMemberTracking,
             'character_role' => 'director',
             'route' => 'corporation.member_tracking',
             'icon' => 'CheckBadgeIcon',
@@ -98,7 +98,7 @@ return [
         [
             // Reviewer inbox — applications waiting at a stage this user's control group handles.
             'name' => 'Reviews',
-            'permission' => EveapiPermission::ReviewApplications->value,
+            'permission' => EveapiPermission::ReviewApplications,
             'character_role' => 'director',
             'route' => 'recruitment.reviews',
             'icon' => 'InboxStackIcon',
@@ -106,7 +106,7 @@ return [
         [
             // HR/recruiter workspace — open/close postings and configure review stages.
             'name' => 'Manage Recruitment',
-            'permission' => EveapiPermission::ManageRecruitment->value,
+            'permission' => EveapiPermission::ManageRecruitment,
             'character_role' => 'director',
             'route' => 'recruitment.manage',
             'icon' => 'ClipboardDocumentListIcon',
@@ -114,7 +114,7 @@ return [
         [
             // Observation during employment — compliance + activity + lifecycle status of corp members.
             'name' => 'Observation',
-            'permission' => WebPermission::ViewMemberCompliance->value,
+            'permission' => WebPermission::ViewMemberCompliance,
             'character_role' => 'director',
             'route' => 'employment.observe',
             'icon' => 'EyeIcon',
@@ -125,7 +125,7 @@ return [
             'name' => 'Control Groups',
             // Admins manage groups without necessarily holding the view permission; moderators are
             // additionally surfaced by the Access Control category's role-moderator special case.
-            'permission' => WebPermission::ViewAccessControl->value.'|'.AuthPermission::AdministrateAccessControlGroups->value,
+            'permission' => [WebPermission::ViewAccessControl, AuthPermission::AdministrateAccessControlGroups],
             'route' => 'acl.hub',
             'icon' => 'UserGroupIcon',
         ],
@@ -133,19 +133,19 @@ return [
     'settings' => [
         [
             'name' => 'Server Settings',
-            'permission' => AuthPermission::Superuser->value,
+            'permission' => AuthPermission::Superuser,
             'route' => 'server.settings',
             'icon' => 'CogIcon',
         ],
         [
             'name' => 'Manual Locations',
-            'permission' => WebPermission::ManageManualLocations->value,
+            'permission' => WebPermission::ManageManualLocations,
             'route' => 'manage.manual_locations',
             'icon' => 'MapIcon',
         ],
         [
             'name' => 'Server Performance',
-            'permission' => AuthPermission::Superuser->value,
+            'permission' => AuthPermission::Superuser,
             'route' => 'performance.index',
             'icon' => 'FireIcon',
         ],
