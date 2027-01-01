@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'summary' => 'Seatplus is built with privacy in mind and gives operators the technical means for a GDPR-compliant operation.',
     'highlights' => [
         'identity' => 'Seatplus does not ask for an email address, a real name or a password. You log in with EVE Online.',
         'access' => 'Access is based on roles (RBAC) and limited to single corporations, alliances and characters.',
@@ -8,6 +9,7 @@ return [
         'tokens' => 'Your EVE tokens are stored encrypted.',
         'services' => 'Seatplus uses no analytics or advertising services.',
         'hosting' => 'Every instance is hosted by its operator. The Seatplus project receives no data from it.',
+        'erasure' => 'If you ask the operator, your data can be erased selectively.',
     ],
     'sections' => [
         'account' => [
@@ -40,7 +42,7 @@ return [
         ],
         'storage' => [
             'title' => 'How long the data stays',
-            'text' => "Most data has no expiry date. If you revoke the access at CCP, Seatplus can no longer import data of this character, but the data that it already has stays.\nStored data belongs to the character. If a character moves to another EVE account, its new owner can log in and see the data.",
+            'text' => "Most data has no expiry date. If you revoke the access at CCP, Seatplus can no longer import data of this character, but the data that it already has stays.\nIf the operator erases your data, backups contain it until they are removed.\nStored data belongs to the character. If a character moves to another EVE account, its new owner can log in and see the data.",
         ],
         'browser' => [
             'title' => 'Cookies and logs',

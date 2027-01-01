@@ -44,6 +44,9 @@
         <h2 class="text-lg font-semibold text-content">
           {{ trans('Built with privacy in mind') }}
         </h2>
+        <p class="mt-2 text-sm text-content-secondary">
+          {{ summary }}
+        </p>
         <ul class="mt-3 space-y-2 text-sm text-content-secondary">
           <li
             v-for="highlight in highlights"
@@ -111,6 +114,10 @@ const { trans } = useTranslations();
 defineProps({
     operator: {
         type: Object,
+        required: true,
+    },
+    summary: {
+        type: String,
         required: true,
     },
     highlights: {

@@ -170,7 +170,8 @@ const decisionLabel = computed(() => props.application.status === 'accepted'
     : trans('rejected the application'))
 
 function itemsOf(entry) {
-    const character = entry.causer.main_character
+    const character = entry.causer?.main_character
+        ?? { name: entry.causer ? trans('Unknown') : trans('Former user') }
     const items = []
 
     if (entry.comment) {

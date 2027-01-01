@@ -11,6 +11,7 @@ it('shows the privacy page without a login', function () {
     $this->get(route('privacy'))->assertInertia(fn (Assert $page) => $page
         ->component('Privacy')
         ->where('operator', ['name' => null, 'contact' => null, 'text' => null])
+        ->where('summary', trans('web::privacy.summary'))
         ->has('highlights', count(trans('web::privacy.highlights')))
         ->has('sections', count(trans('web::privacy.sections')))
         ->where('sections.0.title', 'Your account'));

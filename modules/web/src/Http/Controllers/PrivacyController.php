@@ -17,6 +17,7 @@ class PrivacyController
     {
         return Inertia::render('Privacy', [
             'operator' => $this->operator(),
+            'summary' => trans('web::privacy.summary'),
             'highlights' => array_values(trans('web::privacy.highlights')),
             'sections' => array_values(trans('web::privacy.sections')),
         ]);

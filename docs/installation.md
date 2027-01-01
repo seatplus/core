@@ -126,7 +126,28 @@ not make your instance compliant by itself.
 2. Collect the data from the pages of the character and from the database. Seatplus has no export.
 3. Remove the data of other players, such as the senders of mails.
 
-**Plugins** can store more data. Describe them in the additional text.
+**Requests for erasure.** First check who asks, as above. Then run:
+
+```bash
+docker compose exec web php artisan seatplus:user:erase
+```
+
+1. Search the user by the name of a character, and select what you want to erase. Nothing is selected at the start. Data
+   that you still need, for example for an investigation or a legal claim, can be a reason to refuse. Decide this before
+   you confirm.
+2. The command pauses the queues, waits up to 16 minutes for running jobs, erases the data and resumes the queues.
+3. Tell the player what you erased, what stays and why. The summary of the command lists both.
+4. The player can revoke the access at [CCP](https://developers.eveonline.com/authorized-apps). A new login imports the data
+   again.
+
+These data always stay: mails and contracts that others also have, public data of the characters, killmails, wallets and
+member tracking of corporations, and server logs. Names that the user suggested for locations and comments that the user
+wrote as a recruiter also stay, but no longer show who wrote them.
+
+Backups contain the erased data until you remove them, see `BACKUP_KEEP_DAYS`. Write down whose data you erased, because you
+must erase it again after a `restore`.
+
+**Plugins** can store more data. Describe them in the additional text, and erase their data separately.
 
 ## Nightlies
 
