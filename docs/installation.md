@@ -106,6 +106,28 @@ before this setting existed, all backups stay until you remove them. Copies on o
 `restore` replaces the whole database after you confirm. On a new server, first do steps 1 to 4 with your copy of
 `APP_KEY`.
 
+## Privacy
+
+Player data in Seatplus is personal data under the GDPR if it can be linked to a person, even without a real name. You run
+the instance, so you are responsible for it, not the Seatplus project.
+
+1. Open **Server Settings → Privacy** as a superuser and enter your name and a contact.
+2. Check the suggested additional text and replace the parts in brackets. Nobody sees it before you save.
+
+Everyone can read the result at `/privacy`, and the login page links to it. The page describes what Seatplus stores. It does
+not make your instance compliant by itself.
+
+**Member tracking** shows what directors already see in the game. In Seatplus, users with the permission
+`view member tracking` see it too, so you decide who else gets access.
+
+**Requests for access.** The GDPR normally gives you one month to answer.
+
+1. Check who asks: let the person log in with the character, or write to the character in the game.
+2. Collect the data from the pages of the character and from the database. Seatplus has no export.
+3. Remove the data of other players, such as the senders of mails.
+
+**Plugins** can store more data. Describe them in the additional text.
+
 ## Nightlies
 
 A nightly cannot use the database of a release, and needs its own directory, domain and EVE application. In step 1, use
