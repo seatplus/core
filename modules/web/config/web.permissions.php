@@ -24,12 +24,15 @@
  * SOFTWARE.
  */
 
-return [
-    'view member tracking',
-    'view member compliance',
-    'member compliance: review user',
+use Seatplus\Auth\Enums\AuthPermission;
+use Seatplus\Web\Enums\WebPermission;
 
-    'view access control',
-    'superuser',
-    'manage manual locations',
+return [
+    WebPermission::ViewMemberTracking->value,
+    WebPermission::ViewMemberCompliance->value,
+    WebPermission::ReviewMemberCompliance->value,
+
+    WebPermission::ViewAccessControl->value,
+    AuthPermission::Superuser->value,
+    WebPermission::ManageManualLocations->value,
 ];

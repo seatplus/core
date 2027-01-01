@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Seatplus\Web\Support\AccessControl;
 
 use Illuminate\Support\Collection;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Models\Permissions\Permission;
+use Seatplus\Eveapi\Enums\EveapiPermission;
 
 /**
  * The permissions a control group may grant: those the modules declare, plus any already persisted
@@ -16,7 +18,7 @@ class AssignablePermissions
     private const array CONFIG_KEYS = ['eveapi.permissions', 'auth.permissions', 'web.permissions'];
 
     // No code checks these, so a role would gain nothing from them.
-    private const array WITHOUT_EFFECT = ['corporation_history', 'view access control groups'];
+    private const array WITHOUT_EFFECT = [EveapiPermission::CorporationHistory->value, AuthPermission::ViewAccessControlGroups->value];
 
     /**
      * @return Collection<int, string>

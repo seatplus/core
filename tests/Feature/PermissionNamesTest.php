@@ -2,6 +2,7 @@
 
 use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Eveapi\Enums\EveapiPermission;
+use Seatplus\Web\Enums\WebPermission;
 
 it('keeps the name of every permission', function (string $enum, array $names) {
     expect(array_column($enum::cases(), 'value', 'name'))->toBe($names);
@@ -24,4 +25,17 @@ it('keeps the name of every permission', function (string $enum, array $names) {
         'AdministrateAccessControlGroups' => 'administrate access control groups',
         'ViewAccessControlGroups' => 'view access control groups',
     ]],
+    'web' => [WebPermission::class, [
+        'ViewAccessControl' => 'view access control',
+        'ViewMemberTracking' => 'view member tracking',
+        'ViewMemberCompliance' => 'view member compliance',
+        'ReviewMemberCompliance' => 'member compliance: review user',
+        'ManageManualLocations' => 'manage manual locations',
+    ]],
 ]);
+
+it('defines every permission in one module only', function () {
+    $names = array_column([...EveapiPermission::cases(), ...AuthPermission::cases(), ...WebPermission::cases()], 'value');
+
+    expect(array_values(array_diff_assoc($names, array_unique($names))))->toBe([]);
+});

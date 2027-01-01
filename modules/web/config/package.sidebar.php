@@ -24,7 +24,10 @@
  * SOFTWARE.
  */
 
+use Seatplus\Auth\Enums\AuthPermission;
+use Seatplus\Eveapi\Enums\EveapiPermission;
 use Seatplus\Eveapi\Models\Wallet\WalletJournal;
+use Seatplus\Web\Enums\WebPermission;
 
 return [
     'home' => [
@@ -76,7 +79,7 @@ return [
         ],
         [
             'name' => 'Member Tracking',
-            'permission' => 'view member tracking',
+            'permission' => WebPermission::ViewMemberTracking->value,
             'character_role' => 'director',
             'route' => 'corporation.member_tracking',
             'icon' => 'CheckBadgeIcon',
@@ -96,7 +99,7 @@ return [
         [
             // Reviewer inbox — applications waiting at a stage this user's control group handles.
             'name' => 'Reviews',
-            'permission' => 'can accept or deny applications',
+            'permission' => EveapiPermission::ReviewApplications->value,
             'character_role' => 'director',
             'route' => 'recruitment.reviews',
             'icon' => 'InboxStackIcon',
@@ -104,7 +107,7 @@ return [
         [
             // HR/recruiter workspace — open/close postings and configure review stages.
             'name' => 'Manage Recruitment',
-            'permission' => 'can open or close corporations for recruitment',
+            'permission' => EveapiPermission::ManageRecruitment->value,
             'character_role' => 'director',
             'route' => 'recruitment.manage',
             'icon' => 'ClipboardDocumentListIcon',
@@ -112,7 +115,7 @@ return [
         [
             // Observation during employment — compliance + activity + lifecycle status of corp members.
             'name' => 'Observation',
-            'permission' => 'view member compliance',
+            'permission' => WebPermission::ViewMemberCompliance->value,
             'character_role' => 'director',
             'route' => 'employment.observe',
             'icon' => 'EyeIcon',
@@ -123,7 +126,7 @@ return [
             'name' => 'Control Groups',
             // Admins manage groups without necessarily holding the view permission; moderators are
             // additionally surfaced by the Access Control category's role-moderator special case.
-            'permission' => 'view access control|administrate access control groups',
+            'permission' => WebPermission::ViewAccessControl->value.'|'.AuthPermission::AdministrateAccessControlGroups->value,
             'route' => 'acl.hub',
             'icon' => 'UserGroupIcon',
         ],
@@ -131,19 +134,19 @@ return [
     'settings' => [
         [
             'name' => 'Server Settings',
-            'permission' => 'superuser',
+            'permission' => AuthPermission::Superuser->value,
             'route' => 'server.settings',
             'icon' => 'CogIcon',
         ],
         [
             'name' => 'Manual Locations',
-            'permission' => 'manage manual locations',
+            'permission' => WebPermission::ManageManualLocations->value,
             'route' => 'manage.manual_locations',
             'icon' => 'MapIcon',
         ],
         [
             'name' => 'Server Performance',
-            'permission' => 'superuser',
+            'permission' => AuthPermission::Superuser->value,
             'route' => 'performance.index',
             'icon' => 'FireIcon',
         ],
