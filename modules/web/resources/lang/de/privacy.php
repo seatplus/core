@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'summary' => 'Seatplus ist auf Datenschutz ausgelegt und gibt Betreibern die technischen Mittel für einen DSGVO-konformen Betrieb.',
     'highlights' => [
         'identity' => 'Seatplus fragt weder nach E-Mail-Adresse noch nach Klarname oder Passwort. Du meldest dich mit EVE Online an.',
         'access' => 'Der Zugriff hängt von Rollen ab (RBAC) und ist auf einzelne Corporations, Allianzen und Charaktere begrenzt.',
@@ -8,6 +9,7 @@ return [
         'tokens' => 'Deine EVE-Tokens werden verschlüsselt gespeichert.',
         'services' => 'Seatplus nutzt keine Analyse- oder Werbedienste.',
         'hosting' => 'Jede Instanz wird von ihrem Betreiber gehostet. Das Seatplus-Projekt erhält keine Daten daraus.',
+        'erasure' => 'Auf deine Anfrage kann der Betreiber deine Daten gezielt löschen.',
     ],
     'sections' => [
         'account' => [
@@ -40,7 +42,7 @@ return [
         ],
         'storage' => [
             'title' => 'Wie lange die Daten bleiben',
-            'text' => "Die meisten Daten haben kein Ablaufdatum. Widerrufst du den Zugriff bei CCP, kann Seatplus keine Daten dieses Charakters mehr importieren. Bereits gespeicherte Daten bleiben.\nGespeicherte Daten gehören zum Charakter. Wechselt ein Charakter den EVE-Account, kann sich der neue Besitzer anmelden und die Daten sehen.",
+            'text' => "Die meisten Daten haben kein Ablaufdatum. Widerrufst du den Zugriff bei CCP, kann Seatplus keine Daten dieses Charakters mehr importieren. Bereits gespeicherte Daten bleiben.\nLöscht der Betreiber deine Daten, sind sie in Backups enthalten, bis diese entfernt werden.\nGespeicherte Daten gehören zum Charakter. Wechselt ein Charakter den EVE-Account, kann sich der neue Besitzer anmelden und die Daten sehen.",
         ],
         'browser' => [
             'title' => 'Cookies und Logs',
