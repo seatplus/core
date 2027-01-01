@@ -20,7 +20,7 @@ return [
         ],
         'corporations' => [
             'title' => 'Data of corporations',
-            'text' => 'With the token of an authorised member, Seatplus imports data of a corporation: wallets, contacts, and the member tracking. The member tracking contains the last login and logout, the location and the ship of every member, also of members who never used Seatplus.',
+            'text' => 'With the token of an authorised member, Seatplus imports data of a corporation: wallets, contacts, and the member tracking. The member tracking contains the last login and logout, the location and the ship of every member, also of members who never used Seatplus. Directors see the same data in the game.',
         ],
         'purposes' => [
             'title' => 'What the data is used for',

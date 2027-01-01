@@ -20,7 +20,7 @@ return [
         ],
         'corporations' => [
             'title' => 'Daten von Corporations',
-            'text' => 'Mit dem Token eines berechtigten Mitglieds importiert Seatplus Daten einer Corporation: Wallets, Kontakte und die Mitgliederverfolgung. Diese enthält letzte An- und Abmeldung, Ort und Schiff jedes Mitglieds, auch von Mitgliedern, die Seatplus nie benutzt haben.',
+            'text' => 'Mit dem Token eines berechtigten Mitglieds importiert Seatplus Daten einer Corporation: Wallets, Kontakte und die Mitgliederverfolgung. Diese enthält letzte An- und Abmeldung, Ort und Schiff jedes Mitglieds, auch von Mitgliedern, die Seatplus nie benutzt haben. Directors sehen dieselben Daten im Spiel.',
         ],
         'purposes' => [
             'title' => 'Wofür die Daten genutzt werden',

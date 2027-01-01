@@ -117,11 +117,8 @@ the instance, so you are responsible for it, not the Seatplus project.
 Everyone can read the result at `/privacy`, and the login page links to it. The page describes what Seatplus stores. It does
 not make your instance compliant by itself.
 
-**Members who never log in.** With the token of a director, the member tracking stores the last login, location and ship of
-every member of the corporation. These members never see the login page, so inform them in the game, for example with a
-corporation bulletin. Section 2.3(c) of the
-[CCP developer license](https://developers.eveonline.com/license-agreement) also forbids tracking players without their
-express knowledge and consent.
+**Member tracking** shows what directors already see in the game. In Seatplus, users with the permission
+`view member tracking` see it too, so you decide who else gets access.
 
 **Requests for access.** The GDPR normally gives you one month to answer.
 
