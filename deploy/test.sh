@@ -252,6 +252,40 @@ scenario_install() {
   must ./seatplus.sh doctor
   says 'No problems found'
   pass 'doctor finds a missing backup, and nothing once there is one'
+
+  keeps_only_recent_backups
+}
+
+keeps_only_recent_backups() {
+  local old_backup recent_backup
+  old_backup="backups/$(date -u -d '91 days ago' +%Y%m%dT%H%M%SZ)-5.2.0"
+  recent_backup="backups/$(date -u -d '89 days ago' +%Y%m%dT%H%M%SZ)-5.2.0"
+  mkdir "$old_backup" "$recent_backup" backups/20200101-own-copy
+  [ "$(get_env BACKUP_KEEP_DAYS)" = 90 ] || fail 'a new installation has no limit for backups'
+
+  set_env BACKUP_KEEP_DAYS ''
+  must ./seatplus.sh backup
+  [ -d "$old_backup" ] || fail 'backup removes old backups without BACKUP_KEEP_DAYS'
+
+  set_env BACKUP_KEEP_DAYS 1x
+  if run ./seatplus.sh backup; then fail 'backup accepts a wrong BACKUP_KEEP_DAYS'; fi
+  says 'BACKUP_KEEP_DAYS in .env must be a number'
+
+  set_env BACKUP_KEEP_DAYS 90
+  mkdir failing
+  printf '#!/bin/sh\ncase "$*" in *pg_dump*) exit 1 ;; esac\nexec "%s" "$@"\n' "$(command -v docker)" >failing/docker
+  chmod +x failing/docker
+  if run env "PATH=$PWD/failing:$PATH" ./seatplus.sh backup; then fail 'backup succeeds without a dump'; fi
+  says 'The backup failed.'
+  [ -d "$old_backup" ] || fail 'a failed backup removes old backups'
+
+  must ./seatplus.sh backup
+  says "Removed $old_backup"
+  [ ! -e "$old_backup" ] || fail 'the old backup is still there'
+  [ -d "$recent_backup" ] || fail 'backup removes a recent backup'
+  [ -d backups/20200101-own-copy ] || fail 'backup removes a directory of the operator'
+  [ -d "$(sed -n 's/^Backup of .*: //p' output)" ] || fail 'backup removes itself'
+  pass 'BACKUP_KEEP_DAYS removes only old backups, and only after a successful one'
 }
 
 # Ends the script as a lost SSH session does: every process of the terminal gets the signal.
