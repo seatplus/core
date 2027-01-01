@@ -49,8 +49,8 @@ test('create new user', function () {
 
 test('find existing user with two character', function () {
     // add 3 characters to test_user
-    $this->test_user->characterUsers()->createMany(
-        CharacterUser::factory()->count(3)->make()->toArray()
+    $this->test_user->characterUsers()->saveMany(
+        CharacterUser::factory()->count(3)->make()
     );
 
     expect($this->test_user->characterUsers->count())->toEqual(4);

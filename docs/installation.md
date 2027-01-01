@@ -98,6 +98,11 @@ your own settings for Compose into `compose.override.yaml`, which stays as it is
 `backup` writes the database, `compose.yaml` and `seatplus.sh` to `backups/`. Copy the backups to another server. A
 backup does not contain `APP_KEY`, and the EVE tokens in the backup are useless without the key.
 
+Every backup contains the whole database; there are no partial or incremental backups. `update` creates one each time.
+`BACKUP_KEEP_DAYS` in `.env` sets how long they stay: after each successful backup, `seatplus.sh` removes the backups in
+`backups/` that are older. New installations start with 90 days. Without the setting, for example in an installation from
+before this setting existed, all backups stay until you remove them. Copies on other servers are never removed.
+
 `restore` replaces the whole database after you confirm. On a new server, first do steps 1 to 4 with your copy of
 `APP_KEY`.
 
