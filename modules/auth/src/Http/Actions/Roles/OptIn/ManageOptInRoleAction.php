@@ -51,7 +51,7 @@ class ManageOptInRoleAction
 
     private function checkPermission(): void
     {
-        if (! auth()->user()->can(AuthPermission::AdministrateAccessControlGroups->value)) {
+        if (! auth()->user()->can(AuthPermission::AdministrateAccessControlGroups)) {
             abort(403, 'You are not allowed to administrate access control groups');
         }
     }

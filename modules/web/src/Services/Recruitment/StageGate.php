@@ -24,12 +24,12 @@ class StageGate
 
     public function allows(User $user, ?int $roleId): bool
     {
-        if ($user->can(AuthPermission::Superuser->value)) {
+        if ($user->can(AuthPermission::Superuser)) {
             return true;
         }
 
         if (is_null($roleId)) {
-            return $user->can(EveapiPermission::ReviewApplications->value);
+            return $user->can(EveapiPermission::ReviewApplications);
         }
 
         $role = Role::find($roleId);

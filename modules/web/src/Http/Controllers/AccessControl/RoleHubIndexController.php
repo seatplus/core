@@ -41,8 +41,8 @@ class RoleHubIndexController extends Controller
             ->exists();
 
         abort_unless(
-            $user->can(WebPermission::ViewAccessControl->value)
-            || $user->can(AuthPermission::AdministrateAccessControlGroups->value)
+            $user->can(WebPermission::ViewAccessControl)
+            || $user->can(AuthPermission::AdministrateAccessControlGroups)
             || $isModerator,
             403
         );
@@ -59,7 +59,7 @@ class RoleHubIndexController extends Controller
                 ->where('entity_id', $userId))
             ->get();
 
-        $canManage = $user->can(AuthPermission::Superuser->value) || $user->can(AuthPermission::AdministrateAccessControlGroups->value);
+        $canManage = $user->can(AuthPermission::Superuser) || $user->can(AuthPermission::AdministrateAccessControlGroups);
 
         $allGroups = $canManage
             ? Role::query()->whereNotIn('id', $myGroups->modelKeys())->get()

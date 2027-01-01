@@ -30,7 +30,7 @@ class CanUserService
         // middleware passes a missing role as an empty string
         $corporation_roles = array_values(array_filter($corporation_roles));
 
-        if ($user->can(AuthPermission::Superuser->value)) {
+        if ($user->can(AuthPermission::Superuser)) {
             return true;
         }
 

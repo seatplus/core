@@ -45,7 +45,7 @@ class RoleHubController extends Controller
         $user = auth()->user();
         $service = $this->baseRoleService->for($role);
 
-        $canEdit = $user->can(AuthPermission::Superuser->value) || $user->can(AuthPermission::AdministrateAccessControlGroups->value);
+        $canEdit = $user->can(AuthPermission::Superuser) || $user->can(AuthPermission::AdministrateAccessControlGroups);
         $canModerate = $service->canModerate($user);
 
         $userMemberships = $role->roleMemberships->where('entity_type', User::class);

@@ -60,7 +60,7 @@ class CheckAffiliationForApplication
 
     public function handle(Request $request, Closure $next, string $permission): Response
     {
-        if ($request->user()->can(AuthPermission::Superuser->value)) {
+        if ($request->user()->can(AuthPermission::Superuser)) {
             return $next($request);
         }
 

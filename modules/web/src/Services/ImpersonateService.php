@@ -37,7 +37,7 @@ class ImpersonateService
     // As these users a recruiter could add their own account to access control groups for good.
     public function mayBeImpersonatedByRecruiters(User $applicant): bool
     {
-        return ! $applicant->canAny([AuthPermission::Superuser->value, AuthPermission::AdministrateAccessControlGroups->value])
+        return ! $applicant->canAny([AuthPermission::Superuser, AuthPermission::AdministrateAccessControlGroups])
             && RoleMembership::query()
                 ->where('entity_type', User::class)
                 ->where('entity_id', $applicant->getAuthIdentifier())

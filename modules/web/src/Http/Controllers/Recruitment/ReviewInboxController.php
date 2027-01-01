@@ -31,7 +31,7 @@ class ReviewInboxController extends Controller
     {
         /** @var User $user */
         $user = auth()->user();
-        $isSuperuser = $user->can(AuthPermission::Superuser->value);
+        $isSuperuser = $user->can(AuthPermission::Superuser);
 
         $applications = Application::query()
             ->unless($isSuperuser, fn (Builder $query) => $this->getAffiliatedIds->constrainToAffiliated(

@@ -70,7 +70,7 @@ class LeaveControlGroupController
         $authenticatedUser = auth()->user();
 
         return $authenticatedUser->id === $user->id
-            || $authenticatedUser->can(AuthPermission::Superuser->value)
+            || $authenticatedUser->can(AuthPermission::Superuser)
             || $this->roleService->canModerate($authenticatedUser);
     }
 

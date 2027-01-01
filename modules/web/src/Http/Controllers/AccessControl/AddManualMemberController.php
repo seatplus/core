@@ -22,7 +22,7 @@ class AddManualMemberController extends Controller
 
         $user = auth()->user();
         abort_unless(
-            $user->can(AuthPermission::AdministrateAccessControlGroups->value) || $service->canModerate($user),
+            $user->can(AuthPermission::AdministrateAccessControlGroups) || $service->canModerate($user),
             403
         );
 

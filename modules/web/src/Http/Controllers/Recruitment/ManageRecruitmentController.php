@@ -27,7 +27,7 @@ class ManageRecruitmentController extends Controller
     public function __invoke(): Response
     {
         $user = auth()->user();
-        $isSuperuser = $user->can(AuthPermission::Superuser->value);
+        $isSuperuser = $user->can(AuthPermission::Superuser);
 
         $postings = Enlistment::query()
             ->with([

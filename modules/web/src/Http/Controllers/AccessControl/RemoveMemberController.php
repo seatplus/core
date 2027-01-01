@@ -23,7 +23,7 @@ class RemoveMemberController extends Controller
 
         $actor = auth()->user();
         abort_unless(
-            $actor->can(AuthPermission::AdministrateAccessControlGroups->value) || $roleService->canModerate($actor),
+            $actor->can(AuthPermission::AdministrateAccessControlGroups) || $roleService->canModerate($actor),
             403
         );
 

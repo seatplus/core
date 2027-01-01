@@ -40,7 +40,7 @@ class ListUserController extends Controller
     public function __invoke(): AnonymousResourceCollection
     {
         $user = auth()->user();
-        $is_admin = $user->can(AuthPermission::AdministrateAccessControlGroups->value);
+        $is_admin = $user->can(AuthPermission::AdministrateAccessControlGroups);
 
         abort_unless($is_admin || $this->moderatesManualRole($user), 403);
 

@@ -73,7 +73,7 @@ class AuthenticationServiceProvider extends ServiceProvider
         // Add GateLogic
         Gate::before(function (User $user, string $ability): ?bool {
             try {
-                return $user->hasPermissionTo(AuthPermission::Superuser->value) ? true : null;
+                return $user->hasPermissionTo(AuthPermission::Superuser) ? true : null;
             } catch (PermissionDoesNotExist) {
                 return null;
             }

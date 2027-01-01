@@ -37,7 +37,7 @@ class CreateOpenRecruitmentRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->can(EveapiPermission::ManageRecruitment->value);
+        return $this->user()->can(EveapiPermission::ManageRecruitment);
     }
 
     /**

@@ -88,7 +88,7 @@ class MailsController extends Controller
         // so a non-superuser hitting this errored.)
         $mail = Mail::query()
             ->with(['recipients'])
-            ->unless(auth()->user()->can(AuthPermission::Superuser->value), fn (Builder $query) => $query->whereHas('recipients', fn (Builder $query) => $query->whereHasMorph(
+            ->unless(auth()->user()->can(AuthPermission::Superuser), fn (Builder $query) => $query->whereHas('recipients', fn (Builder $query) => $query->whereHasMorph(
                 'receivable',
                 CharacterInfo::class,
                 fn (Builder $query) => $this->getAffiliatedIds->constrainToAffiliated(

@@ -46,7 +46,7 @@ class ObservationController extends Controller
             // not just the alliance arm (boolean precedence).
             ->where(fn (Builder $query) => $query->has('ssoScopes')->orHas('alliance.ssoScopes'))
             ->unless(
-                $user->can(AuthPermission::Superuser->value),
+                $user->can(AuthPermission::Superuser),
                 fn (Builder $query) => new GetAffiliatedIds($user)->constrainToAffiliated(
                     query: $query,
                     column: 'corporation_infos.corporation_id',
@@ -148,7 +148,7 @@ class ObservationController extends Controller
 
         $characterIds = $user->characters->pluck('character_id')->map(fn (mixed $id): int => (int) $id)->all();
 
-        abort_if($characterIds === [] && ! auth()->user()?->can(AuthPermission::Superuser->value), 404);
+        abort_if($characterIds === [] && ! auth()->user()?->can(AuthPermission::Superuser), 404);
 
         return $characterIds;
     }
@@ -158,7 +158,7 @@ class ObservationController extends Controller
         /** @var User $user */
         $user = auth()->user();
 
-        if ($user->can(AuthPermission::Superuser->value)) {
+        if ($user->can(AuthPermission::Superuser)) {
             return;
         }
 

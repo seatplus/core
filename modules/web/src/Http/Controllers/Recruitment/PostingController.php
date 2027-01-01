@@ -156,7 +156,7 @@ class PostingController extends Controller
     {
         $user = auth()->user();
 
-        if ($user->can(AuthPermission::Superuser->value)) {
+        if ($user->can(AuthPermission::Superuser)) {
             return;
         }
 

@@ -123,7 +123,7 @@ class GetAffiliatedIds
     ): void {
         $user ??= $this->user ?? auth()->user();
 
-        if ($user->can(AuthPermission::Superuser->value)) {
+        if ($user->can(AuthPermission::Superuser)) {
             return;
         }
 

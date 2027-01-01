@@ -74,7 +74,7 @@ class CheckAuthorizationWithExtendedScope
 
         // Compliance reviewer fallback: users with the member-compliance permission can access
         // any character belonging to a user in their affiliated compliance scope.
-        if ($user->can(WebPermission::ReviewMemberCompliance->value)) {
+        if ($user->can(WebPermission::ReviewMemberCompliance)) {
             $complianceCharacterIds = GetCorporationMemberComplianceAffiliatedIdsService::make()
                 ->getQuery()
                 ->pluck('affiliated_id');
@@ -86,7 +86,7 @@ class CheckAuthorizationWithExtendedScope
 
         // Recruiter fallback: users with the recruitment permission can access
         // any character that has an open application to their managed corporations.
-        if ($user->can(EveapiPermission::ReviewApplications->value)) {
+        if ($user->can(EveapiPermission::ReviewApplications)) {
             $recruitCharacterIds = GetRecruitIdsService::get();
 
             if (in_array($character_id, $recruitCharacterIds, true)) {
