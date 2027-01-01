@@ -29,6 +29,7 @@ declare(strict_types=1);
 namespace Seatplus\Auth\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\WithoutIncrementing;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -38,6 +39,7 @@ use Seatplus\Eveapi\Models\Character\CharacterInfo;
 #[Fillable([
     'character_id', 'user_id', 'character_owner_hash',
 ])]
+#[Hidden(['character_owner_hash'])]
 #[WithoutIncrementing]
 class CharacterUser extends Model
 {
