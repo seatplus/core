@@ -26,12 +26,15 @@
 
 namespace Seatplus\Web\Http\Middleware;
 
+use BackedEnum;
 use Closure;
 use Illuminate\Http\Request;
 use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Eveapi\Models\Application;
 use Seatplus\Web\Services\GetAffiliatedIds;
 use Symfony\Component\HttpFoundation\Response;
+
+use function Illuminate\Support\enum_value;
 
 /**
  * The gate on every route that exposes an applicant to a recruiter. Two things must hold: the recruiter
@@ -57,6 +60,11 @@ class CheckAffiliationForApplication
     public function __construct(
         private readonly GetAffiliatedIds $getAffiliatedIdsService,
     ) {}
+
+    public static function using(BackedEnum|string $permission): string
+    {
+        return static::class.':'.enum_value($permission);
+    }
 
     public function handle(Request $request, Closure $next, string $permission): Response
     {

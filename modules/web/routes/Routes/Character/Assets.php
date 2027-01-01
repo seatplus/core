@@ -25,7 +25,7 @@
  */
 
 use Illuminate\Support\Facades\Route;
-use Seatplus\Eveapi\Models\Assets\Asset;
+use Seatplus\Eveapi\Enums\EveapiPermission;
 use Seatplus\Web\Http\Controllers\Character\AssetsController;
 use Seatplus\Web\Http\Middleware\CheckAuthorizationWithExtendedScope;
 
@@ -42,7 +42,7 @@ Route::prefix('assets')
         // scoped in-controller via getCharacterIds()/the character_ids intersection.
         Route::get('/location/{location_id}', 'location')->name('character.location');
 
-        $assetPermission = CheckAuthorizationWithExtendedScope::class.':'.config('eveapi.permissions.'.Asset::class);
+        $assetPermission = CheckAuthorizationWithExtendedScope::using(EveapiPermission::Assets);
 
         Route::middleware($assetPermission)
             ->group(function () {

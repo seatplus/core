@@ -29,7 +29,7 @@ use Seatplus\Auth\Http\Middleware\CheckAuthorization;
 use Seatplus\Web\Enums\WebPermission;
 use Seatplus\Web\Http\Controllers\Shared\ManualLocationController;
 
-Route::middleware([CheckAuthorization::class.':'.WebPermission::ManageManualLocations->value])
+Route::middleware([CheckAuthorization::using(WebPermission::ManageManualLocations)])
     ->prefix('manual_locations')
     ->group(function () {
         Route::get('', [ManualLocationController::class, 'index'])->name('manage.manual_locations');

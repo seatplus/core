@@ -60,7 +60,7 @@ Route::middleware('web')
                         include __DIR__.'/Routes/Configuration/Configuration.php';
                         include __DIR__.'/Routes/Configuration/UserSettings.php';
                         include __DIR__.'/Routes/Configuration/ManualLocations.php';
-                        Route::middleware([CheckAuthorization::class.':'.AuthPermission::Superuser->value])->group(function () {
+                        Route::middleware([CheckAuthorization::using(AuthPermission::Superuser)])->group(function () {
                             include __DIR__.'/Routes/Configuration/Schedules.php';
                         });
                         include __DIR__.'/Routes/Configuration/Performance.php';

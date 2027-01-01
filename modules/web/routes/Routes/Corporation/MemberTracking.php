@@ -32,7 +32,7 @@ use Seatplus\Web\Http\Controllers\Corporation\MemberTracking\MemberTrackingContr
 Route::prefix('tracking')
     ->group(function () {
 
-        Route::middleware(CheckAuthorization::class.':'.WebPermission::ViewMemberTracking->value.',director')
+        Route::middleware(CheckAuthorization::using(WebPermission::ViewMemberTracking, 'director'))
             ->get('', [MemberTrackingController::class, 'index'])
             ->name('corporation.member_tracking');
     });

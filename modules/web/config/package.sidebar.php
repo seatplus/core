@@ -26,7 +26,6 @@
 
 use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Eveapi\Enums\EveapiPermission;
-use Seatplus\Eveapi\Models\Wallet\WalletJournal;
 use Seatplus\Web\Enums\WebPermission;
 
 return [
@@ -72,7 +71,7 @@ return [
     'corporation' => [
         [
             'name' => 'Wallets',
-            'permission' => config('eveapi.permissions.'.WalletJournal::class),
+            'permission' => EveapiPermission::WalletJournals->value,
             'character_role' => 'Accountant|Junior_Accountant',
             'route' => 'corporation.wallet',
             'icon' => 'BanknotesIcon',

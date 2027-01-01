@@ -7,7 +7,7 @@ use Seatplus\Web\Http\Controllers\Employment\ObservationController;
 
 // Observation during employment — the evolution of member compliance. Gated by the compliance
 // permission + director role (superuser bypasses).
-Route::middleware(CheckAuthorization::class.':'.WebPermission::ViewMemberCompliance->value.',director')
+Route::middleware(CheckAuthorization::using(WebPermission::ViewMemberCompliance, 'director'))
     ->controller(ObservationController::class)
     ->group(function () {
         Route::get('', 'index')->name('employment.observe');

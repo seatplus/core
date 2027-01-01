@@ -5,7 +5,7 @@ use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Http\Middleware\CheckAuthorization;
 use Seatplus\Web\Http\Controllers\Configuration\PerformanceController;
 
-Route::middleware([CheckAuthorization::class.':'.AuthPermission::Superuser->value])
+Route::middleware([CheckAuthorization::using(AuthPermission::Superuser)])
     ->prefix('performance')
     ->controller(PerformanceController::class)
     ->group(function () {

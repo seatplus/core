@@ -28,6 +28,7 @@ declare(strict_types=1);
 
 namespace Seatplus\Web\Http\Middleware;
 
+use BackedEnum;
 use Closure;
 use Illuminate\Http\Request;
 use Seatplus\Auth\Models\User;
@@ -38,11 +39,18 @@ use Seatplus\Web\Enums\WebPermission;
 use Seatplus\Web\Services\Affiliations\GetCorporationMemberComplianceAffiliatedIdsService;
 use Seatplus\Web\Services\GetRecruitIdsService;
 
+use function Illuminate\Support\enum_value;
+
 class CheckAuthorizationWithExtendedScope
 {
     public function __construct(
         private readonly CanUserService $canUserService = new CanUserService,
     ) {}
+
+    public static function using(BackedEnum|string $permission): string
+    {
+        return static::class.':'.enum_value($permission);
+    }
 
     public function handle(Request $request, Closure $next, string $permissions, ?string $corporation_role = null): mixed
     {

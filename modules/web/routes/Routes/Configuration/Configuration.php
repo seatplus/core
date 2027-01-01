@@ -32,7 +32,7 @@ use Seatplus\Web\Http\Controllers\Configuration\SeatPlusController;
 use Seatplus\Web\Http\Controllers\Configuration\SsoSettings\OverviewController;
 use Seatplus\Web\Http\Controllers\Configuration\SsoSettings\SsoSettingsController;
 
-Route::middleware([CheckAuthorization::class.':'.AuthPermission::Superuser->value])->group(function () {
+Route::middleware([CheckAuthorization::using(AuthPermission::Superuser)])->group(function () {
     Route::get('/settings', [SeatPlusController::class, 'settings'])->name('server.settings');
 
     Route::post('/cache/clear', [CommandsController::class, 'clear'])->name('cache.clear');

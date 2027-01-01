@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Seatplus\Auth\Enums\AffiliationType;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Http\Middleware\CheckAuthorization;
 use Seatplus\Auth\Models\Permissions\Affiliation;
 use Seatplus\Auth\Models\Permissions\Permission;
@@ -398,3 +399,12 @@ function createAffiliation(Role $role, int|string $affiliatable_id, string $affi
 
     return $affiliation;
 }
+
+it('builds the middleware string', function (array $arguments, string $parameters) {
+    expect(CheckAuthorization::using(...$arguments))->toBe("Seatplus\Auth\Http\Middleware\CheckAuthorization:{$parameters}");
+})->with([
+    'enum' => [[AuthPermission::AdministrateAccessControlGroups], 'administrate access control groups'],
+    'string' => [['view example plugin'], 'view example plugin'],
+    'enum and role' => [[AuthPermission::Superuser, 'director'], 'superuser,director'],
+    'string and roles' => [['wallet_journals', 'Accountant', 'Junior_Accountant'], 'wallet_journals,Accountant|Junior_Accountant'],
+]);

@@ -25,7 +25,7 @@
  */
 
 use Illuminate\Support\Facades\Route;
-use Seatplus\Eveapi\Models\Contracts\Contract;
+use Seatplus\Eveapi\Enums\EveapiPermission;
 use Seatplus\Web\Http\Controllers\Character\ContractsController;
 use Seatplus\Web\Http\Middleware\CheckAuthorizationWithExtendedScope;
 
@@ -33,7 +33,7 @@ Route::prefix('contracts')
     ->group(function () {
         Route::get('', [ContractsController::class, 'index'])->name('character.contracts');
 
-        $contractPermission = CheckAuthorizationWithExtendedScope::class.':'.config('eveapi.permissions.'.Contract::class);
+        $contractPermission = CheckAuthorizationWithExtendedScope::using(EveapiPermission::Contracts);
 
         Route::middleware($contractPermission)
             ->group(function () {
