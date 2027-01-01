@@ -229,8 +229,10 @@ update() {
 }
 
 backup() {
-  local version
+  local version keep_days
   require_config
+  keep_days="$(setting BACKUP_KEEP_DAYS)"
+  [[ "$keep_days" =~ ^([1-9][0-9]{0,4})?$ ]] || die 'BACKUP_KEEP_DAYS in .env must be a number of days from 1 to 99999, or empty to keep all backups.'
   quietly up --detach --wait postgres || die 'The database does not start.'
   version="$(sql --command 'select current_version from seatplus_installation' seatplus)" || die 'There is no installation to back up.'
   [ -n "$version" ] || die 'There is no completed installation to back up.'
@@ -248,6 +250,19 @@ backup() {
 
   say "Backup of $version: $backup_path"
   say 'You can restore it on this server as it is. On a new server, you also need the APP_KEY from this .env.'
+  [ -z "$keep_days" ] || remove_backups_older_than "$keep_days"
+}
+
+remove_backups_older_than() {
+  local oldest path
+  oldest="$(date -u -d "@$(($(date +%s) - $1 * 86400))" +%Y%m%dT%H%M%SZ)"
+  for path in backups/*; do
+    # The time is in the name, because a copy of a backup can have a new modification time.
+    [[ "$path" =~ ^backups/([0-9]{8}T[0-9]{6}Z)-[^/]+$ ]] || continue
+    if [[ ! -d "$path" || -L "$path" || "$path" = "$backup_path" || ! "${BASH_REMATCH[1]}" < "$oldest" ]]; then continue; fi
+    # An update must not stop because an old backup cannot be removed.
+    if rm -rf "${path:?}"; then say "Removed $path, which is older than $1 days."; else say "Could not remove $path." >&2; fi
+  done
 }
 
 restart_after_failed_restore() {
