@@ -26,7 +26,7 @@
         "seatplus/esi-client": "^5.0.1",
         "seatplus/esi-schema": "^5.0",
         "socialiteproviders/eveonline": "^4.0",
-        "spatie/laravel-permission": "^6.10",
+        "spatie/laravel-permission": "^8.6",
         "symfony/process": "^8.0"
     },
     "require-dev": {
