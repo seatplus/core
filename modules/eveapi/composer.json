@@ -54,7 +54,7 @@
             ]
         },
         "branch-alias": {
-            "dev-main": "5.3.x-dev"
+            "dev-main": "5.4.x-dev"
         }
     },
     "config": {
