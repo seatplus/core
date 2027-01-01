@@ -2,7 +2,4 @@
 
 use Seatplus\Auth\Enums\AuthPermission;
 
-return [
-    AuthPermission::AdministrateAccessControlGroups->value,
-    AuthPermission::ViewAccessControlGroups->value,
-];
+return array_column(AuthPermission::cases(), 'value');

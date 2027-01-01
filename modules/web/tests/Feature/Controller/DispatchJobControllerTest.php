@@ -23,7 +23,7 @@ beforeEach(function () {
     // earlier string payload masked the entities endpoint rejecting the array.
     $this->dispatch_transfer_object = [
         'manual_job' => 'contacts',
-        'permission' => config('eveapi.permissions.'.Contact::class),
+        'permission' => 'contacts',
         'required_scopes' => config('eveapi.scopes.character.contacts'),
         'required_corporation_role' => [],
     ];

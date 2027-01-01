@@ -64,6 +64,36 @@ it('defines every permission in one module only', function () {
     expect(array_values(array_diff_assoc($names, array_unique($names))))->toBe([]);
 });
 
+it('registers every permission of a module', function (string $register, array $names) {
+    expect(config($register))->toBe($names);
+})->with([
+    'eveapi' => ['eveapi.permissions', [
+        'assets',
+        'members',
+        'contacts',
+        'wallet_journals',
+        'contracts',
+        'skills',
+        'mails',
+        'corporation_history',
+        'queue.manager',
+        'can open or close corporations for recruitment',
+        'can accept or deny applications',
+    ]],
+    'auth' => ['auth.permissions', [
+        'superuser',
+        'administrate access control groups',
+        'view access control groups',
+    ]],
+    'web' => ['web.permissions', [
+        'view access control',
+        'view member tracking',
+        'view member compliance',
+        'member compliance: review user',
+        'manage manual locations',
+    ]],
+]);
+
 it('uses the enums instead of literals', function () {
     $directories = array_map(base_path(...), ['app', 'config', 'routes', 'modules/*/config', 'modules/*/routes', 'modules/*/src']);
     $enumFiles = array_map(fn (string $enum): string => (new ReflectionEnum($enum))->getFileName(), PERMISSION_ENUMS);

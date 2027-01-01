@@ -24,15 +24,6 @@
  * SOFTWARE.
  */
 
-use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Web\Enums\WebPermission;
 
-return [
-    WebPermission::ViewMemberTracking->value,
-    WebPermission::ViewMemberCompliance->value,
-    WebPermission::ReviewMemberCompliance->value,
-
-    WebPermission::ViewAccessControl->value,
-    AuthPermission::Superuser->value,
-    WebPermission::ManageManualLocations->value,
-];
+return array_column(WebPermission::cases(), 'value');
