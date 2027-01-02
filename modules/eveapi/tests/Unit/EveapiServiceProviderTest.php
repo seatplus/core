@@ -118,13 +118,14 @@ it('returns null when exception is caught', function () {
 
 it('reports a broken schedule and keeps all others', function (string $job, string $expression, string $cause) {
     Exceptions::fake();
+    $this->travelTo(today());
     Schedules::query()->delete();
     Schedules::query()->create(['job' => $job, 'expression' => $expression]);
-    Schedules::query()->create(['job' => MaintenanceJob::class, 'expression' => '* * * * *']);
+    Schedules::query()->create(['job' => MaintenanceJob::class, 'expression' => '@daily']);
 
     $schedule = resolve(Schedule::class);
 
-    expect($schedule->dueEvents(app())->pluck('description'))->toContain(MaintenanceJob::class)
+    expect($schedule->dueEvents(app())->firstWhere('description', MaintenanceJob::class)?->expression)->toBe('0 0 * * *')
         ->and(collect($schedule->events())->pluck('description'))
         ->not->toContain($job)
         ->toContain('prune-dead-batches', 'release-blocked-characters');
