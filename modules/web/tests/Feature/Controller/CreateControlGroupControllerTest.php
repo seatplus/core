@@ -34,7 +34,13 @@ it('renders the create wizard with join methods and available permissions', func
             ->component('AccessControl/CreateRole')
             ->has('joinMethods', 4)
             // sourced from WebPermission, not the (possibly empty) DB
-            ->where('availablePermissions', fn ($permissions) => $permissions->contains('view access control'))
+            ->where('availablePermissions', fn ($groups) => $groups->firstWhere('name', 'Administration')['permissions'] === [
+                'administrate access control groups',
+                'view access control',
+                'manage manual locations',
+                'queue.manager',
+                'superuser',
+            ])
         );
 });
 

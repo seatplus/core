@@ -79,7 +79,7 @@ class RoleHubController extends Controller
             )->resolve() : [],
             // Configure inputs — admins only.
             'joinMethods' => $canEdit ? RoleTypeMetadata::all() : [],
-            'availablePermissions' => $canEdit ? AssignablePermissions::all() : [],
+            'availablePermissions' => $canEdit ? AssignablePermissions::groups() : [],
             'activeSidebarElement' => 'acl.hub',
             'pageTranslations' => Translations::gather(['web::access_control']),
         ]);

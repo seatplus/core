@@ -90,7 +90,8 @@ it('gives an admin every tab and payload', function () {
             ->has('applicants')
             ->has('moderators')
             ->has('joinMethods', 4)
-            ->has('availablePermissions'));
+            ->has('availablePermissions', 5)
+            ->where('availablePermissions.0', ['name' => 'Character', 'permissions' => ['assets', 'contracts', 'mails', 'skills']]));
 });
 
 it('honours a valid requested tab and defaults unknown tabs to overview', function () {

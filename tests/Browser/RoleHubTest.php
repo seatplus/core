@@ -2,6 +2,7 @@
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Seatplus\Auth\Models\AccessControl\RoleMembership;
+use Seatplus\Auth\Models\Permissions\Permission;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 
 require_once __DIR__.'/helpers.php';
@@ -249,6 +250,39 @@ it('configure — an admin grants a permission that is not in the database yet',
     $page->assertNoSmoke();
 
     expect($role->refresh()->hasPermissionTo('wallet_journals'))->toBeTrue();
+})->with(['desktop', 'iphone']);
+
+it('configure — groups the permissions and hides the groups without a match', function (string $device) {
+    $character = actingAsCharacter();
+    grantAclAdmin($character->character_id);
+    $role = makeManualRole('Auditors');
+    $role->givePermissionTo(Permission::findOrCreate('view example plugin'));
+    $groups = "[...document.querySelectorAll('fieldset > legend')].map((legend) => legend.textContent.trim())";
+
+    $page = deviceVisit($device, "/acl/hub/{$role->id}?tab=configure");
+    $page->waitForText('Authorization');
+    $page->assertScript($groups, ['Character', 'Character and corporation', 'Corporation', 'Personnel', 'Administration', 'Other']);
+    $page->assertScript("document.querySelector('input[value=\"view example plugin\"]').closest('fieldset').querySelector('legend').textContent.trim()", 'Other');
+    $page->assertSee('1 selected');
+    expect(sidewaysOverflow($page))->toBe([0, 0]);
+    $page->script("document.querySelector('fieldset').parentElement.scrollIntoView({ block: 'center' })");
+    snap($page, "hub-configure-permission-groups-{$device}");
+
+    $page->fill('input[placeholder="Filter permissions…"]', 'no such permission');
+    $page->waitForText('No matching permissions.');
+    $page->assertScript($groups, []);
+
+    $page->fill('input[placeholder="Filter permissions…"]', 'MEMBER');
+    $page->assertDontSee('No matching permissions.');
+    $page->assertScript($groups, ['Corporation', 'Personnel']);
+    $page->check('input[value="view member tracking"]');
+    $page->assertSee('2 selected');
+
+    $page->click('Save');
+    waitUntil($page, "! location.search.includes('tab=')");
+    $page->assertNoSmoke();
+
+    expect($role->refresh()->permissions->pluck('name')->all())->toEqualCanonicalizing(['view example plugin', 'view member tracking']);
 })->with(['desktop', 'iphone']);
 
 it('configure — a moderator cannot configure and lands on overview', function (string $device) {
