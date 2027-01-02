@@ -1,14 +1,15 @@
 # Changelog
 
-## Before you install 5.3.1
+## Before you install 5.4.0
 
-- **5.3.1 is the first version of 5.3 with an image.** It contains all changes of 5.3.0, see the
-  [changelog](https://github.com/seatplus/core/blob/main/CHANGELOG.md).
-- **Log all users out once after the update if recruiters use the impersonation.** One that already runs during the update
-  does not end with the decision on the application. "Clear Cache" in the server settings logs everybody out. It also
-  removes waiting jobs, so click "Import now" on the tab "Schedules" afterwards if the static data was not imported yet.
-- **Check your plugins in dark mode.** The pages now follow the operating system unless a user chooses a theme. Plugins with
-  fixed light colours can be unreadable until they use the colour tokens, see `docs/plugins.md`.
+- **Old backups are removed.** After each successful backup, `seatplus.sh` now removes the backups in `backups/` that are
+  older than 90 days, also in existing installations. To keep all of them, set `BACKUP_KEEP_DAYS=0` in `.env` before you
+  update. Copies on other servers are never removed.
+- **Fill in the privacy page after the update.** Every instance now has a public page `/privacy`. Until you enter your name
+  and contact details in the settings, it says that there are none.
+- **Check the permissions of your own plugins.** A plugin now registers with one class and names its permissions there, see
+  `docs/plugins.md`. Merging them into the config key `web.permissions` has no effect any more. Permissions that are already in
+  the database stay granted.
 
 ## [5.3.1](https://github.com/seatplus/core/compare/5.3.0...5.3.1) (2026-12-31)
 

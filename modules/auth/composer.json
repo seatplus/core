@@ -27,7 +27,7 @@
         "php": "^8.5",
         "laravel/framework": "^13.0",
         "laravel/socialite": "^5.0",
-        "seatplus/eveapi": "^5.3",
+        "seatplus/eveapi": "^5.4",
         "spatie/laravel-permission": "^8.6",
         "socialiteproviders/eveonline": "^4.0"
     },
@@ -52,7 +52,7 @@
             ]
         },
         "branch-alias": {
-            "dev-main": "5.3.x-dev"
+            "dev-main": "5.4.x-dev"
         }
     },
     "config": {
