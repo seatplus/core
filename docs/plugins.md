@@ -67,6 +67,7 @@ The plugin class tells Seatplus what the plugin adds. Only `package()` is requir
 
 namespace Acme\ExamplePlugin;
 
+use Acme\ExamplePlugin\Jobs\LogGreeting;
 use Seatplus\Web\Services\Plugins\SeatplusPlugin;
 use Seatplus\Web\Services\Sidebar\Sidebar;
 
@@ -92,6 +93,11 @@ class ExamplePlugin extends SeatplusPlugin
             permission: 'view example plugin',
         );
     }
+
+    public function scheduledJobs(): array
+    {
+        return [LogGreeting::class];
+    }
 }
 ```
 
@@ -100,6 +106,7 @@ class ExamplePlugin extends SeatplusPlugin
 | `package()` | The Composer package name |
 | `permissions()` | The permissions that an administrator can grant in the control groups, as strings or string-backed enum cases |
 | `sidebar()` | Adds the sidebar entries |
+| `scheduledJobs()` | The job classes that an administrator can schedule |
 
 These methods must not query the database, because Seatplus also boots without one, e.g. while the image is built.
 
@@ -156,6 +163,38 @@ An instance that you create with `new` has no effect.
 - The route is resolved when the sidebar is rendered. If it does not exist, the page fails. In production the error is
   reported, and only this entry is missing.
 - Merging into the config key `package.sidebar`, as plugins for 4.x did, has no effect.
+
+### Scheduled jobs
+
+`scheduledJobs()` only offers a job, it does not schedule it. The operator opens **Server Settings → Schedules → Create
+schedule** and picks the job and the interval.
+
+`src/Jobs/LogGreeting.php`:
+
+```php
+<?php
+
+namespace Acme\ExamplePlugin\Jobs;
+
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Log;
+
+class LogGreeting implements ShouldQueue
+{
+    use Queueable;
+
+    public function handle(): void
+    {
+        Log::info('Hello from the plugin');
+    }
+}
+```
+
+- The job implements `ShouldQueue`.
+- Its constructor has no required arguments, because the scheduler creates the job with `new`.
+- A schedule stays in the database when the plugin is removed. It does nothing then, but it would run again after a later
+  installation. The [uninstall command](#uninstall-command) therefore deletes it.
 
 ### Other plugins
 
@@ -310,6 +349,7 @@ installation skips them.
 
 namespace Acme\ExamplePlugin\Console;
 
+use Acme\ExamplePlugin\Jobs\LogGreeting;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\PermissionRegistrar;
@@ -324,6 +364,7 @@ class Uninstall extends Command
     {
         DB::table('permissions')->where('name', 'view example plugin')->delete();
         $permissions->forgetCachedPermissions();
+        DB::table('schedules')->where('job', LogGreeting::class)->delete();
 
         return self::SUCCESS;
     }

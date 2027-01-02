@@ -1,5 +1,6 @@
 <?php
 
+use Acme\ExamplePlugin\Jobs\LogGreeting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -89,6 +90,13 @@ it('offers its permission in the control groups before anyone granted it', funct
         ->and(AssignablePermissions::all())->toContain('view example plugin');
 });
 
+it('offers its job for the schedules without scheduling it', function () {
+    actingAsSuperuser();
+
+    $this->get(route('schedules.create'))->assertInertia(fn ($page) => $page->where('jobs', [...config('seatplus.updateJobs'), LogGreeting::class]));
+    expect(DB::table('schedules')->where('job', LogGreeting::class)->exists())->toBeFalse();
+});
+
 it('reads the metadata through Composer', function () {
     expect(InstalledPlugins::all()->all())->toEqual([
         new Plugin('acme/example-plugin', '1.0.0', 'Example Plugin', 'https://example.com/docs', 'example-plugin:uninstall'),
@@ -98,10 +106,17 @@ it('reads the metadata through Composer', function () {
 });
 
 it('removes its data with the uninstall command', function () {
-    actingAsPluginUser();
+    actingAsSuperuser();
+    auth()->user()->givePermissionTo(Permission::findOrCreate('view example plugin'));
+    $this->post(route('schedules.updateOrCreate'), ['job' => LogGreeting::class, 'expression' => '0 0 * * *']);
     $permission = DB::table('permissions')->where('name', 'view example plugin');
+    $schedule = DB::table('schedules')->where('job', LogGreeting::class);
+    $otherSchedules = DB::table('schedules')->where('job', '!=', LogGreeting::class)->count();
 
-    expect($permission->exists())->toBeTrue();
+    expect($permission->exists())->toBeTrue()
+        ->and($schedule->exists())->toBeTrue();
     $this->artisan(InstalledPlugins::all()->sole()->uninstallCommand)->assertSuccessful();
-    expect($permission->exists())->toBeFalse();
+    expect($permission->exists())->toBeFalse()
+        ->and($schedule->exists())->toBeFalse()
+        ->and(DB::table('schedules')->count())->toBe($otherSchedules);
 });
