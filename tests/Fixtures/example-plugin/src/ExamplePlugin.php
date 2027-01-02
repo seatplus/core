@@ -2,6 +2,7 @@
 
 namespace Acme\ExamplePlugin;
 
+use Acme\ExamplePlugin\Jobs\LogGreeting;
 use Seatplus\Web\Services\Plugins\SeatplusPlugin;
 use Seatplus\Web\Services\Sidebar\Sidebar;
 
@@ -26,5 +27,10 @@ class ExamplePlugin extends SeatplusPlugin
             icon: 'PuzzlePieceIcon',
             permission: 'view example plugin',
         );
+    }
+
+    public function scheduledJobs(): array
+    {
+        return [LogGreeting::class];
     }
 }

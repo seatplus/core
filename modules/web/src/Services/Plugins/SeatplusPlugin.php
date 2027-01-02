@@ -3,6 +3,7 @@
 namespace Seatplus\Web\Services\Plugins;
 
 use BackedEnum;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Seatplus\Web\Services\Sidebar\Sidebar;
 
 abstract class SeatplusPlugin
@@ -16,4 +17,10 @@ abstract class SeatplusPlugin
     }
 
     public function sidebar(Sidebar $sidebar): void {}
+
+    /** @return list<class-string<ShouldQueue>> */
+    public function scheduledJobs(): array
+    {
+        return [];
+    }
 }
