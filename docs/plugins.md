@@ -136,6 +136,9 @@ Register only in `boot()`. Plugins are loaded before Seatplus, so a plugin regis
 A permission is stored in the database only after an administrator has granted it in a control group. Check it with `can()`
 or the middleware `permission:<name>`, which deny access until then. `hasPermissionTo()` throws an exception instead.
 
+The control groups list your permissions under the `display-name` of the plugin, or under its package name without one.
+A permission that Seatplus or another plugin already lists stays in that group.
+
 ### Sidebar
 
 `sidebar()` receives the sidebar that all plugins share. You can also inject `Sidebar` into `boot()` and call `add()` there.

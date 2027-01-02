@@ -35,7 +35,7 @@ class CreateControlGroupController extends Controller
     {
         return Inertia::render('AccessControl/CreateRole', [
             'joinMethods' => RoleTypeMetadata::all(),
-            'availablePermissions' => AssignablePermissions::all(),
+            'availablePermissions' => AssignablePermissions::groups(),
             'activeSidebarElement' => 'acl.hub',
             'pageTranslations' => Translations::gather(['web::access_control']),
         ]);
