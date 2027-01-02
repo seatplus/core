@@ -98,8 +98,56 @@ your own settings for Compose into `compose.override.yaml`, which stays as it is
 `backup` writes the database, `compose.yaml` and `seatplus.sh` to `backups/`. Copy the backups to another server. A
 backup does not contain `APP_KEY`, and the EVE tokens in the backup are useless without the key.
 
+Every backup contains the whole database; there are no partial or incremental backups. `update` creates one each time.
+`BACKUP_KEEP_DAYS` in `.env` sets how long they stay: after each successful backup, `seatplus.sh` removes the backups in
+`backups/` that are older. Without the setting, this is 90 days, also in an installation from before the setting existed.
+Set `0` to keep all backups. Copies on other servers are never removed.
+
 `restore` replaces the whole database after you confirm. On a new server, first do steps 1 to 4 with your copy of
 `APP_KEY`.
+
+## Privacy
+
+Player data in Seatplus is personal data under the GDPR if it can be linked to a person, even without a real name. You run
+the instance, so you are responsible for it, not the Seatplus project.
+
+1. Open **Server Settings → Privacy** as a superuser and enter your name and a contact.
+2. Check the suggested additional text and replace the parts in brackets. Nobody sees it before you save.
+
+Everyone can read the result at `/privacy`, and the login page links to it. The page describes what Seatplus stores. It does
+not make your instance compliant by itself.
+
+**Member tracking** shows what directors already see in the game. In Seatplus, users with the permission
+`view member tracking` see it too, so you decide who else gets access.
+
+**Requests for access.** The GDPR normally gives you one month to answer.
+
+1. Check who asks: let the person log in with the character, or write to the character in the game.
+2. Collect the data from the pages of the character and from the database. Seatplus has no export.
+3. Remove the data of other players, such as the senders of mails.
+
+**Requests for erasure.** First check who asks, as above. Then run:
+
+```bash
+docker compose exec web php artisan seatplus:user:erase
+```
+
+1. Search the user by the name of a character, and select what you want to erase. Nothing is selected at the start. Data
+   that you still need, for example for an investigation or a legal claim, can be a reason to refuse. Decide this before
+   you confirm.
+2. The command pauses the queues, waits up to 16 minutes for running jobs, erases the data and resumes the queues.
+3. Tell the player what you erased, what stays and why. The summary of the command lists both.
+4. The player can revoke the access at [CCP](https://developers.eveonline.com/authorized-apps). A new login imports the data
+   again.
+
+These data always stay: mails and contracts that others also have, public data of the characters, killmails, wallets and
+member tracking of corporations, and server logs. Names that the user suggested for locations and comments that the user
+wrote as a recruiter also stay, but no longer show who wrote them.
+
+Backups contain the erased data until you remove them, see `BACKUP_KEEP_DAYS`. Write down whose data you erased, because you
+must erase it again after a `restore`.
+
+**Plugins** can store more data. Describe them in the additional text, and erase their data separately.
 
 ## Nightlies
 

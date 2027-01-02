@@ -31,3 +31,10 @@ it('is found, changed and deleted by its character', function () {
 
     expect($this->test_user->characterUsers()->pluck('character_id')->all())->toBe([$other->character_id]);
 });
+
+it('does not serialize the owner hash', function () {
+    $character_user = $this->test_user->characterUsers->first();
+
+    expect($character_user->character_owner_hash)->not->toBeEmpty()
+        ->and($character_user->toArray())->toHaveKey('character_id')->not->toHaveKey('character_owner_hash');
+});

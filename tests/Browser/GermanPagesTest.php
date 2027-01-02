@@ -126,6 +126,12 @@ it('shows the login page and the error page in the language of the browser sessi
     $page->waitForText('Anmelden');
     assertGerman($page, "de-c-login-{$device}");
 
+    $page->navigate('/privacy')->waitForText('Betreiber dieser Instanz');
+    assertGerman($page, "de-c-privacy-{$device}");
+
+    $page->navigate('/legal-notices')->waitForText('Rechtliche Hinweise');
+    assertGerman($page, "de-c-legal-notices-{$device}");
+
     $page->navigate('/no-such-page')->waitForText('Seite nicht gefunden');
     assertGerman($page, "de-c-error-{$device}");
 })->with(['desktop', 'iphone']);

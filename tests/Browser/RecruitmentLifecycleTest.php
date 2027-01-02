@@ -346,6 +346,24 @@ it('reviews — a reviewer opens an application and sees the shared inspection t
     snap($page, "recruitment-review-detail-{$device}");
 })->with(['desktop', 'iphone']);
 
+it('reviews — a comment stays readable after its author was erased', function (string $device) {
+    $character = actingAsCharacter();
+    makeRecruiterOfCorporation($character, 'can accept or deny applications');
+
+    openPostingWithStages($character->corporation_id, [['label' => 'Open', 'role' => null]]);
+    $application = seedApplicantAtStage($character->corporation_id, 'Jane Applicant', stage: 0);
+    commentAsRecruiter($application);
+    ApplicationLogs::query()->update(['causer_id' => User::query()->max('id') + 1]);
+    cache()->flush();
+
+    $page = deviceVisit($device, "/recruitment/application/{$application->id}");
+    $page->waitForText('Internal remark');
+    $page->assertSee('Former user');
+    $page->assertNoSmoke();
+
+    snap($page, "recruitment-former-user-{$device}");
+})->with(['desktop', 'iphone']);
+
 it('reviews — the application detail stacks in one column on a phone', function () {
     $character = actingAsCharacter();
     makeRecruiterOfCorporation($character, 'can accept or deny applications');

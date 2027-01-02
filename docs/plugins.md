@@ -291,6 +291,12 @@ class Uninstall extends Command
 }
 ```
 
+## Privacy
+
+If your plugin stores data about players, describe in its README which data, why, and how an operator can delete it. Seatplus
+does not know your tables, and `seatplus:user:erase` does not delete from them. The operator adds your description to the
+privacy page.
+
 ## Testing
 
 `assertInertia` knows the page names of installed plugins and checks that a file exists. It is less strict than the
