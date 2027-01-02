@@ -3,6 +3,7 @@
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use Seatplus\Auth\Models\Permissions\Permission;
 use Seatplus\Eveapi\Jobs\Seatplus\UpdateCharacter;
@@ -134,7 +135,7 @@ it('offers only the core jobs when a plugin has none', function () {
         ->assertInertia(fn (Assert $page) => $page->where('jobs', config('seatplus.updateJobs')));
 });
 
-it('runs the job of a plugin at the time the operator picked', function () {
+it('runs the job of a plugin at the time the administrator picked', function () {
     resolve(PluginRegistry::class)->register(new PluginWithJobs([CalculateMoonYield::class]));
 
     $this->actingAs($this->test_user)
@@ -148,4 +149,8 @@ it('runs the job of a plugin at the time the operator picked', function () {
 
     expect($events)->toHaveCount(1)
         ->and($events->first()->expression)->toBe('0 3 * * *');
+
+    Queue::assertNotPushed(CalculateMoonYield::class);
+    $events->first()->run(app());
+    Queue::assertPushed(CalculateMoonYield::class, 1);
 });

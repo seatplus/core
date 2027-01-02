@@ -166,8 +166,8 @@ An instance that you create with `new` has no effect.
 
 ### Scheduled jobs
 
-`scheduledJobs()` only offers a job, it does not schedule it. The operator opens **Server Settings → Schedules → Create
-schedule** and picks the job and the interval.
+`scheduledJobs()` only offers a job, it does not schedule it. An administrator with `superuser` opens
+**Server Settings → Schedules → Create schedule** and picks the job and the interval.
 
 `src/Jobs/LogGreeting.php`:
 
@@ -192,7 +192,9 @@ class LogGreeting implements ShouldQueue
 ```
 
 - The job implements `ShouldQueue`.
-- Its constructor has no required arguments, because the scheduler creates the job with `new`.
+- Its constructor has no required arguments, because the scheduler creates the job with `new`. Once a job with a
+  required argument is scheduled, no schedule runs any more, not even those of Seatplus.
+- Horizon only works on the queues `high`, `default` and `low`. A job on any other queue never runs.
 - A schedule stays in the database when the plugin is removed. It does nothing then, but it would run again after a later
   installation. The [uninstall command](#uninstall-command) therefore deletes it.
 
