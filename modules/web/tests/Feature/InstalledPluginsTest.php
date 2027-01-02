@@ -4,6 +4,9 @@ use Composer\InstalledVersions;
 use Illuminate\Support\Facades\File;
 use Seatplus\Web\Services\Plugins\InstalledPlugins;
 use Seatplus\Web\Services\Plugins\Plugin;
+use Seatplus\Web\Services\Plugins\PluginRegistry;
+use Seatplus\Web\Services\Plugins\SeatplusPlugin;
+use Seatplus\Web\Support\AccessControl\AssignablePermissions;
 
 beforeEach(function () {
     $this->packages = storage_path('framework/testing/plugins');
@@ -63,6 +66,25 @@ it('tolerates missing and malformed metadata', function (string $composerJson) {
     'no object' => '{"extra": {"seatplus": "yes"}}',
     'invalid JSON' => '{',
 ]);
+
+it('names the permission group of a plugin after its display name', function () {
+    installPackages($this->packages, ['acme/moon-mining' => '{"extra": {"seatplus": {"display-name": "Moon Mining"}}}']);
+
+    resolve(PluginRegistry::class)->register(new class extends SeatplusPlugin
+    {
+        public function package(): string
+        {
+            return 'acme/moon-mining';
+        }
+
+        public function permissions(): array
+        {
+            return ['view moons'];
+        }
+    });
+
+    expect(AssignablePermissions::groups()->last())->toBe(['name' => 'Moon Mining', 'permissions' => ['view moons']]);
+});
 
 it('ignores packages of another type', function () {
     installPackages($this->packages, ['acme/library' => '{}'], 'library');
