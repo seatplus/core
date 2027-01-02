@@ -7,7 +7,9 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Models\User;
+use Seatplus\Eveapi\Enums\EveapiPermission;
 use Seatplus\Eveapi\Models\Application;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
@@ -25,25 +27,23 @@ use Seatplus\Web\Support\CorporationShape;
  */
 class ReviewInboxController extends Controller
 {
-    final public const string RECRUITER_PERMISSION = 'can accept or deny applications';
-
     public function __invoke(StageGate $stageGate): Response
     {
         /** @var User $user */
         $user = auth()->user();
-        $isSuperuser = $user->can('superuser');
+        $isSuperuser = $user->can(AuthPermission::Superuser);
 
         $applications = Application::query()
             ->unless($isSuperuser, fn (Builder $query) => $this->getAffiliatedIds->constrainToAffiliated(
                 query: $query,
                 column: 'corporation_id',
-                permissions: [self::RECRUITER_PERMISSION],
+                permissions: EveapiPermission::ReviewApplications,
                 corporationRoles: ['Director'],
                 user: $user,
             ))
             ->with([
                 'logEntries',
-                'corporation',
+                'corporation.alliance',
                 'applicationable' => fn (MorphTo $morphTo) => $morphTo->morphWith([
                     User::class => ['mainCharacter'],
                     CharacterInfo::class => [],

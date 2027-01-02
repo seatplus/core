@@ -5,6 +5,8 @@ namespace Seatplus\Web\Http\Controllers\Recruitment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Seatplus\Auth\Enums\AuthPermission;
+use Seatplus\Eveapi\Enums\EveapiPermission;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 use Seatplus\Eveapi\Models\SsoScopes;
 use Seatplus\Web\Http\Actions\Corporation\Recruitment\UpdateWatchlistAction;
@@ -154,13 +156,13 @@ class PostingController extends Controller
     {
         $user = auth()->user();
 
-        if ($user->can('superuser')) {
+        if ($user->can(AuthPermission::Superuser)) {
             return;
         }
 
         $mayManage = $this->getAffiliatedIds->coversCorporation(
             corporationId: $corporationId,
-            permissions: [ManageRecruitmentController::MANAGE_PERMISSION],
+            permissions: EveapiPermission::ManageRecruitment,
             corporationRoles: ['Director'],
             user: $user,
         );

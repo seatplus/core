@@ -27,6 +27,7 @@
 namespace Seatplus\Web\Services\Sidebar;
 
 use Illuminate\Database\Eloquent\Builder;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Models\AccessControl\RoleMembership;
 use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
@@ -52,7 +53,7 @@ class SidebarPermissionChecker
     public function hasPermissionOrCorporationRole(string|array $permissions, string|array $characterRoles = ''): bool
     {
         // superuser short-circuits via the Gate::before rule; safe even if the permission is unregistered
-        if ($this->user->can('superuser')) {
+        if ($this->user->can(AuthPermission::Superuser)) {
             return true;
         }
 

@@ -4,6 +4,7 @@ namespace Seatplus\Web\Http\Actions\Shared;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Seatplus\Eveapi\Enums\EveapiPermission;
 use Seatplus\Eveapi\Models\Assets\Asset;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Contacts\Contact;
@@ -74,7 +75,7 @@ class GetAffiliatedEntitiesAction
     {
         return array_find(
             self::RELATIONS,
-            fn (string $relation, string $model): bool => config("eveapi.permissions.{$model}") === $permission,
+            fn (string $relation, string $model): bool => EveapiPermission::forModel($model)?->value === $permission,
         );
     }
 }

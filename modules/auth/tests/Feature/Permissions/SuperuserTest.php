@@ -24,6 +24,7 @@
  * SOFTWARE.
  */
 
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Models\Permissions\Permission;
 
 test('superuser got any permission', function () {
@@ -35,3 +36,23 @@ test('superuser got any permission', function () {
 
     expect($this->test_user->can($another_permission->name))->toBeTrue();
 });
+
+test('superuser got any permission passed as an enum', function () {
+    $this->test_user->givePermissionTo(Permission::findOrCreate(AuthPermission::Superuser));
+
+    expect($this->test_user->can(AuthPermission::AdministrateAccessControlGroups))->toBeTrue()
+        ->and($this->test_user->canAny([AuthPermission::AdministrateAccessControlGroups]))->toBeTrue();
+});
+
+it('answers the same for an enum and its string', function (bool $granted) {
+    $permission = Permission::findOrCreate(AuthPermission::AdministrateAccessControlGroups);
+
+    if ($granted) {
+        $this->test_user->givePermissionTo($permission);
+    }
+
+    expect($this->test_user->can(AuthPermission::AdministrateAccessControlGroups))->toBe($granted)
+        ->and($this->test_user->can(AuthPermission::AdministrateAccessControlGroups->value))->toBe($granted)
+        ->and($this->test_user->canAny([AuthPermission::Superuser, AuthPermission::AdministrateAccessControlGroups]))->toBe($granted)
+        ->and($this->test_user->can(AuthPermission::Superuser))->toBeFalse();
+})->with(['with the permission' => true, 'without the permission' => false]);

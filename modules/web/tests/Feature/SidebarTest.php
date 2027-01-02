@@ -63,6 +63,18 @@ test('user without view access control does see access control', function () {
         ->and($sidebar->pluck('name')->contains('Access Control'))->toBeFalse();
 });
 
+test('either permission of the control groups entry shows it', function (string $permission) {
+    $this->actingAs($this->test_user);
+
+    expect(sidebarHasRoute('acl.hub'))->toBeFalse();
+
+    assignPermission($this->test_user, $permission);
+
+    expect(sidebarHasRoute('acl.hub'))->toBeTrue()
+        ->and(resolve(Sidebar::class)->categories()['Access Control'][0]['permission'])
+        ->toBe('view access control|administrate access control groups');
+})->with(['view access control', 'administrate access control groups']);
+
 test('user with director role can see membertracking', function () {
     $this->actingAs($this->test_user);
 

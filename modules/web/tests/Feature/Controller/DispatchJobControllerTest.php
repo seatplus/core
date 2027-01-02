@@ -23,7 +23,7 @@ beforeEach(function () {
     // earlier string payload masked the entities endpoint rejecting the array.
     $this->dispatch_transfer_object = [
         'manual_job' => 'contacts',
-        'permission' => config('eveapi.permissions.'.Contact::class),
+        'permission' => 'contacts',
         'required_scopes' => config('eveapi.scopes.character.contacts'),
         'required_corporation_role' => [],
     ];
@@ -440,3 +440,30 @@ test('the reasons for a refused update are German', function () {
     $this->test_character->refreshToken->delete();
     $requestUpdate()->assertSessionHas('error', 'Für diese Anfrage gibt es keinen Token mit den nötigen Scopes.');
 });
+
+it('accepts only the permissions of eveapi', function (string $permission, bool $valid) {
+    Bus::fake();
+
+    $response = $this->actingAs($this->test_user)->post(route('dispatch.job'), [
+        'character_id' => $this->test_character->character_id,
+        'dispatch_transfer_object' => [...$this->dispatch_transfer_object, 'permission' => $permission],
+    ]);
+
+    $valid ? $response->assertOk()->assertSessionHasNoErrors() : $response->assertInvalid(['dispatch_transfer_object.permission']);
+})->with([
+    ['assets', true],
+    ['members', true],
+    ['contacts', true],
+    ['wallet_journals', true],
+    ['contracts', true],
+    ['skills', true],
+    ['mails', true],
+    ['corporation_history', true],
+    ['queue.manager', true],
+    ['can open or close corporations for recruitment', true],
+    ['can accept or deny applications', true],
+    ['superuser', false],
+    ['view member tracking', false],
+    ['Assets', false],
+    ['unknown', false],
+]);

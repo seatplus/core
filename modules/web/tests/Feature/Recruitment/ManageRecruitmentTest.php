@@ -1,6 +1,7 @@
 <?php
 
 use Inertia\Testing\AssertableInertia as Assert;
+use Seatplus\Auth\Http\Middleware\CheckAuthorization;
 use Seatplus\Eveapi\Models\Alliance\AllianceInfo;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 use Seatplus\Eveapi\Models\SsoScopes;
@@ -194,4 +195,32 @@ it('closes a posting and cascades its stages', function () {
 
     expect(Enlistment::query()->find($corp->corporation_id))->toBeNull()
         ->and(EnlistmentReviewRound::query()->where('corporation_id', $corp->corporation_id)->count())->toBe(0);
+});
+
+it('manages only the postings of the corporation of the recruitment permission', function () {
+    [$corp, $other] = CorporationInfo::factory()->count(2)->create();
+
+    foreach ([$corp, $other] as $owner) {
+        Enlistment::query()->create(['corporation_id' => $owner->corporation_id, 'type' => 'user']);
+    }
+
+    $recruiter = userWithPermissionsPerCorporation($this, $this->test_user, [
+        'can open or close corporations for recruitment' => $corp->corporation_id,
+        'can accept or deny applications' => $other->corporation_id,
+    ]);
+
+    $this->actingAs($recruiter)
+        ->get(route('recruitment.manage'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('postings', 1)
+            ->where('postings.0.corporation_id', $corp->corporation_id));
+    $this->delete(route('recruitment.posting.close', $corp->corporation_id))->assertRedirect();
+
+    // Without the route check, only the controller can refuse the other corporation.
+    $this->withoutMiddleware(CheckAuthorization::class)
+        ->delete(route('recruitment.posting.close', $other->corporation_id))
+        ->assertForbidden();
+
+    expect(Enlistment::query()->pluck('corporation_id')->all())->toBe([$other->corporation_id]);
 });

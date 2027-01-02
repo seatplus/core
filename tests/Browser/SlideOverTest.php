@@ -11,7 +11,6 @@ use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\Models\Assets\Asset;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Character\CharacterRole;
-use Seatplus\Eveapi\Models\Wallet\WalletJournal;
 use Seatplus\Web\Http\Controllers\Queue\DispatchJobController;
 
 require_once __DIR__.'/helpers.php';
@@ -89,7 +88,7 @@ it('reveals an affiliated (non-owned) character only when the affiliated section
     // an `allowed` affiliation to that character. GetAffiliatedIds then resolves it as
     // affiliated (not owned).
     $role = Role::create(['name' => 'Wallet affiliation']);
-    $role->givePermissionTo(Permission::findOrCreate(config('eveapi.permissions.'.WalletJournal::class)));
+    $role->givePermissionTo(Permission::findOrCreate('wallet_journals'));
     Affiliation::create([
         'role_id' => $role->id,
         'affiliatable_id' => $affiliated_character->character_id,
@@ -165,7 +164,7 @@ it('picks a character in the entity slide-over and filters the page by the selec
     ]);
 
     $role = Role::create(['name' => 'Assets affiliation']);
-    $role->givePermissionTo(Permission::findOrCreate(config('eveapi.permissions.'.Asset::class)));
+    $role->givePermissionTo(Permission::findOrCreate('assets'));
     Affiliation::create([
         'role_id' => $role->id,
         'affiliatable_id' => $affiliated->character_id,

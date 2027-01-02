@@ -28,6 +28,7 @@ namespace Seatplus\Web\Http\Controllers\Request;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Seatplus\Eveapi\Enums\EveapiPermission;
 
 class CreateOpenRecruitmentRequest extends FormRequest
 {
@@ -36,7 +37,7 @@ class CreateOpenRecruitmentRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->can('can open or close corporations for recruitment');
+        return $this->user()->can(EveapiPermission::ManageRecruitment);
     }
 
     /**

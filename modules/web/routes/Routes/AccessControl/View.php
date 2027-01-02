@@ -25,6 +25,7 @@
  */
 
 use Illuminate\Support\Facades\Route;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Http\Middleware\CheckAuthorization;
 use Seatplus\Web\Http\Controllers\AccessControl\AddManualMemberController;
 use Seatplus\Web\Http\Controllers\AccessControl\AddModeratorController;
@@ -57,7 +58,7 @@ Route::post('/acl/{role_id}/approve/{user_id}', ApproveApplicationController::cl
 Route::delete('/acl/{role_id}/deny/{user_id}', DenyApplicationController::class)->name('acl.deny');
 Route::delete('/acl/{role_id}/user/{user_id}', LeaveControlGroupController::class)->name('acl.leave');
 
-Route::middleware([CheckAuthorization::class.':administrate access control groups'])->group(function () {
+Route::middleware([CheckAuthorization::using(AuthPermission::AdministrateAccessControlGroups)])->group(function () {
     Route::get('/create', [CreateControlGroupController::class, 'create'])->name('acl.create');
     Route::post('/create', [CreateControlGroupController::class, 'store'])->name('acl.store');
 
@@ -67,7 +68,7 @@ Route::middleware([CheckAuthorization::class.':administrate access control group
 // Gates inside the controller: admins and the moderators of manual roles.
 Route::get('/user', ListUserController::class)->name('list.users');
 
-Route::middleware([CheckAuthorization::class.':administrate access control groups'])->group(function () {
+Route::middleware([CheckAuthorization::using(AuthPermission::AdministrateAccessControlGroups)])->group(function () {
     Route::post('/acl/{role_id}/automatic', ManageRoleController::class)->name('acl.update.automatic')->defaults('type', 'automatic');
     Route::post('/acl/{role_id}/manual', ManageRoleController::class)->name('acl.update.manual')->defaults('type', 'manual');
     Route::post('/acl/{role_id}/on-request', ManageRoleController::class)->name('acl.update.on-request')->defaults('type', 'on-request');

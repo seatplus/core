@@ -35,7 +35,7 @@ class CreateControlGroupController extends Controller
     {
         return Inertia::render('AccessControl/CreateRole', [
             'joinMethods' => RoleTypeMetadata::all(),
-            'availablePermissions' => AssignablePermissions::all(),
+            'availablePermissions' => AssignablePermissions::groups(),
             'activeSidebarElement' => 'acl.hub',
             'pageTranslations' => Translations::gather(['web::access_control']),
         ]);
@@ -58,7 +58,7 @@ class CreateControlGroupController extends Controller
 
             resolve(self::TYPE_ACTION_MAP[$validated['type']])->execute($roleRequest);
 
-            // findOrCreate so config-declared permissions that were never persisted still resolve.
+            // findOrCreate so declared permissions that were never persisted still resolve.
             $role->syncPermissions(
                 collect($validated['permissions'] ?? [])->map(fn (string $name) => Permission::findOrCreate($name))->all()
             );

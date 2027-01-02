@@ -307,12 +307,10 @@ Some jobs need to run on a fixed cron schedule (SDE import weekly, character aff
 A `Schedules` Eloquent model stores `(job, expression)` pairs. `EveapiServiceProvider::addSchedules()` reads all rows and registers them with the Laravel scheduler:
 
 ```php
-Schedules::cursor()->each(function (Schedules $entry) use ($schedule) {
-    if (class_exists($entry->job)) {
-        $schedule->job(new $entry->job)->cron($entry->expression);
-    }
-});
+Schedules::cursor()->each(fn (Schedules $entry) => $this->addSchedule($schedule, $entry));
 ```
+
+`addSchedule()` reports and skips an entry whose job cannot be created or whose cron expression is invalid, so it cannot stop the other schedules.
 
 Migrations seed the initial schedule entries (e.g. `SdeImportJob` weekly). They deliberately do **not** trigger the work itself, because a migration must not depend on Redis or Horizon. The first import is queued by the post-upgrade task `App\Upgrade\Tasks\ImportStaticData`, once per installation. `php artisan seatplus:sde-import` runs it by hand.
 

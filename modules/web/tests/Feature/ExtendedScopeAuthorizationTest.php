@@ -4,8 +4,10 @@ use Illuminate\Support\Facades\Event;
 use Seatplus\Auth\Models\CharacterUser;
 use Seatplus\Auth\Models\Permissions\Permission;
 use Seatplus\Auth\Models\User;
+use Seatplus\Eveapi\Enums\EveapiPermission;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 use Seatplus\Eveapi\Models\SsoScopes;
+use Seatplus\Web\Http\Middleware\CheckAuthorizationWithExtendedScope;
 use Seatplus\Web\Services\Affiliations\GetCorporationMemberComplianceAffiliatedIdsService;
 
 beforeEach(function () {
@@ -75,3 +77,10 @@ it('affiliates member-compliance ids for extended scope', function () {
 
     $response->assertOk();
 });
+
+it('builds the middleware string', function (EveapiPermission|string $permission, string $name) {
+    expect(CheckAuthorizationWithExtendedScope::using($permission))->toBe("Seatplus\Web\Http\Middleware\CheckAuthorizationWithExtendedScope:{$name}");
+})->with([
+    'enum' => [EveapiPermission::Assets, 'assets'],
+    'string' => ['view example plugin', 'view example plugin'],
+]);

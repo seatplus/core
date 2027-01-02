@@ -28,6 +28,7 @@ namespace Seatplus\Web\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Enums\RoleType;
 use Seatplus\Auth\Models\Permissions\Role;
 use Seatplus\Auth\Models\User;
@@ -48,10 +49,10 @@ class RoleRessource extends JsonResource
         $service = (new BaseRoleService)->for($this->resource);
         $meta = RoleTypeMetadata::for($this->type);
 
-        $isSuperuser = $user->can('superuser');
+        $isSuperuser = $user->can(AuthPermission::Superuser);
         // Match the route middleware ('administrate access control groups'), not the old
         // mismatched 'create,update and delete access control group' permission string.
-        $canEdit = $isSuperuser || $user->can('administrate access control groups');
+        $canEdit = $isSuperuser || $user->can(AuthPermission::AdministrateAccessControlGroups);
 
         $myStatus = $this->myStatus($user);          // 'active' | 'pending' | false
         // canJoin() == meetsCriteria() for on-request/opt-in (eligible to apply/join).

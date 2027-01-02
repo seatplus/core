@@ -28,6 +28,7 @@ declare(strict_types=1);
 
 namespace Seatplus\Eveapi;
 
+use Cron\CronExpression;
 use Exception;
 use GuzzleHttp\Client;
 use GuzzleHttp\RequestOptions;
@@ -43,12 +44,14 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Horizon\Horizon;
+use RuntimeException;
 use Seatplus\EsiClient\EsiClient;
 use Seatplus\EsiClient\EsiConfiguration;
 use Seatplus\Eveapi\Commands\CheckJobsCommand;
 use Seatplus\Eveapi\Commands\ClearCache;
 use Seatplus\Eveapi\Commands\SdeImportCommand;
 use Seatplus\Eveapi\Commands\UpdateCharacterCommand;
+use Seatplus\Eveapi\Enums\EveapiPermission;
 use Seatplus\Eveapi\Events\EsiScopesChanged;
 use Seatplus\Eveapi\Events\RefreshTokenCreated;
 use Seatplus\Eveapi\Events\UniverseConstellationCreated;
@@ -79,6 +82,7 @@ use Seatplus\Eveapi\Services\Esi\Cache\ProcessedResponseStorage;
 use Seatplus\Eveapi\Services\Esi\RecordingEsiClient;
 use Seatplus\Eveapi\Services\Jobs\DeadBatchesService;
 use Seatplus\Eveapi\Services\SeatplusVersion;
+use Throwable;
 
 class EveapiServiceProvider extends ServiceProvider
 {
@@ -138,8 +142,6 @@ class EveapiServiceProvider extends ServiceProvider
 
         $this->mergeConfigFrom(__DIR__.'/../config/eveapi.scopes.php', 'eveapi.scopes');
 
-        $this->mergeConfigFrom(__DIR__.'/../config/eveapi.permissions.php', 'eveapi.permissions');
-
         $this->mergeConfigFrom(__DIR__.'/../config/eveapi.updateJobs.php', 'seatplus.updateJobs');
 
         $this->mergeConfigFrom(__DIR__.'/../config/eveapi.jobs.php', 'eveapi.jobs');
@@ -192,7 +194,7 @@ class EveapiServiceProvider extends ServiceProvider
                 return false;
             }
 
-            return $request->user()->can('queue.manager');
+            return $request->user()->can(EveapiPermission::QueueManager);
         });
 
         $workers = config('eveapi.config.queue.workers');
@@ -291,13 +293,7 @@ class EveapiServiceProvider extends ServiceProvider
                 return;
             }
 
-            Schedules::cursor()->each(function (Schedules $entry) use ($schedule) {
-
-                // Check if the job exists before adding it to the schedule
-                if (class_exists($entry->job)) {
-                    $schedule->job(new $entry->job)->cron($entry->expression);
-                }
-            });
+            Schedules::cursor()->each(fn (Schedules $entry) => $this->addSchedule($schedule, $entry));
 
             // Run Character Affiliation Job every five minutes to updated outdated affiliations.
             // $schedule->job(new CharacterAffiliationJob)->everyFiveMinutes();
@@ -308,6 +304,25 @@ class EveapiServiceProvider extends ServiceProvider
             $schedule->call([new DeadBatchesService, 'prune'])->name('prune-dead-batches')->daily();
             $schedule->call([new DeadBatchesService, 'releaseCharacters'])->name('release-blocked-characters')->hourly();
         });
+    }
+
+    private function addSchedule(Schedule $schedule, Schedules $entry): void
+    {
+        try {
+            // The job of a removed plugin keeps its entry.
+            if (! class_exists($entry->job)) {
+                return;
+            }
+
+            $job = new $entry->job;
+            // Laravel parses the expression only when it looks for due events, and an invalid one would stop all of them.
+            $expression = new CronExpression($entry->expression);
+
+            $schedule->job($job)->cron((string) $expression);
+        } catch (Throwable $exception) {
+            // Never rethrown, because one broken plugin must not stop all other schedules.
+            report(new RuntimeException("The schedule of the job [{$entry->job}] is broken and was skipped.", previous: $exception));
+        }
     }
 
     private function addCommands(): void

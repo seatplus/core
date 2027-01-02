@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Pipeline\Pipeline;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Models\User;
 use Seatplus\Auth\Services\Permissions\DTO\ValidateIdsDTO;
 use Seatplus\Auth\Services\Roles\AffiliationResolver;
@@ -29,7 +30,7 @@ class CanUserService
         // middleware passes a missing role as an empty string
         $corporation_roles = array_values(array_filter($corporation_roles));
 
-        if ($user->can('superuser')) {
+        if ($user->can(AuthPermission::Superuser)) {
             return true;
         }
 

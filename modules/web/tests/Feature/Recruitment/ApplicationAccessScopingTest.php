@@ -11,6 +11,7 @@ use Seatplus\Auth\Models\CharacterUser;
 use Seatplus\Auth\Models\Permissions\Permission;
 use Seatplus\Auth\Models\Permissions\Role;
 use Seatplus\Auth\Models\User;
+use Seatplus\Eveapi\Enums\EveapiPermission;
 use Seatplus\Eveapi\Jobs\Seatplus\UpdateCharacter;
 use Seatplus\Eveapi\Models\Alliance\AllianceInfo;
 use Seatplus\Eveapi\Models\Application;
@@ -19,6 +20,7 @@ use Seatplus\Eveapi\Models\BatchUpdate;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Contracts\Contract;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
+use Seatplus\Web\Http\Middleware\CheckAffiliationForApplication;
 use Seatplus\Web\Models\Recruitment\Enlistment;
 use Seatplus\Web\Services\Recruitment\ApplicationGroupService;
 use Seatplus\Web\Tests\TestCase;
@@ -793,3 +795,10 @@ function openApplicationTo(int $corporationId): Application
         'status' => 'open',
     ]);
 }
+
+it('builds the middleware string', function (EveapiPermission|string $permission, string $name) {
+    expect(CheckAffiliationForApplication::using($permission))->toBe("Seatplus\Web\Http\Middleware\CheckAffiliationForApplication:{$name}");
+})->with([
+    'enum' => [EveapiPermission::ReviewApplications, 'can accept or deny applications'],
+    'string' => ['view example plugin', 'view example plugin'],
+]);

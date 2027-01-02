@@ -10,18 +10,29 @@
       :placeholder="trans('web::access_control.permissions.search')"
       class="mt-2"
     />
-    <div class="mt-2 max-h-64 divide-y divide-line overflow-auto rounded-md border border-line">
-      <ChoiceField
-        v-for="permission in filtered"
-        :key="permission"
-        v-model="model"
-        type="checkbox"
-        :value="permission"
-        :label="permission"
-        class="px-3 py-2 hover:bg-surface-muted"
-      />
+    <div class="mt-2 max-h-96 divide-y divide-line overflow-auto rounded-md border border-line">
+      <fieldset
+        v-for="(group, index) in filteredGroups"
+        :key="index"
+        class="min-w-0"
+      >
+        <legend class="w-full border-b border-line bg-surface-muted px-3 py-2 text-sm font-medium wrap-break-word text-content">
+          {{ group.name }}
+        </legend>
+        <div class="divide-y divide-line">
+          <ChoiceField
+            v-for="permission in group.permissions"
+            :key="permission"
+            v-model="model"
+            type="checkbox"
+            :value="permission"
+            :label="permission"
+            class="px-3 py-2 hover:bg-surface-muted"
+          />
+        </div>
+      </fieldset>
       <EmptyState
-        v-if="! filtered.length"
+        v-if="! filteredGroups.length"
         :title="trans('web::access_control.permissions.none')"
       />
     </div>
@@ -42,17 +53,21 @@ import TextField from "@/Shared/Layout/Forms/TextField.vue";
 const model = defineModel({ type: Array, default: () => [] });
 
 const props = defineProps({
+    // Groups of the form { name, permissions }.
     availablePermissions: { type: Array, default: () => [] },
 });
 
 const { trans } = useTranslations();
 
 const query = ref("");
-const filtered = computed(() => {
+const filteredGroups = computed(() => {
     const needle = query.value.trim().toLowerCase();
 
-    return needle
-        ? props.availablePermissions.filter((permission) => permission.toLowerCase().includes(needle))
-        : props.availablePermissions;
+    return props.availablePermissions
+        .map(({ name, permissions }) => ({
+            name,
+            permissions: permissions.filter((permission) => permission.toLowerCase().includes(needle)),
+        }))
+        .filter(({ permissions }) => permissions.length);
 });
 </script>

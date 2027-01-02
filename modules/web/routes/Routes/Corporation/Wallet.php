@@ -25,7 +25,7 @@
  */
 
 use Seatplus\Auth\Http\Middleware\CheckAuthorization;
-use Seatplus\Eveapi\Models\Wallet\WalletJournal;
+use Seatplus\Eveapi\Enums\EveapiPermission;
 use Seatplus\Web\Http\Controllers\Corporation\Wallet\CorporationWalletController;
 
 Route::prefix('wallet')
@@ -33,6 +33,6 @@ Route::prefix('wallet')
         // Journal/transaction (InfiniteScroll) + balance (deferred) are delivered as
         // Inertia props by index(); there are no separate JSON endpoints anymore.
         Route::middleware([
-            CheckAuthorization::class.':'.config('eveapi.permissions.'.WalletJournal::class).',Accountant|Junior_Accountant',
+            CheckAuthorization::using(EveapiPermission::WalletJournals, 'Accountant', 'Junior_Accountant'),
         ])->get('', [CorporationWalletController::class, 'index'])->name('corporation.wallet');
     });

@@ -33,6 +33,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Socialite\Contracts\Factory;
 use Laravel\Socialite\SocialiteManager;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Listeners\ReactOnCharacterEnteredDoomheim;
 use Seatplus\Auth\Listeners\ReactOnCharacterFirstAffiliated;
 use Seatplus\Auth\Listeners\ReactOnEsiScopesChanged;
@@ -72,7 +73,7 @@ class AuthenticationServiceProvider extends ServiceProvider
         // Add GateLogic
         Gate::before(function (User $user, string $ability): ?bool {
             try {
-                return $user->hasPermissionTo('superuser') ? true : null;
+                return $user->hasPermissionTo(AuthPermission::Superuser) ? true : null;
             } catch (PermissionDoesNotExist) {
                 return null;
             }
@@ -103,7 +104,6 @@ class AuthenticationServiceProvider extends ServiceProvider
             }
         );
 
-        $this->mergeConfigFrom(__DIR__.'/../config/auth.permissions.php', 'auth.permissions');
         $this->mergeConfigFrom(__DIR__.'/../config/auth.updateJobs.php', 'seatplus.updateJobs');
         $this->mergeConfigFrom(__DIR__.'/../config/auth.services.php', 'services');
 

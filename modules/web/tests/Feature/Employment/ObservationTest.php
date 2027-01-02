@@ -3,6 +3,7 @@
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia as Assert;
+use Seatplus\Auth\Http\Middleware\CheckAuthorization;
 use Seatplus\Auth\Models\CharacterUser;
 use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\Models\Assets\Asset;
@@ -263,4 +264,32 @@ it('lets a superuser inspect a user without a character in the corporation', fun
         ->get(route('employment.observe.member', [$this->test_character->corporation->corporation_id, $other_user->getKey()]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('recruit.id', $other_user->getKey()));
+});
+
+it('observes only the corporation of the compliance permission', function () {
+    $member = Event::fakeFor(fn () => User::factory()->create());
+    $corporation_id = $member->characters->first()->corporation->corporation_id;
+    $other_corporation_id = CorporationInfo::factory()->create()->corporation_id;
+
+    foreach ([$corporation_id, $other_corporation_id] as $id) {
+        SsoScopes::factory()->create(['morphable_id' => $id, 'morphable_type' => CorporationInfo::class, 'type' => 'default']);
+    }
+
+    $observer = userWithPermissionsPerCorporation($this, $this->test_user, [
+        'view member compliance' => $corporation_id,
+        'member compliance: review user' => $other_corporation_id,
+    ]);
+
+    $this->actingAs($observer)
+        ->get(route('employment.observe'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('corporations', 1)
+            ->where('corporations.0.corporation_id', $corporation_id));
+    $this->get(route('employment.observe.member', [$corporation_id, $member->getKey()]))->assertOk();
+
+    // Without the route check, only the controller can refuse the other corporation.
+    $this->withoutMiddleware(CheckAuthorization::class)
+        ->get(route('employment.observe.member', [$other_corporation_id, $member->getKey()]))
+        ->assertForbidden();
 });

@@ -28,19 +28,29 @@ declare(strict_types=1);
 
 namespace Seatplus\Web\Http\Middleware;
 
+use BackedEnum;
 use Closure;
 use Illuminate\Http\Request;
 use Seatplus\Auth\Models\User;
 use Seatplus\Auth\Services\Permissions\CanUserService;
 use Seatplus\Auth\Services\Permissions\DTO\ValidateIdsDTO;
+use Seatplus\Eveapi\Enums\EveapiPermission;
+use Seatplus\Web\Enums\WebPermission;
 use Seatplus\Web\Services\Affiliations\GetCorporationMemberComplianceAffiliatedIdsService;
 use Seatplus\Web\Services\GetRecruitIdsService;
+
+use function Illuminate\Support\enum_value;
 
 class CheckAuthorizationWithExtendedScope
 {
     public function __construct(
         private readonly CanUserService $canUserService = new CanUserService,
     ) {}
+
+    public static function using(BackedEnum|string $permission): string
+    {
+        return static::class.':'.enum_value($permission);
+    }
 
     public function handle(Request $request, Closure $next, string $permissions, ?string $corporation_role = null): mixed
     {
@@ -72,7 +82,7 @@ class CheckAuthorizationWithExtendedScope
 
         // Compliance reviewer fallback: users with the member-compliance permission can access
         // any character belonging to a user in their affiliated compliance scope.
-        if ($user->can('member compliance: review user')) {
+        if ($user->can(WebPermission::ReviewMemberCompliance)) {
             $complianceCharacterIds = GetCorporationMemberComplianceAffiliatedIdsService::make()
                 ->getQuery()
                 ->pluck('affiliated_id');
@@ -84,7 +94,7 @@ class CheckAuthorizationWithExtendedScope
 
         // Recruiter fallback: users with the recruitment permission can access
         // any character that has an open application to their managed corporations.
-        if ($user->can('can accept or deny applications')) {
+        if ($user->can(EveapiPermission::ReviewApplications)) {
             $recruitCharacterIds = GetRecruitIdsService::get();
 
             if (in_array($character_id, $recruitCharacterIds, true)) {

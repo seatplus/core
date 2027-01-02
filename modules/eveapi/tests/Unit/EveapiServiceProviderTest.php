@@ -9,12 +9,18 @@ use Illuminate\Queue\CallQueuedHandler;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\Middleware\RateLimitedWithRedis;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Laravel\Horizon\Horizon;
 use Laravel\Horizon\ProvisioningPlan;
 use Laravel\Horizon\SupervisorOptions;
 use Seatplus\Auth\Models\User;
 use Seatplus\EsiClient\EsiConfiguration;
+use Seatplus\Eveapi\Enums\EveapiPermission;
 use Seatplus\Eveapi\EveapiServiceProvider;
+use Seatplus\Eveapi\Jobs\EsiJob;
+use Seatplus\Eveapi\Jobs\Seatplus\MaintenanceJob;
+use Seatplus\Eveapi\Jobs\Seatplus\UpdateCharacter;
+use Seatplus\Eveapi\Models\Schedules;
 use Seatplus\Eveapi\Services\Esi\Cache\EsiCacheStrategy;
 
 it('sets EVE-compliant user agent on boot', function () {
@@ -76,7 +82,7 @@ it('tests horizon auth with user', function () {
     $requestWithUser = new Request;
     $requestWithUser->setUserResolver(function () {
         $user = Mockery::mock(User::class, function ($mock) {
-            $mock->shouldReceive('can')->with('queue.manager')->andReturn(true);
+            $mock->shouldReceive('can')->with(EveapiPermission::QueueManager)->andReturn(true);
         });
 
         return $user;
@@ -108,6 +114,40 @@ it('returns null when exception is caught', function () {
 
     // expect no schedule to be added
     expect(resolve(Schedule::class)->events())->toBeArray();
+});
+
+it('reports a broken schedule and keeps all others', function (string $job, string $expression, string $cause) {
+    Exceptions::fake();
+    $this->travelTo(today());
+    Schedules::query()->delete();
+    Schedules::query()->create(['job' => $job, 'expression' => $expression]);
+    Schedules::query()->create(['job' => MaintenanceJob::class, 'expression' => '@daily']);
+
+    $schedule = resolve(Schedule::class);
+
+    expect($schedule->dueEvents(app())->firstWhere('description', MaintenanceJob::class)?->expression)->toBe('0 0 * * *')
+        ->and(collect($schedule->events())->pluck('description'))
+        ->not->toContain($job)
+        ->toContain('prune-dead-batches', 'release-blocked-characters');
+
+    Exceptions::assertReportedCount(1);
+    Exceptions::assertReported(fn (RuntimeException $exception) => str_contains($exception->getMessage(), "[{$job}]")
+        && $exception->getPrevious() instanceof $cause);
+})->with([
+    'required constructor argument' => [RateLimitedTestJob::class, '* * * * *', ArgumentCountError::class],
+    'job that cannot be instantiated' => [EsiJob::class, '* * * * *', Error::class],
+    'invalid cron expression' => [UpdateCharacter::class, 'every minute', InvalidArgumentException::class],
+]);
+
+it('ignores the schedule of a removed plugin without a report', function () {
+    Exceptions::fake();
+    Schedules::query()->create(['job' => 'Acme\\RemovedPlugin\\Jobs\\LogGreeting', 'expression' => '* * * * *']);
+
+    expect(collect(resolve(Schedule::class)->events())->pluck('description'))
+        ->not->toContain('Acme\\RemovedPlugin\\Jobs\\LogGreeting')
+        ->toContain(UpdateCharacter::class);
+
+    Exceptions::assertNothingReported();
 });
 
 it('has no limits for character_batch if queue is high', function () {

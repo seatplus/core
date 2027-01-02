@@ -26,6 +26,7 @@
 
 namespace Seatplus\Web\Services;
 
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Models\AccessControl\RoleMembership;
 use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\Models\Application;
@@ -36,7 +37,7 @@ class ImpersonateService
     // As these users a recruiter could add their own account to access control groups for good.
     public function mayBeImpersonatedByRecruiters(User $applicant): bool
     {
-        return ! $applicant->canAny(['superuser', 'administrate access control groups'])
+        return ! $applicant->canAny([AuthPermission::Superuser, AuthPermission::AdministrateAccessControlGroups])
             && RoleMembership::query()
                 ->where('entity_type', User::class)
                 ->where('entity_id', $applicant->getAuthIdentifier())

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Queue;
 use Seatplus\Auth\Enums\RoleType;
+use Seatplus\Auth\Models\Permissions\Permission;
 use Seatplus\Auth\Models\Permissions\Role;
 use Seatplus\Eveapi\Models\Alliance\AllianceInfo;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
@@ -117,4 +118,16 @@ it('rejects an empty name', function () {
         ->assertJsonValidationErrorFor('name');
 
     expect($this->role->refresh()->name)->toBe($name);
+});
+
+it('saves a group that still grants a permission nothing declares any more', function () {
+    assignPermission($this->test_user, 'administrate access control groups');
+    $this->role->givePermissionTo(Permission::findOrCreate('view example plugin'));
+
+    $this->actingAs($this->test_user)
+        ->postJson(route('acl.update.manual', $this->role->id), ['name' => 'renamed', 'permissions' => ['view example plugin', 'assets']])
+        ->assertRedirect(route('acl.hub.show', $this->role->id));
+
+    expect($this->role->refresh()->name)->toBe('renamed')
+        ->and($this->role->permissions->pluck('name')->all())->toEqualCanonicalizing(['view example plugin', 'assets']);
 });

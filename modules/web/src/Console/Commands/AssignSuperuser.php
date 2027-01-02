@@ -27,6 +27,7 @@
 namespace Seatplus\Web\Console\Commands;
 
 use Illuminate\Console\Command;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Models\Permissions\Permission;
 use Seatplus\Auth\Models\Permissions\Role;
 use Seatplus\Auth\Models\User;
@@ -68,7 +69,7 @@ class AssignSuperuser extends Command
             $this->warn('Superuser has already been assigned, ask any of the following users to help you out:');
 
             $users = User::with('characters')
-                ->permission('superuser')
+                ->permission(AuthPermission::Superuser)
                 ->get()
                 ->map(fn (User $user) => [
                     'id' => $user->id,
@@ -124,7 +125,7 @@ class AssignSuperuser extends Command
 
         assert($role instanceof Role);
 
-        $role->givePermissionTo(Permission::findOrCreate('superuser'));
+        $role->givePermissionTo(Permission::findOrCreate(AuthPermission::Superuser));
 
         $manualRoleService = new ManualRoleService($role);
 
@@ -135,7 +136,7 @@ class AssignSuperuser extends Command
     private function hasAlreadyRun(): bool
     {
         try {
-            return User::permission('superuser')->exists();
+            return User::permission(AuthPermission::Superuser)->exists();
         } catch (PermissionDoesNotExist) {
             return false;
         }

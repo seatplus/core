@@ -10,10 +10,11 @@ These parts stay stable for all 5.x releases:
 - the package type `seatplus-plugin`
 - the keys `display-name`, `docs` and `uninstall-command` in `extra.seatplus`
 - page names of the form `vendor/package::Page`
+- `Seatplus\Web\Services\Plugins\SeatplusPlugin` and its methods
+- `Seatplus\Web\Services\Plugins\PluginRegistry::register()` and `all()`
 - `Seatplus\Web\Services\Sidebar\Sidebar::add()` with its parameter names
 - `Seatplus\Web\Services\Plugins\InstalledPlugins::all()` and the public properties of `Plugin`
 - the middleware `auth` and `permission:<name>`
-- creating a permission by inserting `name` and `guard_name` into the table `permissions`
 - the default layout around a page
 
 Everything else is internal and can change in any release. This includes the models, the config
@@ -31,7 +32,7 @@ files and everything below `@/`, such as `PageHeader` and `useTranslations` in t
     "type": "seatplus-plugin",
     "require": {
         "php": "^8.5",
-        "seatplus/web": "^5.2"
+        "seatplus/web": "^5.4"
     },
     "autoload": {
         "psr-4": {
@@ -55,7 +56,61 @@ files and everything below `@/`, such as `PageHeader` and `useTranslations` in t
 
 All three keys in `extra.seatplus` are optional. `php artisan about` lists the installed plugins.
 
-## Service provider
+## Plugin class
+
+The plugin class tells Seatplus what the plugin adds. Only `package()` is required.
+
+`src/ExamplePlugin.php`:
+
+```php
+<?php
+
+namespace Acme\ExamplePlugin;
+
+use Acme\ExamplePlugin\Jobs\LogGreeting;
+use Seatplus\Web\Services\Plugins\SeatplusPlugin;
+use Seatplus\Web\Services\Sidebar\Sidebar;
+
+class ExamplePlugin extends SeatplusPlugin
+{
+    public function package(): string
+    {
+        return 'acme/example-plugin';
+    }
+
+    public function permissions(): array
+    {
+        return ['view example plugin'];
+    }
+
+    public function sidebar(Sidebar $sidebar): void
+    {
+        $sidebar->add(
+            category: 'corporation',
+            name: 'Example',
+            route: 'example-plugin.index',
+            icon: 'PuzzlePieceIcon',
+            permission: 'view example plugin',
+        );
+    }
+
+    public function scheduledJobs(): array
+    {
+        return [LogGreeting::class];
+    }
+}
+```
+
+| Method | Meaning |
+|--------|---------|
+| `package()` | The Composer package name |
+| `permissions()` | The permissions that an administrator can grant in the control groups, as strings or string-backed enum cases |
+| `sidebar()` | Adds the sidebar entries |
+| `scheduledJobs()` | The job classes that an administrator can schedule |
+
+These methods must not query the database, because Seatplus also boots without one, e.g. while the image is built.
+
+Register the class in the service provider.
 
 `src/ExamplePluginServiceProvider.php`:
 
@@ -66,30 +121,35 @@ namespace Acme\ExamplePlugin;
 
 use Acme\ExamplePlugin\Console\Uninstall;
 use Illuminate\Support\ServiceProvider;
-use Seatplus\Web\Services\Sidebar\Sidebar;
+use Seatplus\Web\Services\Plugins\PluginRegistry;
 
 class ExamplePluginServiceProvider extends ServiceProvider
 {
-    public function boot(Sidebar $sidebar): void
+    public function boot(PluginRegistry $plugins): void
     {
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
-        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->loadJsonTranslationsFrom(__DIR__.'/../resources/lang');
         $this->commands([Uninstall::class]);
 
-        $sidebar->add(
-            category: 'corporation',
-            name: 'Example',
-            route: 'example-plugin.index',
-            icon: 'PuzzlePieceIcon',
-            permission: 'view example plugin',
-        );
+        $plugins->register(new ExamplePlugin);
     }
 }
 ```
 
-`Sidebar` is a singleton in the container, so all plugins add to the same sidebar. Inject it or resolve it; an instance
-that you create with `new` has no effect.
+Register only in `boot()`. Plugins are loaded before Seatplus, so a plugin registered in `register()` is lost without an error.
+
+### Permissions
+
+A permission is stored in the database only after an administrator has granted it in a control group. Check it with `can()`
+or the middleware `permission:<name>`, which deny access until then. `hasPermissionTo()` throws an exception instead.
+
+The control groups list your permissions under the `display-name` of the plugin, or under its package name without one.
+A permission that Seatplus or another plugin already lists stays in that group.
+
+### Sidebar
+
+`sidebar()` receives the sidebar that all plugins share. You can also inject `Sidebar` into `boot()` and call `add()` there.
+An instance that you create with `new` has no effect.
 
 | Parameter | Meaning |
 |-----------|---------|
@@ -106,6 +166,52 @@ that you create with `new` has no effect.
 - The route is resolved when the sidebar is rendered. If it does not exist, the page fails. In production the error is
   reported, and only this entry is missing.
 - Merging into the config key `package.sidebar`, as plugins for 4.x did, has no effect.
+
+### Scheduled jobs
+
+`scheduledJobs()` only offers a job, it does not schedule it. An administrator with `superuser` opens
+**Server Settings → Schedules → Create schedule** and picks the job and the interval.
+
+`src/Jobs/LogGreeting.php`:
+
+```php
+<?php
+
+namespace Acme\ExamplePlugin\Jobs;
+
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Log;
+
+class LogGreeting implements ShouldQueue
+{
+    use Queueable;
+
+    public function handle(): void
+    {
+        Log::info('Hello from the plugin');
+    }
+}
+```
+
+- The job implements `ShouldQueue`.
+- Its constructor has no required arguments, because the scheduler creates the job with `new`. If the job
+  cannot be created, the error is reported in the log every minute and only this schedule does not run.
+- Horizon only works on the queues `high`, `default` and `low`. A job on any other queue never runs.
+- A schedule stays in the database when the plugin is removed. It does nothing then, but it would run again after a later
+  installation. The [uninstall command](#uninstall-command) therefore deletes it.
+
+### Other plugins
+
+A plugin class can implement interfaces of other plugins. This is how a plugin finds all plugins that implement its
+interface `Tribe`:
+
+```php
+$plugins->all()->whereInstanceOf(Tribe::class);
+```
+
+`$plugins` is the `PluginRegistry`. Read it after the boot, e.g. in a controller or job, because other plugins may register
+later than yours.
 
 ## Routes
 
@@ -227,41 +333,19 @@ in the service provider registers the directory.
   there. Relative times do too, but numbers follow the language.
 - Reload the page after you change a JSON file. The browser keeps the texts of a language while the app is open.
 
-## Migrations and permissions
+## Migrations
 
-`database/migrations/2026_01_01_000000_create_example_plugin_permission.php`:
-
-```php
-<?php
-
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Support\Facades\DB;
-
-return new class extends Migration
-{
-    public function up(): void
-    {
-        DB::table('permissions')->insert([
-            'name' => 'view example plugin',
-            'guard_name' => 'web',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-    }
-};
-```
+The example has no tables. If your plugin needs some, load its migrations in `boot()` with
+`$this->loadMigrationsFrom(__DIR__.'/../database/migrations')`.
 
 - Migrations are forward-only: write `up()`, never `down()`.
 - Use the query builder and no model classes, because a model can change after the migration was written.
-- Create permissions in a migration. They then appear in the control groups, where an administrator can grant them.
-  The config key `web.permissions` is internal.
-- Permissions are cached for 24 hours. `php artisan seatplus:upgrade` resets this cache after the migrations. Run
-  `php artisan permission:cache-reset` yourself after a plain `php artisan migrate`.
 
 ## Uninstall command
 
 Name a command in `uninstall-command` that removes the data of the plugin. The operator runs it before the package is
-removed. Also delete the rows in `migrations`, otherwise a later installation skips them.
+removed. If the plugin has migrations, also drop its tables and delete its rows in `migrations`, otherwise a later
+installation skips them.
 
 `src/Console/Uninstall.php`:
 
@@ -270,6 +354,7 @@ removed. Also delete the rows in `migrations`, otherwise a later installation sk
 
 namespace Acme\ExamplePlugin\Console;
 
+use Acme\ExamplePlugin\Jobs\LogGreeting;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\PermissionRegistrar;
@@ -283,8 +368,8 @@ class Uninstall extends Command
     public function handle(PermissionRegistrar $permissions): int
     {
         DB::table('permissions')->where('name', 'view example plugin')->delete();
-        DB::table('migrations')->where('migration', '2026_01_01_000000_create_example_plugin_permission')->delete();
         $permissions->forgetCachedPermissions();
+        DB::table('schedules')->where('job', LogGreeting::class)->delete();
 
         return self::SUCCESS;
     }

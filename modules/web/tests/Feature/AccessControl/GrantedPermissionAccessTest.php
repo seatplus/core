@@ -10,6 +10,7 @@ use Seatplus\Auth\Models\User;
 use Seatplus\Eveapi\Models\Assets\Asset;
 use Seatplus\Eveapi\Models\Character\CharacterInfo;
 use Seatplus\Eveapi\Models\Character\CharacterRole;
+use Seatplus\Eveapi\Models\Contracts\Contract;
 use Seatplus\Eveapi\Models\Corporation\CorporationDivision;
 use Seatplus\Eveapi\Models\Corporation\CorporationInfo;
 
@@ -89,3 +90,17 @@ it('opens the assets of the affiliated character only', function () {
     $this->get($item($character))->assertOk();
     $this->get($item($other))->assertForbidden();
 });
+
+it('opens the contract of the affiliated character with the permission for contracts only', function (string $permission, int $status) {
+    $character = Event::fakeFor(fn () => CharacterInfo::factory()->create());
+    $contract = Contract::factory()->create();
+    $character->contracts()->attach($contract->contract_id);
+
+    saveRoleWithMember($permission, $character->character_id, 'character');
+
+    $this->get(route('contract.details', ['character_id' => $character->character_id, 'contract_id' => $contract->contract_id]))
+        ->assertStatus($status);
+})->with([
+    'contracts' => ['contracts', 200],
+    'assets' => ['assets', 403],
+]);

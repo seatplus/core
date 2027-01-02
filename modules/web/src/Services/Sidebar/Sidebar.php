@@ -2,9 +2,12 @@
 
 namespace Seatplus\Web\Services\Sidebar;
 
+use BackedEnum;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+
+use function Illuminate\Support\enum_value;
 
 class Sidebar
 {
@@ -13,7 +16,10 @@ class Sidebar
 
     public function __construct()
     {
-        $this->categories = require __DIR__.'/../../../config/package.sidebar.php';
+        $this->categories = array_map(
+            fn (array $entries) => array_map($this->withPermissionNames(...), $entries),
+            require __DIR__.'/../../../config/package.sidebar.php',
+        );
     }
 
     public function add(
@@ -21,7 +27,7 @@ class Sidebar
         string $name,
         string $route,
         string $icon,
-        ?string $permission = null,
+        BackedEnum|string|null $permission = null,
         ?string $characterRole = null,
     ): void {
         if ($this->hasRoute($route)) {
@@ -36,7 +42,7 @@ class Sidebar
             'name' => $name,
             'route' => $route,
             'icon' => $icon,
-            'permission' => $permission,
+            'permission' => enum_value($permission),
             'character_role' => $characterRole,
         ], fn (?string $value) => $value !== null);
     }
@@ -45,6 +51,19 @@ class Sidebar
     public function categories(): array
     {
         return $this->categories;
+    }
+
+    /**
+     * @param  array<string, string|BackedEnum|list<BackedEnum>>  $entry
+     * @return array<string, string>
+     */
+    private function withPermissionNames(array $entry): array
+    {
+        if (isset($entry['permission'])) {
+            $entry['permission'] = implode('|', array_map(enum_value(...), Arr::wrap($entry['permission'])));
+        }
+
+        return $entry;
     }
 
     private function hasRoute(string $route): bool
