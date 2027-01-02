@@ -28,16 +28,23 @@ namespace Seatplus\Web\Http\Controllers\Configuration\Schedules;
 
 use Inertia\Inertia;
 use Seatplus\Web\Http\Controllers\Controller;
+use Seatplus\Web\Services\Plugins\PluginRegistry;
+use Seatplus\Web\Services\Plugins\SeatplusPlugin;
 
 class SchedulesCreate extends Controller
 {
-    public function __invoke()
+    public function __invoke(PluginRegistry $plugins)
     {
         $cron = config('web.cronExpressions');
 
+        $jobs = collect(config('seatplus.updateJobs'))
+            ->concat($plugins->all()->flatMap(fn (SeatplusPlugin $plugin): array => $plugin->scheduledJobs()))
+            ->unique()
+            ->values();
+
         return Inertia::render('Configuration/Schedules/SchedulesCreate', [
             'cron' => $cron,
-            'jobs' => config('seatplus.updateJobs'),
+            'jobs' => $jobs,
             'activeSidebarElement' => 'server.settings',
         ]);
     }
