@@ -29,13 +29,12 @@ namespace Seatplus\Web\Http\Controllers\Request;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Seatplus\Eveapi\Enums\EveapiPermission;
 use Seatplus\Web\Contracts\WebJobsRepository;
 use Seatplus\Web\Services\GetAffiliatedIds;
 
 class DispatchIndividualJob extends FormRequest
 {
-    private const string PERMISSIONS_CONFIG_KEY = 'eveapi.permissions';
-
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -61,7 +60,7 @@ class DispatchIndividualJob extends FormRequest
 
         return [
             'dispatch_transfer_object.manual_job' => ['required', Rule::in($availableJobs)],
-            'dispatch_transfer_object.permission' => ['required', Rule::in(config(self::PERMISSIONS_CONFIG_KEY))],
+            'dispatch_transfer_object.permission' => ['required', Rule::in(EveapiPermission::cases())],
             'dispatch_transfer_object.required_corporation_role' => ['present'],
         ];
     }

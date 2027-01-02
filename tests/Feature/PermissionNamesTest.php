@@ -64,10 +64,10 @@ it('defines every permission in one module only', function () {
     expect(array_values(array_diff_assoc($names, array_unique($names))))->toBe([]);
 });
 
-it('registers every permission of a module', function (string $register, array $names) {
-    expect(config($register))->toBe($names);
+it('lists every permission of a module in order', function (string $enum, array $names) {
+    expect(array_column($enum::cases(), 'value'))->toBe($names);
 })->with([
-    'eveapi' => ['eveapi.permissions', [
+    'eveapi' => [EveapiPermission::class, [
         'assets',
         'members',
         'contacts',
@@ -80,12 +80,12 @@ it('registers every permission of a module', function (string $register, array $
         'can open or close corporations for recruitment',
         'can accept or deny applications',
     ]],
-    'auth' => ['auth.permissions', [
+    'auth' => [AuthPermission::class, [
         'superuser',
         'administrate access control groups',
         'view access control groups',
     ]],
-    'web' => ['web.permissions', [
+    'web' => [WebPermission::class, [
         'view access control',
         'view member tracking',
         'view member compliance',
