@@ -15,7 +15,6 @@ class Uninstall extends Command
     public function handle(PermissionRegistrar $permissions): int
     {
         DB::table('permissions')->where('name', 'view example plugin')->delete();
-        DB::table('migrations')->where('migration', '2026_01_01_000000_create_example_plugin_permission')->delete();
         $permissions->forgetCachedPermissions();
 
         return self::SUCCESS;

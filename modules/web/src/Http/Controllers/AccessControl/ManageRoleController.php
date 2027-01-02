@@ -34,7 +34,7 @@ class ManageRoleController extends Controller
         // Sync the permissions the group grants (only when the form submitted them, so a
         // configure save that omits the field doesn't silently revoke everything).
         if ($request->has('permissions')) {
-            // findOrCreate so config-declared permissions that were never persisted still resolve.
+            // findOrCreate so declared permissions that were never persisted still resolve.
             $permissions = collect($request->input('permissions', []))
                 ->map(fn (string $name) => Permission::findOrCreate($name))
                 ->all();

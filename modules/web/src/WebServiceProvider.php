@@ -46,6 +46,7 @@ use Seatplus\Web\Http\Middleware\RefuseSsoWhileImpersonating;
 use Seatplus\Web\Http\Middleware\SetLocale;
 use Seatplus\Web\Services\Plugins\InstalledPlugins;
 use Seatplus\Web\Services\Plugins\Plugin;
+use Seatplus\Web\Services\Plugins\PluginRegistry;
 use Seatplus\Web\Services\Sidebar\Sidebar;
 use Seatplus\Web\Support\ErrorPageLocale;
 use Spatie\Permission\Middleware\PermissionMiddleware;
@@ -125,6 +126,7 @@ class WebServiceProvider extends ServiceProvider
 
         $this->app->singleton(WebJobsRepository::class);
         $this->app->singleton(Sidebar::class);
+        $this->app->singleton(PluginRegistry::class);
 
         $this->app->extend('inertia.view-finder', function (FileViewFinder $finder): FileViewFinder {
             InstalledPlugins::all()->each(fn (Plugin $plugin) => $finder->addNamespace(
@@ -175,11 +177,6 @@ class WebServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(
             __DIR__.'/../config/web.config.php',
             'web.config'
-        );
-
-        $this->mergeConfigFrom(
-            __DIR__.'/../config/web.permissions.php',
-            'web.permissions'
         );
 
         $this->mergeConfigFrom(

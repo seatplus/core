@@ -104,7 +104,6 @@ class AuthenticationServiceProvider extends ServiceProvider
             }
         );
 
-        $this->mergeConfigFrom(__DIR__.'/../config/auth.permissions.php', 'auth.permissions');
         $this->mergeConfigFrom(__DIR__.'/../config/auth.updateJobs.php', 'seatplus.updateJobs');
         $this->mergeConfigFrom(__DIR__.'/../config/auth.services.php', 'services');
 

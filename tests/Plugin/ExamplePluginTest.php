@@ -6,8 +6,10 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Pest\Browser\Playwright\Playwright;
 use PHPUnit\Framework\ExpectationFailedException;
+use Seatplus\Auth\Models\Permissions\Permission;
 use Seatplus\Web\Services\Plugins\InstalledPlugins;
 use Seatplus\Web\Services\Plugins\Plugin;
+use Seatplus\Web\Support\AccessControl\AssignablePermissions;
 
 require_once __DIR__.'/../Browser/helpers.php';
 
@@ -18,7 +20,7 @@ afterEach(fn () => Playwright::setTimeout($this->browserTimeout));
 
 function actingAsPluginUser(): void
 {
-    userOfCharacter(actingAsCharacter()->character_id)->givePermissionTo('view example plugin');
+    userOfCharacter(actingAsCharacter()->character_id)->givePermissionTo(Permission::findOrCreate('view example plugin'));
 }
 
 it('renders the plugin page from the production build', function () {
@@ -75,11 +77,16 @@ it('protects the page and the sidebar entry with the permission', function () {
     $this->get('/example-plugin')->assertForbidden();
     expect($routes())->toContain('home')->not->toContain('example-plugin.index');
 
-    userOfCharacter($character->character_id)->givePermissionTo('view example plugin');
+    userOfCharacter($character->character_id)->givePermissionTo(Permission::findOrCreate('view example plugin'));
     auth()->user()->refresh();
 
     $this->get('/example-plugin')->assertInertia(fn ($page) => $page->component('acme/example-plugin::Example/Index'));
     expect($routes())->toContain('home', 'example-plugin.index');
+});
+
+it('offers its permission in the control groups before anyone granted it', function () {
+    expect(DB::table('permissions')->where('name', 'view example plugin')->exists())->toBeFalse()
+        ->and(AssignablePermissions::all())->toContain('view example plugin');
 });
 
 it('reads the metadata through Composer', function () {
@@ -91,6 +98,7 @@ it('reads the metadata through Composer', function () {
 });
 
 it('removes its data with the uninstall command', function () {
+    actingAsPluginUser();
     $permission = DB::table('permissions')->where('name', 'view example plugin');
 
     expect($permission->exists())->toBeTrue();

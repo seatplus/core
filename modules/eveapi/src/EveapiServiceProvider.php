@@ -139,8 +139,6 @@ class EveapiServiceProvider extends ServiceProvider
 
         $this->mergeConfigFrom(__DIR__.'/../config/eveapi.scopes.php', 'eveapi.scopes');
 
-        $this->mergeConfigFrom(__DIR__.'/../config/eveapi.permissions.php', 'eveapi.permissions');
-
         $this->mergeConfigFrom(__DIR__.'/../config/eveapi.updateJobs.php', 'seatplus.updateJobs');
 
         $this->mergeConfigFrom(__DIR__.'/../config/eveapi.jobs.php', 'eveapi.jobs');
