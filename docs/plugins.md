@@ -32,7 +32,7 @@ files and everything below `@/`, such as `PageHeader` and `useTranslations` in t
     "type": "seatplus-plugin",
     "require": {
         "php": "^8.5",
-        "seatplus/web": "^5.2"
+        "seatplus/web": "^5.4"
     },
     "autoload": {
         "psr-4": {
