@@ -58,7 +58,7 @@ class CreateControlGroupController extends Controller
 
             resolve(self::TYPE_ACTION_MAP[$validated['type']])->execute($roleRequest);
 
-            // findOrCreate so config-declared permissions that were never persisted still resolve.
+            // findOrCreate so declared permissions that were never persisted still resolve.
             $role->syncPermissions(
                 collect($validated['permissions'] ?? [])->map(fn (string $name) => Permission::findOrCreate($name))->all()
             );
