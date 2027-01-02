@@ -129,7 +129,7 @@ class ExamplePluginServiceProvider extends ServiceProvider
 }
 ```
 
-Register only in `boot()`. Plugins are loaded before Seatplus, so the registry does not exist yet in `register()`.
+Register only in `boot()`. Plugins are loaded before Seatplus, so a plugin registered in `register()` is lost without an error.
 
 ### Permissions
 
