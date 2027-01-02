@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Seatplus\Web\Services\Recruitment;
 
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Models\Permissions\Role;
 use Seatplus\Auth\Models\User;
+use Seatplus\Eveapi\Enums\EveapiPermission;
 use Seatplus\Web\Models\Recruitment\EnlistmentReviewRound;
 
 /**
@@ -15,8 +17,6 @@ use Seatplus\Web\Models\Recruitment\EnlistmentReviewRound;
  */
 class StageGate
 {
-    final public const string RECRUITER_PERMISSION = 'can accept or deny applications';
-
     public function allowsRound(User $user, EnlistmentReviewRound $round): bool
     {
         return $this->allows($user, $round->role_id);
@@ -24,12 +24,12 @@ class StageGate
 
     public function allows(User $user, ?int $roleId): bool
     {
-        if ($user->can('superuser')) {
+        if ($user->can(AuthPermission::Superuser)) {
             return true;
         }
 
         if (is_null($roleId)) {
-            return $user->can(self::RECRUITER_PERMISSION);
+            return $user->can(EveapiPermission::ReviewApplications);
         }
 
         $role = Role::find($roleId);

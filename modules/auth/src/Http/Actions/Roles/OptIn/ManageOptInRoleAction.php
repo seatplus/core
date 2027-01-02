@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Seatplus\Auth\Http\Actions\Roles\OptIn;
 
 use Illuminate\Support\Arr;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Enums\RoleType;
 use Seatplus\Auth\Http\Requests\RoleRequest;
 use Seatplus\Auth\Services\Roles\BaseRoleService;
@@ -50,7 +51,7 @@ class ManageOptInRoleAction
 
     private function checkPermission(): void
     {
-        if (! auth()->user()->can('administrate access control groups')) {
+        if (! auth()->user()->can(AuthPermission::AdministrateAccessControlGroups)) {
             abort(403, 'You are not allowed to administrate access control groups');
         }
     }

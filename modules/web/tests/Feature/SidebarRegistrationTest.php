@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 use Seatplus\Auth\Models\AccessControl\RoleMembership;
 use Seatplus\Auth\Models\Permissions\Permission;
 use Seatplus\Auth\Models\Permissions\Role;
+use Seatplus\Eveapi\Enums\EveapiPermission;
 use Seatplus\Eveapi\Models\Character\CharacterRole;
 use Seatplus\Web\Services\Sidebar\Sidebar;
 use Seatplus\Web\Services\Sidebar\SidebarEntries;
@@ -110,6 +111,15 @@ it('hides a plugin entry until the user has the permission', function () {
 
     expect(sidebarRoutes('Industry')->all())->toBe(['moon-mining.index']);
 });
+
+it('stores the name of the permission, given as enum or as string', function (BackedEnum|string $permission) {
+    $sidebar = resolve(Sidebar::class);
+    $sidebar->add(category: 'industry', name: 'Moons', route: 'moon-mining.index', icon: 'MoonIcon', permission: $permission);
+
+    expect($sidebar->categories()['industry'])->toBe([
+        ['name' => 'Moons', 'route' => 'moon-mining.index', 'icon' => 'MoonIcon', 'permission' => 'wallet_journals'],
+    ]);
+})->with(['enum' => EveapiPermission::WalletJournals, 'string' => 'wallet_journals']);
 
 it('shows a plugin entry to a character with the corporation role', function (?string $permission) {
     resolve(Sidebar::class)->add(category: 'industry', name: 'Moons', route: 'moon-mining.index', icon: 'MoonIcon', permission: $permission, characterRole: 'Accountant');

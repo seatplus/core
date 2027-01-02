@@ -26,6 +26,7 @@
 
 namespace Seatplus\Web\Services\Controller;
 
+use Seatplus\Eveapi\Enums\EveapiPermission;
 use Seatplus\Eveapi\Models\Assets\Asset;
 use Seatplus\Eveapi\Models\Contacts\Contact;
 use Seatplus\Eveapi\Models\Contracts\Contract;
@@ -94,7 +95,7 @@ class CreateDispatchTransferObject
 
     private function getPermission(string $class): ?string
     {
-        return config(sprintf('eveapi.permissions.%s', $class));
+        return EveapiPermission::forModel($class)?->value;
     }
 
     private function getRequiredScopes(string $scope): ?array

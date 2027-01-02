@@ -28,6 +28,7 @@ namespace Seatplus\Web\Http\Controllers\AccessControl;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Enums\RoleType;
 use Seatplus\Auth\Models\AccessControl\RoleMembership;
 use Seatplus\Auth\Models\User;
@@ -39,7 +40,7 @@ class ListUserController extends Controller
     public function __invoke(): AnonymousResourceCollection
     {
         $user = auth()->user();
-        $is_admin = $user->can('administrate access control groups');
+        $is_admin = $user->can(AuthPermission::AdministrateAccessControlGroups);
 
         abort_unless($is_admin || $this->moderatesManualRole($user), 403);
 

@@ -1,6 +1,5 @@
 <?php
 
-return [
-    'administrate access control groups',
-    'view access control groups',
-];
+use Seatplus\Auth\Enums\AuthPermission;
+
+return array_column(AuthPermission::cases(), 'value');

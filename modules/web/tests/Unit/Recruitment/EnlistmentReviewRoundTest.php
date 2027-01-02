@@ -30,7 +30,7 @@ it('gate falls back to the recruiter permission when the round has no control-gr
 
     expect($gate->allows($user, null))->toBeFalse();
 
-    assignPermission($user, StageGate::RECRUITER_PERMISSION);
+    assignPermission($user, 'can accept or deny applications');
 
     expect($gate->allows($user->fresh(), null))->toBeTrue();
 });

@@ -26,12 +26,13 @@
 
 use Illuminate\Support\Facades\Route;
 use Seatplus\Auth\Http\Middleware\CheckAuthorization;
+use Seatplus\Web\Enums\WebPermission;
 use Seatplus\Web\Http\Controllers\Corporation\MemberTracking\MemberTrackingController;
 
 Route::prefix('tracking')
     ->group(function () {
 
-        Route::middleware(CheckAuthorization::class.':view member tracking,director')
+        Route::middleware(CheckAuthorization::using(WebPermission::ViewMemberTracking, 'director'))
             ->get('', [MemberTrackingController::class, 'index'])
             ->name('corporation.member_tracking');
     });

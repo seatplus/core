@@ -25,13 +25,14 @@
  */
 
 use Illuminate\Support\Facades\Route;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Http\Middleware\CheckAuthorization;
 use Seatplus\Web\Http\Controllers\Configuration\CommandsController;
 use Seatplus\Web\Http\Controllers\Configuration\SeatPlusController;
 use Seatplus\Web\Http\Controllers\Configuration\SsoSettings\OverviewController;
 use Seatplus\Web\Http\Controllers\Configuration\SsoSettings\SsoSettingsController;
 
-Route::middleware([CheckAuthorization::class.':superuser'])->group(function () {
+Route::middleware([CheckAuthorization::using(AuthPermission::Superuser)])->group(function () {
     Route::get('/settings', [SeatPlusController::class, 'settings'])->name('server.settings');
 
     Route::post('/cache/clear', [CommandsController::class, 'clear'])->name('cache.clear');

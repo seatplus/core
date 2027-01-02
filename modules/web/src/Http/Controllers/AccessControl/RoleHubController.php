@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Enums\RoleMembershipStatus;
 use Seatplus\Auth\Models\Permissions\Role;
 use Seatplus\Auth\Models\User;
@@ -44,7 +45,7 @@ class RoleHubController extends Controller
         $user = auth()->user();
         $service = $this->baseRoleService->for($role);
 
-        $canEdit = $user->can('superuser') || $user->can('administrate access control groups');
+        $canEdit = $user->can(AuthPermission::Superuser) || $user->can(AuthPermission::AdministrateAccessControlGroups);
         $canModerate = $service->canModerate($user);
 
         $userMemberships = $role->roleMemberships->where('entity_type', User::class);

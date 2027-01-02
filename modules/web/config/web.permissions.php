@@ -24,12 +24,6 @@
  * SOFTWARE.
  */
 
-return [
-    'view member tracking',
-    'view member compliance',
-    'member compliance: review user',
+use Seatplus\Web\Enums\WebPermission;
 
-    'view access control',
-    'superuser',
-    'manage manual locations',
-];
+return array_column(WebPermission::cases(), 'value');

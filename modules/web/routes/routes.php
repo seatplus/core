@@ -25,6 +25,7 @@
  */
 
 use Illuminate\Support\Facades\Route;
+use Seatplus\Auth\Enums\AuthPermission;
 use Seatplus\Auth\Http\Middleware\CheckAuthorization;
 use Seatplus\Web\Http\Controllers\Auth\LoginController;
 use Seatplus\Web\Http\Controllers\Auth\LogoutController;
@@ -59,7 +60,7 @@ Route::middleware('web')
                         include __DIR__.'/Routes/Configuration/Configuration.php';
                         include __DIR__.'/Routes/Configuration/UserSettings.php';
                         include __DIR__.'/Routes/Configuration/ManualLocations.php';
-                        Route::middleware([CheckAuthorization::class.':superuser'])->group(function () {
+                        Route::middleware([CheckAuthorization::using(AuthPermission::Superuser)])->group(function () {
                             include __DIR__.'/Routes/Configuration/Schedules.php';
                         });
                         include __DIR__.'/Routes/Configuration/Performance.php';

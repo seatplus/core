@@ -1,8 +1,10 @@
 <?php
 
+use Illuminate\Support\Facades\Event;
 use Seatplus\Auth\Models\Permissions\Permission;
 use Seatplus\Auth\Models\Permissions\Role;
 use Seatplus\Auth\Models\User;
+use Seatplus\Eveapi\Models\Character\CharacterRole;
 use Seatplus\Eveapi\Models\RefreshToken;
 use Seatplus\Eveapi\Testing\TestDatabaseGuard;
 use Seatplus\Web\Tests\TestCase;
@@ -109,4 +111,30 @@ function createRoleViaHttp(
         ->assertRedirect();
 
     return $role->refresh();
+}
+
+/**
+ * A user without in-game roles who holds each permission for one corporation only.
+ *
+ * @param  array<string, int>  $corporationIds  keyed by permission name
+ */
+function userWithPermissionsPerCorporation(TestCase $case, User $actor, array $corporationIds): User
+{
+    $user = Event::fakeFor(fn () => User::factory()->create());
+    CharacterRole::query()
+        ->whereIn('character_id', $user->characters->pluck('character_id'))
+        ->update(['roles' => []]);
+
+    foreach ($corporationIds as $permission => $corporationId) {
+        createRoleViaHttp($case, $actor,
+            roleName: $permission,
+            affiliations: [['entity_id' => $corporationId, 'entity_type' => 'corporation', 'affiliation_type' => 'allowed']],
+            member: $user,
+            permissions: [$permission],
+        );
+    }
+
+    cache()->flush();
+
+    return $user->refresh();
 }

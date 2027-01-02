@@ -28,6 +28,7 @@ declare(strict_types=1);
 
 namespace Seatplus\Auth\Http\Middleware;
 
+use BackedEnum;
 use Closure;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
@@ -35,11 +36,20 @@ use Seatplus\Auth\Models\User;
 use Seatplus\Auth\Services\Permissions\CanUserService;
 use Seatplus\Auth\Services\Permissions\DTO\ValidateIdsDTO;
 
+use function Illuminate\Support\enum_value;
+
 class CheckAuthorization
 {
     public function __construct(
         private readonly CanUserService $canUserService = new CanUserService,
     ) {}
+
+    public static function using(BackedEnum|string $permission, string ...$corporation_roles): string
+    {
+        $roles = $corporation_roles === [] ? '' : ','.implode('|', $corporation_roles);
+
+        return static::class.':'.enum_value($permission).$roles;
+    }
 
     public function handle(Request $request, Closure $next, string $permissions, ?string $corporation_role = null): mixed
     {
