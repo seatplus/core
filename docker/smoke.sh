@@ -91,6 +91,7 @@ done
 ok 'PHP extensions'
 
 [ -s public/build/manifest.json ] || bad 'frontend build is missing'
+grep -q '^## ' public/build/licenses.txt || bad 'licenses of the libraries are missing'
 [ -n "$(ls bootstrap/views)" ] || bad 'compiled views are missing'
 [ ! -e bootstrap/cache/config.php ] || bad 'config was cached at build time'
 ok 'frontend and views are built, config is not cached'

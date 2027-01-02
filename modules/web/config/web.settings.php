@@ -40,4 +40,9 @@ return [
         'icon' => 'ClockIcon',
         'route' => 'schedules.index',
     ],
+    [
+        'name' => 'Privacy',
+        'icon' => 'ShieldCheckIcon',
+        'route' => 'settings.privacy',
+    ],
 ];

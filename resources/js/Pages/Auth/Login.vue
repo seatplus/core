@@ -28,6 +28,24 @@
       {{ trans('Sign in') }}
     </Button>
 
+    <p class="mt-4 text-center text-sm text-content-muted">
+      {{ trans('When you log in, this instance links your characters and uses their data for corporation management and recruitment.') }}
+      <Link
+        :href="privacyUrl"
+        class="font-medium text-accent hover:underline"
+      >
+        {{ trans('Privacy') }}
+      </Link>
+    </p>
+    <p class="mt-2 text-center text-sm">
+      <Link
+        :href="legalNoticesUrl"
+        class="font-medium text-accent hover:underline"
+      >
+        {{ trans('Legal notices') }}
+      </Link>
+    </p>
+
     <div class="mt-6 flex justify-center">
       <SelectField
         v-model="selectedLocale"
@@ -60,10 +78,12 @@ import { computed, ref } from "vue";
 import AppHead from "@/Shared/AppHead.vue";
 import Button from "@/Shared/Layout/Button.vue";
 import SelectField from "@/Shared/Layout/Forms/SelectField.vue";
-import { router, usePage } from "@inertiajs/vue3";
+import { Link, router, usePage } from "@inertiajs/vue3";
 import { LockClosedIcon } from "@heroicons/vue/20/solid";
 import { localeName } from "@/i18n/localeName";
+import LegalNoticesController from "@/actions/Seatplus/Web/Http/Controllers/LegalNoticesController";
 import { update as postLocale } from "@/actions/Seatplus/Web/Http/Controllers/LocaleController";
+import { show as showPrivacy } from "@/actions/Seatplus/Web/Http/Controllers/PrivacyController";
 import RedirectSSOController from "@/actions/Seatplus/Auth/Http/Controllers/Auth/RedirectSSOController";
 import { useTranslations } from "@/composables/useTranslations";
 
@@ -74,6 +94,9 @@ const page = usePage();
 const selectedLocale = ref(page.props.locale)
 
 const locales = computed(() => page.props.locales || [])
+
+const privacyUrl = showPrivacy.url()
+const legalNoticesUrl = LegalNoticesController.url()
 
 const ssoUrl = computed(() => RedirectSSOController.url())
 

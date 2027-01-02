@@ -37,6 +37,7 @@ use Inertia\ExceptionResponse;
 use Inertia\Inertia;
 use Seatplus\Web\Console\Commands\AssignSuperuser;
 use Seatplus\Web\Console\Commands\CheckTranslationKeys;
+use Seatplus\Web\Console\Commands\EraseUserCommand;
 use Seatplus\Web\Contracts\WebJobsRepository;
 use Seatplus\Web\Http\Middleware\Authenticate;
 use Seatplus\Web\Http\Middleware\EndDecidedImpersonation;
@@ -203,6 +204,7 @@ class WebServiceProvider extends ServiceProvider
             $this->commands([
                 AssignSuperuser::class,
                 CheckTranslationKeys::class,
+                EraseUserCommand::class,
             ]);
         }
     }

@@ -97,6 +97,7 @@ function tabName(name) {
         'User List': trans('User List'),
         'SSO Setting': trans('SSO Setting'),
         'Schedules': trans('Schedules'),
+        'Privacy': trans('Privacy'),
     }[name] ?? trans(name)
 }
 

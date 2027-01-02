@@ -127,3 +127,11 @@ it('names the language select of the login page', function () {
     expect($page->script(accessibleName("document.querySelector('select')")))->toBe('Language')
         ->and(firstLevelHeadings($page))->toBe(['SeAT plus']);
 });
+
+it('loads the login page and its font only from Seatplus', function () {
+    $page = visit('/login');
+    $page->waitForText('Sign in');
+
+    expect($page->script("document.fonts.load('16px \"Inter var\"').then(fonts => fonts.length)"))->toBe(1)
+        ->and($page->script('performance.getEntriesByType("resource").map(entry => entry.name).filter(name => new URL(name).origin !== location.origin)'))->toBe([]);
+});

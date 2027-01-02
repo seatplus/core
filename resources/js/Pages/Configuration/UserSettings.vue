@@ -66,6 +66,32 @@
               </p>
             </dd>
           </div>
+          <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+            <dt class="text-sm font-medium text-content-muted">
+              {{ trans('Privacy') }}
+            </dt>
+            <dd class="mt-1 text-sm text-content sm:mt-0 sm:col-span-2">
+              <Link
+                :href="privacyUrl"
+                class="font-medium text-accent hover:underline"
+              >
+                {{ trans('Show the privacy page') }}
+              </Link>
+            </dd>
+          </div>
+          <div class="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+            <dt class="text-sm font-medium text-content-muted">
+              {{ trans('Legal notices') }}
+            </dt>
+            <dd class="mt-1 text-sm text-content sm:mt-0 sm:col-span-2">
+              <Link
+                :href="legalNoticesUrl"
+                class="font-medium text-accent hover:underline"
+              >
+                {{ trans('Show the legal notices') }}
+              </Link>
+            </dd>
+          </div>
         </dl>
       </div>
     </Card>
@@ -81,7 +107,7 @@
 
 <script setup>
 import {computed, ref, watch} from "vue";
-import { useForm, usePage } from "@inertiajs/vue3";
+import { Link, useForm, usePage } from "@inertiajs/vue3";
 import Button from "@/Shared/Layout/Button.vue";
 import Card from "@/Shared/Layout/Cards/Card.vue";
 import SelectField from "@/Shared/Layout/Forms/SelectField.vue";
@@ -93,7 +119,9 @@ import ListRow from "@/Shared/Layout/ListRow.vue";
 import { useTranslations } from "@/composables/useTranslations";
 import { localeName } from "@/i18n/localeName";
 import LogoutController from "@/actions/Seatplus/Web/Http/Controllers/Auth/LogoutController";
+import LegalNoticesController from "@/actions/Seatplus/Web/Http/Controllers/LegalNoticesController";
 import { update as postLocale } from "@/actions/Seatplus/Web/Http/Controllers/LocaleController";
+import { show as showPrivacy } from "@/actions/Seatplus/Web/Http/Controllers/PrivacyController";
 import SwitchMainCharacterController from "@/actions/Seatplus/Auth/Http/Controllers/SwitchMainCharacterController";
 
 const { trans } = useTranslations();
@@ -138,6 +166,9 @@ const locales = computed(() => _.get(page.props, 'locales', {}))
 const localeForm = useForm({
     locale: _.get(page.props, 'locale'),
 })
+
+const privacyUrl = showPrivacy.url()
+const legalNoticesUrl = LegalNoticesController.url()
 
 const logoutUrl = LogoutController.url()
 

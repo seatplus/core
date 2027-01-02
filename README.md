@@ -8,6 +8,21 @@ Laravel, Inertia and Vue with PostgreSQL and Redis.
 
 To run it on a server, follow [docs/installation.md](docs/installation.md).
 
+## Privacy
+
+Seatplus is built with privacy in mind and gives operators the technical means for a GDPR-compliant operation:
+
+- It does not ask for an email address, a real name or a password. Players log in with EVE Online.
+- Access is based on roles (RBAC) and limited to single corporations, alliances and characters.
+- The operator decides which ESI scopes are needed, and CCP asks the player before it grants them.
+- EVE tokens are stored encrypted.
+- It uses no analytics or advertising services.
+- On request, you erase the data of a player selectively with one command.
+- You host it yourself. The Seatplus project receives no data from your instance.
+
+Each instance has a privacy page, on which the operator adds contact details. See
+[docs/installation.md](docs/installation.md#privacy).
+
 ## Structure
 
 | Path | Content |
@@ -75,3 +90,10 @@ composer browser              # or browser:debug to watch it
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the rules on migrations, commits and pull requests.
+
+## License
+
+Seatplus is open source software under the [MIT license](LICENSE).
+
+© 2014 CCP hf. All rights reserved. "EVE", "EVE Online", "CCP", and all related logos and images are trademarks or registered
+trademarks of CCP hf. Seatplus is an independent project. CCP does not operate or endorse it.
