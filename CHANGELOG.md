@@ -7,6 +7,9 @@
   update. Copies on other servers are never removed.
 - **Fill in the privacy page after the update.** Every instance now has a public page `/privacy`. Until you enter your name
   and contact details in the settings, it says that there are none.
+- **Check the permissions of your own plugins.** A plugin now registers with one class and names its permissions there, see
+  `docs/plugins.md`. Merging them into the config key `web.permissions` has no effect any more. Permissions that are already in
+  the database stay granted.
 
 ## [5.3.1](https://github.com/seatplus/core/compare/5.3.0...5.3.1) (2026-12-31)
 
