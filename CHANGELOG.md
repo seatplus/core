@@ -11,6 +11,28 @@
   `docs/plugins.md`. Merging them into the config key `web.permissions` has no effect any more. Permissions that are already in
   the database stay granted.
 
+## [5.4.0](https://github.com/seatplus/core/compare/5.3.1...5.4.0) (2027-01-02)
+
+
+### Features
+
+* **deploy:** remove backups after 90 days by default ([#434](https://github.com/seatplus/core/issues/434)) ([ba2335c](https://github.com/seatplus/core/commit/ba2335c176efe2369f0388a1da93e1ed4ff53d8b))
+* **deploy:** remove old backups ([#429](https://github.com/seatplus/core/issues/429)) ([cea5039](https://github.com/seatplus/core/commit/cea5039e7f780e1e9938f6c122b60c2c98013727))
+* **web:** add a command that erases the data of a user ([#431](https://github.com/seatplus/core/issues/431)) ([4077bdd](https://github.com/seatplus/core/commit/4077bddb9bde7cad8bfc0277a53447fc428b165d))
+* **web:** add a page with legal notices ([#432](https://github.com/seatplus/core/issues/432)) ([be17882](https://github.com/seatplus/core/commit/be1788239394d21005abd7c7dc42c13d1b92145c))
+* **web:** add a privacy page ([#430](https://github.com/seatplus/core/issues/430)) ([b6babec](https://github.com/seatplus/core/commit/b6babecadeb91c9a93716055f264a6deaf7b21e3))
+* **web:** group the permissions of a control group ([#439](https://github.com/seatplus/core/issues/439)) ([715fe9b](https://github.com/seatplus/core/commit/715fe9b710b3e2318ef7afba2d2a514f156d9982))
+* **web:** let plugins offer jobs for the schedules ([#440](https://github.com/seatplus/core/issues/440)) ([715fe9b](https://github.com/seatplus/core/commit/715fe9b710b3e2318ef7afba2d2a514f156d9982))
+* **web:** let plugins register with a plugin class ([#438](https://github.com/seatplus/core/issues/438)) ([715fe9b](https://github.com/seatplus/core/commit/715fe9b710b3e2318ef7afba2d2a514f156d9982))
+
+
+### Bug Fixes
+
+* **auth:** hide the character owner hash from the browser ([88dc1c1](https://github.com/seatplus/core/commit/88dc1c14c5a648ac48d00d1bbe0813f88ef57cb0))
+* **eveapi:** keep all schedules running when one is broken ([#441](https://github.com/seatplus/core/issues/441)) ([715fe9b](https://github.com/seatplus/core/commit/715fe9b710b3e2318ef7afba2d2a514f156d9982))
+* **web:** load the alliances of the review inbox ([#436](https://github.com/seatplus/core/issues/436)) ([715fe9b](https://github.com/seatplus/core/commit/715fe9b710b3e2318ef7afba2d2a514f156d9982))
+* **web:** serve the Inter font from Seatplus instead of rsms.me ([88dc1c1](https://github.com/seatplus/core/commit/88dc1c14c5a648ac48d00d1bbe0813f88ef57cb0))
+
 ## [5.3.1](https://github.com/seatplus/core/compare/5.3.0...5.3.1) (2026-12-31)
 
 
